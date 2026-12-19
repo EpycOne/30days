@@ -42,10 +42,14 @@ create table if not exists public.progress (
 
 create table if not exists public.resources (
   id         uuid primary key default gen_random_uuid(),
-  kind       text not null check (kind in ('pdf','audio','video','link')),
+  kind       text not null check (kind in ('image','file','audio','video','link','text')),
   title      text not null,
-  meta       text,
-  url        text not null,
+  meta       text,                                   -- وصف قصير
+  url        text,                                   -- مطلوب للفيديو واللينك (وبيتحسب للملفات المرفوعة)
+  path       text,                                   -- مسار الملف جوه Storage
+  body       text,                                   -- النص المكتوب
+  day        int check (day between 1 and 30),       -- رقم اليوم (اختياري)
+  topic      text,                                   -- الموضوع (اختياري)
   sort       int  not null default 0,
   created_at timestamptz not null default now()
 );
@@ -213,7 +217,10 @@ returns jsonb language plpgsql stable security definer set search_path = public,
 begin
   if not public._is_member(p_token) then return '[]'::jsonb; end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', id, 'kind', kind, 'title', title, 'meta', meta, 'url', url) order by sort, created_at)
+    select jsonb_agg(jsonb_build_object(
+             'id', id, 'kind', kind, 'title', title, 'meta', meta, 'url', url,
+             'body', body, 'day', day, 'topic', topic, 'sort', sort,
+             'createdAt', created_at) order by sort, created_at)
     from public.resources
   ), '[]'::jsonb);
 end $$;
@@ -257,6 +264,50 @@ begin
                      order by done_count desc, created_at asc)
     from public.members
   ), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_save_resource(
+  p_token uuid, p_id uuid, p_kind text, p_title text, p_url text,
+  p_meta text, p_body text, p_day int, p_topic text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare r public.resources; k text;
+begin
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  k := coalesce(nullif(btrim(coalesce(p_kind,'')), ''), 'link');
+  if k not in ('file','audio','video','link','text') then return jsonb_build_object('ok', false, 'error', 'bad_kind'); end if;
+  if length(btrim(coalesce(p_title,''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_title'); end if;
+  if k <> 'text' and length(btrim(coalesce(p_url,''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_url'); end if;
+  if k = 'text' and length(btrim(coalesce(p_body,''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_body'); end if;
+  if p_day is not null and (p_day < 1 or p_day > 30) then return jsonb_build_object('ok', false, 'error', 'bad_day'); end if;
+
+  if p_id is null then
+    insert into public.resources (kind, title, url, meta, body, day, topic)
+    values (k, btrim(p_title), nullif(btrim(coalesce(p_url,'')), ''), nullif(btrim(coalesce(p_meta,'')), ''),
+            case when k = 'text' then btrim(p_body) else null end,
+            p_day, nullif(btrim(coalesce(p_topic,'')), ''))
+    returning * into r;
+  else
+    update public.resources set
+      kind  = k,
+      title = btrim(p_title),
+      url   = nullif(btrim(coalesce(p_url,'')), ''),
+      meta  = nullif(btrim(coalesce(p_meta,'')), ''),
+      body  = case when k = 'text' then btrim(p_body) else null end,
+      day   = p_day,
+      topic = nullif(btrim(coalesce(p_topic,'')), '')
+    where id = p_id
+    returning * into r;
+    if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  end if;
+  return jsonb_build_object('ok', true, 'id', r.id);
+end $$;
+
+create or replace function public.admin_delete_resource(p_token uuid, p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  delete from public.resources where id = p_id;
+  return jsonb_build_object('ok', true);
 end $$;
 
 create or replace function public.admin_reset_pin(p_token uuid, p_member_id uuid)
@@ -314,8 +365,15 @@ grant execute on function
   public.admin_tasks(uuid),
   public.admin_save_task(uuid, int, text, text[]),
   public.admin_members(uuid),
-  public.admin_reset_pin(uuid, uuid)
+  public.admin_reset_pin(uuid, uuid),
+  public.admin_save_resource(uuid, uuid, text, text, text, text, text, int, text),
+  public.admin_delete_resource(uuid, uuid)
 to anon, authenticated;
 
 -- النبضة: anon بس هو اللي ينفع يناديها
 grant execute on function public.ping() to anon;
+
+-- ============================================================
+-- ملاحظة: بعد السكيما دي شغّل supabase/upgrade-resources.sql
+-- (تصنيفات + عناوين فرعية + أنواع المصادر + رفع الملفات على Storage)
+-- ============================================================
