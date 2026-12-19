@@ -16,6 +16,7 @@
     <nav class="nav">
       <a class="on" href="#tasks">المهام</a>
       <a href="#members">الأعضاء</a>
+      <a href="#resources">المصادر</a>
       <a href="#link">لينك الجروب</a>
     </nav>
     <div class="head-user" id="userSlot"></div>
@@ -60,6 +61,54 @@
     <section id="members">
       <h2>مين سجل وواقف فين</h2>
       <div id="membersHost"><p class="loading">بيحمّل…</p></div>
+    </section>
+
+    <section id="resources">
+      <h2>مصادر التعلم</h2>
+      <p class="muted" style="margin-bottom:14px">المكتبة متقسمة: تصنيف ← عنوان فرعي ← مصادر. ضيف التصنيف الأول، وبعده العنوان الفرعي، وبعده المصدر.</p>
+
+      <div class="card">
+        <div class="rgrid">
+          <div class="field"><label>تصنيف جديد</label><input class="inp" id="catName" placeholder="مثال: التسجيل على المنصات"></div>
+          <div class="field"><label>ترتيب (اختياري)</label><input class="inp" id="catSort" type="number" value="0"></div>
+        </div>
+        <div class="err" id="catErr"></div>
+        <button class="btn sm" id="catAdd">ضيف التصنيف</button>
+      </div>
+
+      <div id="libAdmin" style="margin-top:16px"></div>
+
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-bottom:12px">مصدر</h3>
+        <div class="field"><label>اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
+        <div class="rgrid">
+          <div class="field"><label>العنوان الفرعي</label><select class="inp" id="rSub"></select></div>
+          <div class="field"><label>النوع</label>
+            <select class="inp" id="rKind">
+              <option value="image">صورة</option>
+              <option value="file">ملف (PDF وغيره)</option>
+              <option value="audio">تسجيل صوتي</option>
+              <option value="video">فيديو (لينك)</option>
+              <option value="link">لينك</option>
+              <option value="text">نص مكتوب</option>
+            </select>
+          </div>
+          <div class="field"><label>الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
+          <div class="field"><label>رقم اليوم (اختياري)</label><input class="inp" id="rDay" type="number" min="1" max="30" placeholder="من ١ لـ٣٠"></div>
+          <div class="field"><label>الموضوع (اختياري)</label><input class="inp" id="rTopic" placeholder="مثال: التسجيل"></div>
+          <div class="field"><label>الترتيب (اختياري)</label><input class="inp" id="rSort" type="number" value="0"></div>
+        </div>
+        <div class="field" id="rFileWrap" hidden><label>الملف (أقصى حجم ٢٠ ميجا)</label>
+          <input class="inp" id="rFile" type="file" accept="image/*,application/pdf,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip">
+          <span class="muted" id="rFileName" style="font-size:14px"></span></div>
+        <div class="field" id="rUrlWrap" hidden><label>الرابط</label><input class="inp" id="rUrl" dir="ltr" placeholder="https://..."></div>
+        <div class="field" id="rBodyWrap" hidden><label>النص</label><textarea class="inp" id="rBody" rows="6" placeholder="اكتب النص هنا..."></textarea></div>
+        <div class="err" id="rErr"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="rSave">إضافة المصدر</button>
+          <button class="btn ghost" id="rCancel" hidden>إلغاء التعديل</button>
+        </div>
+      </div>
     </section>
 
     <section id="link">
