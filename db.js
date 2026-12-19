@@ -107,15 +107,19 @@ window.DB = (() => {
       },
       async resources() { return load().resources || []; },
       async library() {
+        /* شجرة: عقدة ← عقدة ← ... (٤ مستويات) وكل عقدة ممكن يكون فيها مصادر */
         const db = load();
         const items = db.resources || [];
-        return (db.cats || []).slice().sort((a, b) => (a.sort - b.sort) || a.name.localeCompare(b.name)).map(c => ({
-          id: c.id, name: c.name, sort: c.sort,
-          subs: (db.subs || []).filter(s => s.categoryId === c.id)
-            .sort((a, b) => (a.sort - b.sort) || a.name.localeCompare(b.name))
-            .map(s => ({ id: s.id, name: s.name, sort: s.sort,
-              items: items.filter(r => r.subcategoryId === s.id).sort((a, b) => (a.sort || 0) - (b.sort || 0)) }))
-        }));
+        const nodes = db.nodes || [];
+        const build = parentId => nodes
+          .filter(n => (n.parentId || null) === (parentId || null))
+          .sort((a, b) => ((a.sort || 0) - (b.sort || 0)) || String(a.name).localeCompare(String(b.name), 'ar'))
+          .map(n => ({
+            id: n.id, name: n.name, sort: n.sort || 0, parentId: n.parentId || null,
+            items: items.filter(r => (r.nodeId || r.subcategoryId) === n.id).sort((a, b) => (a.sort || 0) - (b.sort || 0)),
+            children: build(n.id)
+          }));
+        return build(null);
       },
       admin: {
         /* الأدمن بقى عضو عادي عليه صلاحية — بنتحقق من الجلسة مش من رقم منفصل */
@@ -137,6 +141,47 @@ window.DB = (() => {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); const t = db.members.find(x => x.id === id);
           if (!t) return { ok: false }; t.needsPin = true; save(db); return { ok: true };
+        },
+        /* ---- شجرة التصنيفات (٤ مستويات كحد أقصى) ---- */
+        _depth(id) {
+          const db = load(); let d = 0, cur = (db.nodes || []).find(x => x.id === id);
+          while (cur && d < 20) { d++; cur = (db.nodes || []).find(x => x.id === cur.parentId); }
+          return d;
+        },
+        async saveNode(n) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const name = String(n.name || '').trim();
+          if (!name) return { ok: false, error: 'bad_name' };
+          const db = load(); db.nodes = db.nodes || [];
+          if (n.parentId) {
+            if (!db.nodes.some(x => x.id === n.parentId)) return { ok: false, error: 'bad_parent' };
+            if (this._depth(n.parentId) >= 4) return { ok: false, error: 'max_depth' };
+          }
+          if (n.id) {
+            const i = db.nodes.findIndex(x => x.id === n.id);
+            if (i < 0) return { ok: false, error: 'not_found' };
+            db.nodes[i] = Object.assign({}, db.nodes[i], {
+              name, sort: Number(n.sort) || 0,
+              parentId: n.parentId || db.nodes[i].parentId || null
+            });
+            save(db); return { ok: true, id: n.id, depth: this._depth(n.id) };
+          }
+          const id = 'n' + Math.random().toString(36).slice(2, 10);
+          db.nodes.push({ id, parentId: n.parentId || null, name, sort: Number(n.sort) || 0 });
+          save(db); return { ok: true, id, depth: this._depth(id) };
+        },
+        async deleteNode(id) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); db.nodes = db.nodes || []; db.resources = db.resources || [];
+          const ids = [id]; let grew = true;
+          while (grew) {
+            grew = false;
+            db.nodes.forEach(n => { if (n.parentId && ids.includes(n.parentId) && !ids.includes(n.id)) { ids.push(n.id); grew = true; } });
+          }
+          const paths = db.resources.filter(r => ids.includes(r.nodeId || r.subcategoryId)).map(r => r.path).filter(Boolean);
+          db.resources = db.resources.filter(r => !ids.includes(r.nodeId || r.subcategoryId));
+          db.nodes = db.nodes.filter(n => !ids.includes(n.id));
+          save(db); return { ok: true, paths };
         },
         async saveCategory(c) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
@@ -302,13 +347,35 @@ window.DB = (() => {
       async saveDay(day, main, sides) { return rpc('save_day', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
-      async library() { return (await rpc('list_library', { p_token: token() })) || []; },
+      async library() {
+        /* الشجرة الجديدة. لو الـSQL الجديد ما اتشغلش بعد، بنرجع للشكل القديم ونحوّله. */
+        try {
+          const r = await rpc('list_library_v2', { p_token: token() });
+          if (Array.isArray(r)) return r;
+        } catch (e) { }
+        const old = (await rpc('list_library', { p_token: token() })) || [];
+        return old.map(c => ({
+          id: c.id, name: c.name, sort: c.sort, parentId: null, items: [],
+          children: (c.subs || []).map(x => ({ id: x.id, name: x.name, sort: x.sort, parentId: c.id, children: [], items: x.items || [] }))
+        }));
+      },
       admin: {
         /* كل النداءات بتعدي بتوكن العضو نفسه؛ السيرفر بيتأكد إنه أدمن */
         async tasks() { return (await rpc('admin_tasks', { p_token: token() })) || {}; },
         async saveTask(day, main, sides) { return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
+        async saveNode(n) {
+          return rpc('admin_save_node', {
+            p_token: token(), p_id: n.id || null, p_parent_id: n.parentId || null,
+            p_name: n.name, p_sort: Number(n.sort) || 0
+          });
+        },
+        async deleteNode(id) {
+          const r = await rpc('admin_delete_node', { p_token: token(), p_id: id });
+          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
+          return r;
+        },
         async saveCategory(c) {
           return rpc('admin_save_category', { p_token: token(), p_id: c.id || null, p_name: c.name, p_sort: Number(c.sort) || 0 });
         },
@@ -329,8 +396,8 @@ window.DB = (() => {
           return r;
         },
         async saveResource(r) {
-          return rpc('admin_save_resource', {
-            p_token: token(), p_id: r.id || null, p_subcategory_id: r.subcategoryId || null,
+          return rpc('admin_save_resource_v2', {
+            p_token: token(), p_id: r.id || null, p_node_id: r.nodeId || null,
             p_kind: r.kind, p_title: r.title,
             p_url: r.url || null, p_meta: r.meta || null, p_body: r.body || null,
             p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null,

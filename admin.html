@@ -68,24 +68,27 @@
         <h2>مصادر التعلم</h2>
         <a class="btn ghost sm" href="library.html">شوف المكتبة زي العضو</a>
       </div>
-      <p class="muted" style="margin-bottom:14px">المكتبة متقسمة: تصنيف ← عنوان فرعي ← مصادر. ضيف التصنيف الأول، وبعده العنوان الفرعي، وبعده المصدر.</p>
+      <p class="muted" style="margin-bottom:14px">المكتبة شجرة: تصنيف رئيسي وتحته لحد ٣ مستويات (٤ مستويات في الآخر). كل عقدة ممكن تضيف تحتها مصادر.</p>
 
       <div class="card">
+        <h3 style="margin-bottom:12px">ضيف تصنيف</h3>
         <div class="rgrid">
-          <div class="field"><label>تصنيف جديد</label><input class="inp" id="catName" placeholder="مثال: التسجيل على المنصات"></div>
-          <div class="field"><label>ترتيب (اختياري)</label><input class="inp" id="catSort" type="number" value="0"></div>
+          <div class="field"><label>يتضاف تحت</label>
+            <select class="inp" id="nodeParent"><option value="">— تصنيف رئيسي (المستوى ١) —</option></select></div>
+          <div class="field"><label>الاسم</label><input class="inp" id="nodeName" placeholder="مثال: التسجيل على المنصات"></div>
         </div>
-        <div class="err" id="catErr"></div>
-        <button class="btn sm" id="catAdd">ضيف التصنيف</button>
+        <div class="err" id="nodeErr"></div>
+        <button class="btn sm" id="nodeAdd">ضيف</button>
       </div>
 
-      <div id="libAdmin" style="margin-top:16px"></div>
+      <h3 class="tree-head">الشجرة المحفوظة</h3>
+      <div class="card"><div id="libAdmin"></div></div>
 
       <div class="card" style="margin-top:16px">
         <h3 style="margin-bottom:12px">مصدر</h3>
         <div class="field"><label>اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
         <div class="rgrid">
-          <div class="field"><label>العنوان الفرعي</label><select class="inp" id="rSub"></select></div>
+          <div class="field"><label>المكان في الشجرة</label><select class="inp" id="rSub"></select></div>
           <div class="field"><label>النوع</label>
             <select class="inp" id="rKind">
               <option value="image">صورة</option>
