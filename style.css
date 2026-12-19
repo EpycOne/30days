@@ -332,3 +332,47 @@ a.btn{text-decoration:none}
 .nav a.admin-link{color:var(--warn)}
 .nav a.admin-link.on{color:var(--warn);background:#2a2318}
 @media (max-width:767px){ .nav a.admin-link{color:var(--warn)} }
+
+/* مصادر: نص، فيديو مدمج، صوت، وفورم الإدارة */
+.rgrid{display:grid;gap:14px}
+@media (min-width:768px){ .rgrid{grid-template-columns:1fr 1fr 1fr} }
+select.inp{appearance:none;-webkit-appearance:none}
+.video .frame{position:relative}
+.video .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.video video{width:100%;display:block;background:#000;aspect-ratio:16/9}
+.video .meta .go{display:inline-block;margin-top:8px}
+.res-text{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.res-text-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.res-text-head .t{flex:1;min-width:0}
+.res-text-head .t b{display:block;font-size:17px}
+.res-text-head .t span{font-size:13px;color:var(--muted)}
+.res-body{margin-top:14px;font-size:16px;line-height:2;color:#dbe6f0}
+.res-body p{margin:0 0 12px}
+.res-body p:last-child{margin-bottom:0}
+.res-ico.txt{color:#cfd6e0;background:#1d242c;border-color:#33404c}
+.res-row .tag{font-size:12px}
+
+/* [hidden] لازم يغلب display:grid بتاع .field */
+[hidden]{display:none !important}
+audio{color-scheme:dark;width:100%}
+
+/* صورة / PDF جوه المكتبة */
+.res-ico.img{color:#f0c48f;background:#2b2418;border-color:#4a3d24}
+.res-text.full{grid-column:1/-1}
+.res-img{display:block;margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b0f13}
+.res-img img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain}
+.pdf-frame{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f13}
+.pdf-frame iframe{display:block;width:100%;height:min(70vh,560px);border:0}
+
+/* شجرة المكتبة */
+.lib-cat{margin-top:22px}
+.lib-cat-h{font-size:22px;font-weight:800;margin:0 0 10px;padding-right:12px;border-right:4px solid var(--accent);line-height:1.2}
+.lib-sub{margin:0 0 14px;padding-right:10px;border-right:2px solid var(--line)}
+.lib-sub-h{font-size:17px;font-weight:700;color:#cfd6e0;margin:0 0 8px}
+/* محرر المكتبة في الإدارة */
+.adm-cat{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:12px;background:var(--surface)}
+.adm-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.adm-row .inp.sm{flex:1 1 180px;min-width:140px;padding:9px 12px;font-size:15px}
+.adm-sub{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:#0f141a}
+.adm-sub .res-row{margin-top:8px}
+.file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
