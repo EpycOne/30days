@@ -9,6 +9,22 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STATES = [{ k: 'todo', t: 'لسه', c: 's0' }, { k: 'doing', t: 'شغال عليه', c: 's1' }, { k: 'done', t: 'خلص', c: 's2' }];
 
+/* ---------- خانة الرقم السري ---------- */
+const ARD = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+function pinWire(inputSel, clearSel) {
+  const i = $(inputSel);
+  if (!i) return;
+  const clean = () => {
+    const v = String(i.value).replace(/[٠-٩۰-۹]/g, d => ARD[d] || d).replace(/[^0-9]/g, '').slice(0, 6);
+    if (i.value !== v) i.value = v;
+  };
+  i.addEventListener('input', clean);
+  i.addEventListener('paste', () => setTimeout(clean, 0));
+  const c = $(clearSel);
+  if (c) c.onclick = () => { i.value = ''; i.focus(); };
+}
+
+
 /* ---------- ui ---------- */
 function toast(msg) {
   let t = $('#toast');
@@ -66,7 +82,10 @@ function openAuth(mode = 'join') {
       : 'اكتب نفس الاسم والرقم السري اللي اخترتهم أول مرة.'}</p>
     <div class="field"><label>الاسم</label><input class="inp" id="jName" autocomplete="off" placeholder="مثال: أحمد"></div>
     <div class="field"><label>الرقم السري (٦ أرقام)</label>
-      <input class="inp" id="jPin" type="password" inputmode="numeric" maxlength="6" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr"></div>
+      <div class="pinwrap">
+        <input class="inp pin" id="jPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
+        <button type="button" class="pinclear" id="jPinClear" aria-label="مسح الرقم">×</button>
+      </div></div>
     <div class="err" id="jErr"></div>
     <div class="actions">
       <button class="btn" id="jGo">${isJoin ? 'انضم' : 'ادخل'}</button>
@@ -77,6 +96,7 @@ function openAuth(mode = 'join') {
   $('#jSwitch').onclick = () => openAuth(isJoin ? 'login' : 'join');
   $('#jGo').onclick = () => (isJoin ? submitJoin() : submitLogin());
   $('#jPin').addEventListener('keydown', e => { if (e.key === 'Enter') (isJoin ? submitJoin() : submitLogin()); });
+  pinWire('#jPin', '#jPinClear');
   setTimeout(() => $('#jName').focus(), 60);
 }
 
@@ -307,10 +327,14 @@ async function pageAdmin() {
           ? 'اكتب رقمك السري عشان تدخل على المهام والمتابعة.'
           : 'الرقم ده بيفتح صفحة الإدارة انت بس. ٦ أرقام وانت اللي تختاره، ومحدش هيعرفه غيرك.'}</p>
         <div class="field"><label>الرقم السري (٦ أرقام)</label>
-          <input class="inp" id="aPin" type="password" inputmode="numeric" maxlength="6" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr"></div>
+          <div class="pinwrap">
+            <input class="inp pin" id="aPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
+            <button type="button" class="pinclear" id="aPinClear" aria-label="مسح الرقم">×</button>
+          </div></div>
         <div class="err" id="aErr"></div>
         <button class="btn" id="aGo">${hasPin ? 'ادخل' : 'احفظ الرقم وادخل'}</button>
       </div>`;
+    pinWire('#aPin', '#aPinClear');
     $('#aGo').onclick = async () => {
       const pin = $('#aPin').value.trim(), err = $('#aErr');
       err.textContent = '';
