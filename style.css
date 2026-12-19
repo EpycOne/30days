@@ -156,8 +156,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
   .head-inner{padding:10px 14px;gap:10px}
   .brand{font-size:22px}
   .head-user{font-size:12px;padding:5px 10px}
-  .nav{order:3;flex:0 0 100%;width:100%;overflow-x:auto;gap:6px;padding-bottom:4px;margin:0 -2px;justify-content:flex-start}
-  .nav a{padding:8px 12px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+  .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:wrap;overflow:visible;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start}
+  .nav a{padding:7px 12px;font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%}
   .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
   main{padding-top:18px}
   .tbl-scroll{display:none}
@@ -377,3 +377,10 @@ audio{color-scheme:dark;width:100%}
 .adm-sub .res-row{margin-top:8px}
 .file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn.danger{background:#3a1d22;border-color:#6b2b33;color:#f0b3b3}
+
+/* سطر عنوان مع لينك على الشمال */
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.sechead h2{margin-bottom:0}
+/* لينك إدارة المصادر في صفحة المكتبة */
+.libbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+@media (max-width:767px){ .libbar{margin-bottom:10px} .libbar .btn{width:100%} }

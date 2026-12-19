@@ -56,7 +56,8 @@ async function renderHeader() {
     $('#logoutBtn').onclick = async () => { await DB.logout(); location.href = 'index.html'; };
     // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
     const nav = $('.nav');
-    if (me.isAdmin && nav && !nav.querySelector('a[href="admin.html"]')) {
+    const onAdminPage = document.body.dataset.page === 'admin';
+    if (me.isAdmin && !onAdminPage && nav && !nav.querySelector('a[href="admin.html"]')) {
       const a = document.createElement('a');
       a.href = 'admin.html';
       a.textContent = 'لوحة الإدارة';
@@ -421,6 +422,7 @@ async function pageLibrary() {
   }
 
   host.innerHTML = `
+    ${me && me.isAdmin ? `<div class="libbar"><a class="btn ghost sm" href="admin.html#resources">إدارة المصادر</a></div>` : ''}
     <div class="search"><span class="muted" style="font-size:16px">⌕</span>
       <input id="libQ" type="search" placeholder="دوّر في كل المكتبة…" autocomplete="off"></div>
     <div class="filters" id="libFilters">
