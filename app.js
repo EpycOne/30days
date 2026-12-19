@@ -756,8 +756,6 @@ async function wireResources() {
     const sub = $('#rSub'); if (sub && !keepNode) sub.value = '';
     kindSel.value = 'image'; syncKind();
     $('#rSave').textContent = 'إضافة المصدر';
-    $('#rCancel').hidden = false;
-    $('#rCancel').textContent = 'إلغاء';
     err.textContent = '';
   };
 
@@ -864,8 +862,6 @@ async function wireResources() {
       const fn = $('#rFileName'); if (fn) fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : '';
       syncKind();
       $('#rSave').textContent = 'حفظ التعديل';
-      $('#rCancel').hidden = false;
-      $('#rCancel').textContent = 'إلغاء التعديل';
       err.textContent = '';
       adminScrollTo($('#resources'));
     });
