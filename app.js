@@ -541,7 +541,34 @@ async function pageAdmin() {
   }
 
   gate.hidden = true; panel.hidden = false;
+  wireAdminSectionNav();
   adminPanel();
+}
+
+/* التنقل بين أقسام لوحة الإدارة: المحدد بيتحرك مع القسم اللي في الشاشة، وبيتغيّر فوراً بالضغط */
+function wireAdminSectionNav() {
+  const nav = document.querySelector('.nav');
+  if (!nav || document.body.dataset.page !== 'admin') return;
+  const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+  if (!links.length) return;
+  const secs = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if (!secs.length) return;
+
+  const setOn = id => links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+  links.forEach(a => a.addEventListener('click', () => setOn(a.getAttribute('href').slice(1))));
+
+  const head = document.querySelector('.site-head');
+  const update = () => {
+    const offset = (head ? head.offsetHeight : 0) + 24;
+    const y = window.scrollY + offset;
+    let cur = secs[0];
+    secs.forEach(sec => { if (sec.offsetTop <= y) cur = sec; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) cur = secs[secs.length - 1];
+    setOn(cur.id);
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 async function adminPanel() {

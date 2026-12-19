@@ -435,3 +435,14 @@ ul.tree,ul.tkids{list-style:none;margin:0;padding:0}
   .titems .res-row .t,.tkids.flat .res-row .t{flex:1 1 calc(100% - 58px);min-width:0}
   .titems .res-row .btn,.tkids.flat .res-row .btn{flex:0 0 auto}
 }
+
+/* لوحة الإدارة: نفس شكل أزرار التنقل على الديسكتوب زي الموبايل (مقصور على صفحة الإدارة) */
+@media (min-width:768px){
+  body[data-page="admin"] .nav a{
+    padding:8px 14px;font-size:14.5px;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;white-space:nowrap;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  body[data-page="admin"] .nav a:hover{border-color:#2f4a3f;color:var(--text)}
+  body[data-page="admin"] .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
+}
