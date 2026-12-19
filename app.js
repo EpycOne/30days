@@ -546,6 +546,22 @@ async function pageAdmin() {
 }
 
 /* التنقل بين أقسام لوحة الإدارة: المحدد بيتحرك مع القسم اللي في الشاشة، وبيتغيّر فوراً بالضغط */
+/* ارتفاع الهيدر الثابت الحقيقي — بيتقاس وقت الحاجة مش رقم ثابت، لأنه بيتغيّر مع العرض ولف الأزرار */
+function adminHeadHeight() {
+  const head = document.querySelector('.site-head');
+  return head ? head.offsetHeight : 0;
+}
+function adminHeadSync() {
+  document.documentElement.style.setProperty('--head-h', adminHeadHeight() + 'px');
+  return adminHeadHeight();
+}
+/* أي حاجة بتقرّب قسم للشاشة بتعدي من هنا عشان الهيدر ما يغطّيهوش */
+function adminScrollTo(el) {
+  if (!el) return;
+  const top = el.getBoundingClientRect().top + window.scrollY - adminHeadSync() - 14;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+
 function wireAdminSectionNav() {
   const nav = document.querySelector('.nav');
   if (!nav || document.body.dataset.page !== 'admin') return;
@@ -555,11 +571,18 @@ function wireAdminSectionNav() {
   if (!secs.length) return;
 
   const setOn = id => links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
-  links.forEach(a => a.addEventListener('click', () => setOn(a.getAttribute('href').slice(1))));
+  links.forEach(a => a.addEventListener('click', e => {
+    const id = a.getAttribute('href').slice(1);
+    const sec = document.getElementById(id);
+    setOn(id);
+    if (!sec) return;
+    e.preventDefault();
+    adminScrollTo(sec);
+    if (history.replaceState) history.replaceState(null, '', '#' + id);
+  }));
 
-  const head = document.querySelector('.site-head');
   const update = () => {
-    const offset = (head ? head.offsetHeight : 0) + 24;
+    const offset = adminHeadHeight() + 24;
     const y = window.scrollY + offset;
     let cur = secs[0];
     secs.forEach(sec => { if (sec.offsetTop <= y) cur = sec; });
@@ -567,7 +590,9 @@ function wireAdminSectionNav() {
     setOn(cur.id);
   };
   window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
+  window.addEventListener('resize', () => { adminHeadSync(); update(); });
+  window.addEventListener('load', () => { adminHeadSync(); update(); });
+  adminHeadSync();
   update();
 }
 
@@ -811,7 +836,7 @@ async function wireResources() {
       const id = b.closest('.tnode').dataset.node;
       reset(true);
       if ($('#rSub')) $('#rSub').value = id;
-      window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
+      adminScrollTo($('#resources'));
       $('#rTitle').focus();
     });
 
@@ -842,7 +867,7 @@ async function wireResources() {
       $('#rCancel').hidden = false;
       $('#rCancel').textContent = 'إلغاء التعديل';
       err.textContent = '';
-      window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
+      adminScrollTo($('#resources'));
     });
 
     $$('[data-del]', host).forEach(b => {

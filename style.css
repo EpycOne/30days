@@ -446,3 +446,9 @@ ul.tree,ul.tkids{list-style:none;margin:0;padding:0}
   body[data-page="admin"] .nav a:hover{border-color:#2f4a3f;color:var(--text)}
   body[data-page="admin"] .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
 }
+
+/* أي انتقال لقسم في لوحة الإدارة بيحسب ارتفاع الهيدر الحقيقي (--head-h بيتحدث من الجافاسكريبت) */
+body[data-page="admin"] #tasks,
+body[data-page="admin"] #members,
+body[data-page="admin"] #resources,
+body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)}
