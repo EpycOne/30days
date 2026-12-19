@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<title>تقدمي · ٣٠ يوم فريلانس</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="progress">
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="index.html">٣٠ يوم فريلانس <small>لوحة المتابعة</small></a>
+    <nav class="nav">
+      <a href="index.html">التعريف</a>
+      <a class="on" href="progress.html">تقدمي</a>
+      <a href="group.html">المجموعة</a>
+      <a href="library.html">المصادر</a>
+    </nav>
+    <div class="head-user" id="userSlot"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow" id="eyebrow">اليوم ١ من ٣٠</p>
+  <h1 id="greet">أهلاً</h1>
+
+  <section class="card daybar">
+    <div class="daybar-top">
+      <b id="doneLabel">٠ أيام خلصتها من ٣٠</b>
+      <span class="muted" id="pct">٪٠ من الطريق</span>
+    </div>
+    <div class="segs" id="segs"></div>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>خلص</span>
+      <span><i style="background:var(--warn)"></i>النهاردة</span>
+      <span><i style="background:#222c36"></i>لسه</span>
+    </div>
+  </section>
+
+  <section id="taskSection">
+    <h2>مهمة النهاردة</h2>
+    <div id="taskHost"><p class="loading">بيحمّل…</p></div>
+  </section>
+
+  <section id="sidesSection" hidden>
+    <h2>مهام جانبية النهاردة</h2>
+    <div class="side" id="sidesList"></div>
+  </section>
+
+  <section class="card" id="noteCard">
+    <h3>تقدمك محفوظ باسمك</h3>
+    <p class="muted">كل اللي بتعلّم عليه بيتحفظ على طول. لو غيّرت الموبايل أو مسحت بيانات المتصفح، ادخل بنفس الاسم والرقم السري وهتلاقي تقدمك زي ما هو.</p>
+  </section>
+
+  <footer>٣٠ يوم فريلانس</footer>
+</main>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

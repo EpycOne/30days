@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<meta name="robots" content="noindex">
+<title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="admin">
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="index.html">٣٠ يوم فريلانس <small>لوحة المتابعة</small></a>
+    <span class="adminbadge">لوحة الإدارة</span>
+    <nav class="nav">
+      <a class="on" href="#tasks">المهام</a>
+      <a href="#members">الأعضاء</a>
+      <a href="#link">لينك الجروب</a>
+    </nav>
+    <div class="head-user" id="userSlot"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="gate"></div>
+
+  <div id="panel" hidden>
+    <p class="eyebrow">لوحة الإدارة</p>
+    <h1>المهام والمتابعة</h1>
+    <p class="lead">انت اللي بتكتب المهام. كل عضو بيشوف مهمة اليوم اللي هو واقف عنده، فالمهام مرتبة برقم اليوم مش بتاريخ.</p>
+
+    <section id="tasks">
+      <h2>المهمة اليومية</h2>
+      <div class="card">
+        <div class="daypick">
+          <button class="btn ghost sm" id="prevDay">السابق</button>
+          <div class="daynow"><span>اليوم</span><b id="dayNow">١</b><span>من ٣٠</span></div>
+          <button class="btn ghost sm" id="nextDay">التالي</button>
+          <span class="muted" style="font-size:14px" id="savedAt">لسه ما اتحفظتش</span>
+        </div>
+        <div class="daystrip" id="dayStrip"></div>
+
+        <div class="field">
+          <label>المهمة الرئيسية</label>
+          <textarea class="inp" id="tMain" rows="2" placeholder="اكتب المهمة الرئيسية لليوم ده"></textarea>
+        </div>
+        <div class="sidefields">
+          <div class="field"><label>المهمة الجانبية ١</label><input class="inp" id="tS1" placeholder="اختياري"></div>
+          <div class="field"><label>المهمة الجانبية ٢</label><input class="inp" id="tS2" placeholder="اختياري"></div>
+          <div class="field"><label>المهمة الجانبية ٣</label><input class="inp" id="tS3" placeholder="اختياري"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="saveDay">حفظ اليوم</button>
+          <button class="btn ghost" id="clearDay">مسح الحقول</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="members">
+      <h2>مين سجل وواقف فين</h2>
+      <div id="membersHost"><p class="loading">بيحمّل…</p></div>
+    </section>
+
+    <section id="link">
+      <h2>لينك الجروب</h2>
+      <div class="card">
+        <p class="muted" style="margin-bottom:12px">ده اللينك اللي تبعته للناس. كل واحد بيدوس «انضم» ويكتب اسمه ورقمه السري، وبكده يبقى له سجل خاص بيه.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <div class="copyrow" id="siteLink">—</div>
+          <button class="btn sm" id="copyLink">انسخ اللينك</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>الأعضاء بيسجلوا نفسهم، وانت مش بتضيفهم. صفحتك بتتفتح برقمك السري انت بس.</footer>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
