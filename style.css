@@ -377,3 +377,10 @@ audio{color-scheme:dark;width:100%}
 .adm-sub .res-row{margin-top:8px}
 .file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn.danger{background:#3a1d22;border-color:#6b2b33;color:#f0b3b3}
+
+/* سطر عنوان مع لينك على الشمال */
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.sechead h2{margin-bottom:0}
+/* لينك إدارة المصادر في صفحة المكتبة */
+.libbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+@media (max-width:767px){ .libbar{margin-bottom:10px} .libbar .btn{width:100%} }
