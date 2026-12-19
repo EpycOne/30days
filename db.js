@@ -28,7 +28,7 @@ window.DB = (() => {
       catch (e) { return { members: [], tasks: {}, days: {}, admin: null, resources: [] }; }
     }
     const save = db => localStorage.setItem(LS, JSON.stringify(db));
-    const pub = m => ({ id: m.id, name: m.name, doneCount: m.doneCount || 0, createdAt: m.createdAt, lastActive: m.lastActive });
+    const pub = m => ({ id: m.id, name: m.name, doneCount: m.doneCount || 0, createdAt: m.createdAt, lastActive: m.lastActive, isAdmin: !!m.isAdmin });
 
     async function seed() {
       const db = load();
@@ -40,6 +40,7 @@ window.DB = (() => {
         createdAt: now - daysAgo * d, doneCount: done, lastActive: now - Math.random() * d, needsPin: false
       });
       db.members = [mk('أحمد', 6, 7), mk('محمود', 5, 7), mk('سارة', 7, 8), mk('كريم', 2, 7), mk('يوسف', 4, 6)];
+      db.members[0].isAdmin = true;   // أول عضو = أدمن
       db.tasks = {};
       for (let i = 1; i <= 9; i++) {
         db.tasks[i] = { main: 'كمّل التحقق من الهوية على Outlier وابدأ اختبار اللغة العربية', sides: ['شوف فيديو شرح المنصة', 'اقرأ شروط الدفع على المنصة', 'اكتب ٣ ملاحظات عن أول تجربة'], updatedAt: now };
@@ -61,7 +62,8 @@ window.DB = (() => {
         const m = {
           id: 'm' + Math.random().toString(36).slice(2, 10), name: name.trim(), nameKey: normName(name),
           salt, pinHash: await sha256(salt + ':' + pin), token: rnd(),
-          createdAt: Date.now(), doneCount: 0, lastActive: Date.now(), needsPin: false
+          createdAt: Date.now(), doneCount: 0, lastActive: Date.now(), needsPin: false,
+          isAdmin: db.members.length === 0        // أول عضو يتسجل = أدمن
         };
         db.members.push(m); save(db);
         writeSession({ id: m.id, name: m.name, token: m.token });
@@ -105,26 +107,25 @@ window.DB = (() => {
       },
       async resources() { return load().resources || []; },
       admin: {
-        async hasPin() { return !!load().admin; },
-        async setPin(pin) { const db = load(); if (db.admin) return { ok: false }; db.admin = { pinHash: await sha256('admin:' + pin) }; save(db); return { ok: true }; },
-        async login(pin) {
-          const db = load(); if (!db.admin) return { ok: false };
-          const h = await sha256('admin:' + pin);
-          if (h !== db.admin.pinHash) return { ok: false };
-          sessionStorage.setItem(ADMIN_SESSION, JSON.stringify({ pin }));
-          return { ok: true };
+        /* الأدمن بقى عضو عادي عليه صلاحية — بنتحقق من الجلسة مش من رقم منفصل */
+        _me() {
+          const db = load(), s = readSession();
+          return (s && db.members.find(x => x.id === s.id && x.token === s.token)) || null;
         },
-        pin() { try { return (JSON.parse(sessionStorage.getItem(ADMIN_SESSION)) || {}).pin; } catch (e) { return null; } },
-        logout() { sessionStorage.removeItem(ADMIN_SESSION); },
-        async tasks() { return load().tasks; },
+        async tasks() { const m = this._me(); return (m && m.isAdmin) ? load().tasks : {}; },
         async saveTask(day, main, sides) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); db.tasks[day] = { main, sides, updatedAt: Date.now() }; save(db);
           return { ok: true };
         },
-        async members() { return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount); },
+        async members() {
+          const m = this._me(); if (!m || !m.isAdmin) return [];
+          return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount);
+        },
         async resetPin(id) {
-          const db = load(); const m = db.members.find(x => x.id === id);
-          if (!m) return { ok: false }; m.needsPin = true; save(db); return { ok: true };
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); const t = db.members.find(x => x.id === id);
+          if (!t) return { ok: false }; t.needsPin = true; save(db); return { ok: true };
         },
         demo: true
       },
@@ -134,7 +135,6 @@ window.DB = (() => {
           const m = load().members[0];
           if (m) writeSession({ id: m.id, name: m.name, token: m.token });
         }
-        sessionStorage.setItem(ADMIN_SESSION, JSON.stringify({ pin: '123456' }));
       }
     };
   })();
@@ -172,13 +172,13 @@ window.DB = (() => {
         const r = await rpc('join_member', { p_name: name.trim(), p_pin: pin });
         if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
         writeSession({ id: r.id, name: r.name, token: r.token });
-        return { ok: true, member: { id: r.id, name: r.name, doneCount: 0 } };
+        return { ok: true, member: { id: r.id, name: r.name, doneCount: 0, isAdmin: !!r.isAdmin } };
       },
       async login(name, pin) {
         const r = await rpc('login_member', { p_name: name.trim(), p_pin: pin });
         if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
         writeSession({ id: r.id, name: r.name, token: r.token });
-        return { ok: true, member: { id: r.id, name: r.name, doneCount: r.done_count || 0 } };
+        return { ok: true, member: { id: r.id, name: r.name, doneCount: r.done_count || 0, isAdmin: !!r.isAdmin } };
       },
       logout: async () => clearSession(),
       async task(day) { const r = await rpc('get_task', { p_token: token(), p_day: day }); return r && r.main !== undefined ? r : null; },
@@ -187,19 +187,11 @@ window.DB = (() => {
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
       admin: {
-        async hasPin() { return !!(await rpc('admin_has_pin', {})); },
-        async setPin(pin) { return rpc('admin_set_pin', { p_pin: pin }); },
-        async login(pin) {
-          const r = await rpc('admin_login', { p_pin: pin });
-          if (r && r.ok) sessionStorage.setItem(ADMIN_SESSION, JSON.stringify({ pin }));
-          return r || { ok: false };
-        },
-        pin() { try { return (JSON.parse(sessionStorage.getItem(ADMIN_SESSION)) || {}).pin; } catch (e) { return null; } },
-        logout() { sessionStorage.removeItem(ADMIN_SESSION); },
-        async tasks() { return (await rpc('admin_tasks', { p_pin: this.pin() })) || {}; },
-        async saveTask(day, main, sides) { return rpc('admin_save_task', { p_pin: this.pin(), p_day: day, p_main: main, p_sides: sides }); },
-        async members() { return (await rpc('admin_members', { p_pin: this.pin() })) || []; },
-        async resetPin(id) { return rpc('admin_reset_pin', { p_pin: this.pin(), p_member_id: id }); }
+        /* كل النداءات بتعدي بتوكن العضو نفسه؛ السيرفر بيتأكد إنه أدمن */
+        async tasks() { return (await rpc('admin_tasks', { p_token: token() })) || {}; },
+        async saveTask(day, main, sides) { return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
+        async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
+        async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); }
       }
     };
   })();

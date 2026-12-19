@@ -54,6 +54,15 @@ async function renderHeader() {
   if (me) {
     slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="logoutBtn">خروج</button></div>`;
     $('#logoutBtn').onclick = async () => { await DB.logout(); location.href = 'index.html'; };
+    // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
+    const nav = $('.nav');
+    if (me.isAdmin && nav && !nav.querySelector('a[href="admin.html"]')) {
+      const a = document.createElement('a');
+      a.href = 'admin.html';
+      a.textContent = 'لوحة الإدارة';
+      a.className = 'admin-link';
+      nav.appendChild(a);
+    }
   } else {
     slot.innerHTML = `<div class="head-actions">
       <button class="head-user ghost" id="hLogin" type="button">دخول</button>
@@ -316,45 +325,27 @@ async function pageLibrary() {
 async function pageAdmin() {
   await renderHeader();
   const gate = $('#gate'), panel = $('#panel');
-  const hasPin = await DB.admin.hasPin().catch(() => false);
+  const me = await DB.me().catch(() => null);
 
-  if (!hasPin || !DB.admin.pin()) {
+  // مش مسجل خالص
+  if (!me) { location.href = 'index.html?login=1'; return; }
+
+  // عضو عادي: صفحة واضحة من غير أي بيانات
+  if (!me.isAdmin) {
     gate.hidden = false; panel.hidden = true;
+    // نخفي أدوات الصفحة نفسها (النافبار وشارة الإدارة) عن غير الأدمن
+    document.querySelectorAll('.nav, .adminbadge').forEach(el => { el.hidden = true; });
     gate.innerHTML = `
-      <div class="card" style="max-width:460px">
-        <h2 style="margin-bottom:6px">${hasPin ? 'لوحة الإدارة' : 'أول مرة: اختار رقم سري للإدارة'}</h2>
-        <p class="muted" style="font-size:14px;margin-bottom:16px">${hasPin
-          ? 'اكتب رقمك السري عشان تدخل على المهام والمتابعة.'
-          : 'الرقم ده بيفتح صفحة الإدارة انت بس. ٦ أرقام وانت اللي تختاره، ومحدش هيعرفه غيرك.'}</p>
-        <div class="field"><label>الرقم السري (٦ أرقام)</label>
-          <div class="pinwrap">
-            <input class="inp pin" id="aPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
-            <button type="button" class="pinclear" id="aPinClear" aria-label="مسح الرقم">×</button>
-          </div></div>
-        <div class="err" id="aErr"></div>
-        <button class="btn" id="aGo">${hasPin ? 'ادخل' : 'احفظ الرقم وادخل'}</button>
+      <div class="card" style="max-width:520px">
+        <h2 style="margin-bottom:8px">مش عندك صلاحية</h2>
+        <p class="muted" style="font-size:15px;line-height:1.9;margin-bottom:16px">
+          الصفحة دي للإدارة بس. انت مسجل باسم «${esc(me.name)}» وبتشوف تقدمك من صفحتك.
+        </p>
+        <a class="btn ghost" href="progress.html">ارجع لتقدمي</a>
       </div>`;
-    pinWire('#aPin', '#aPinClear');
-    $('#aGo').onclick = async () => {
-      const pin = $('#aPin').value.trim(), err = $('#aErr');
-      err.textContent = '';
-      if (!/^\d{6}$/.test(pin)) { err.textContent = 'الرقم لازم ٦ أرقام.'; return; }
-      $('#aGo').disabled = true;
-      try {
-        if (hasPin) {
-          const r = await DB.admin.login(pin);
-          if (!r.ok) { err.textContent = 'الرقم غلط.'; return; }
-        } else {
-          await DB.admin.setPin(pin);
-          await DB.admin.login(pin);
-        }
-        gate.hidden = true; panel.hidden = false;
-        adminPanel();
-      } catch (e) { err.textContent = 'حصلت مشكلة، جرّب تاني.'; }
-      finally { $('#aGo').disabled = false; }
-    };
     return;
   }
+
   gate.hidden = true; panel.hidden = false;
   adminPanel();
 }

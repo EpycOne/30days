@@ -18,6 +18,7 @@ create table if not exists public.members (
   created_at      timestamptz not null default now(),
   last_active     timestamptz,
   done_count      int  not null default 0 check (done_count between 0 and 30),
+  is_admin        boolean not null default false, -- أول عضو يتسجل بيبقى أدمن
   needs_pin       boolean not null default false, -- الأدمن صفّر الرقم
   failed_attempts int  not null default 0,
   locked_until    timestamptz
@@ -77,15 +78,6 @@ language sql stable security definer set search_path = public, extensions as $$
   select exists (select 1 from public.members where token = p_token)
 $$;
 
-create or replace function public._admin_ok(p_pin text) returns boolean
-language plpgsql stable security definer set search_path = public, extensions as $$
-declare v public.app_config;
-begin
-  select * into v from public.app_config where key = 'admin';
-  if not found then return false; end if;
-  return (v.value->>'pin_hash') = crypt(p_pin, v.value->>'pin_hash');
-end $$;
-
 -- ---------- العضو ----------
 create or replace function public.join_member(p_name text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
@@ -97,10 +89,11 @@ begin
   if exists (select 1 from public.members where name_key = k) then
     return jsonb_build_object('ok', false, 'error', 'name_taken');
   end if;
-  insert into public.members (name, name_key, pin_hash, last_active)
-  values (btrim(p_name), k, crypt(p_pin, gen_salt('bf')), now())
+  insert into public.members (name, name_key, pin_hash, last_active, is_admin)
+  values (btrim(p_name), k, crypt(p_pin, gen_salt('bf')), now(),
+          not exists (select 1 from public.members))   -- أول عضو = أدمن
   returning * into m;
-  return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token);
+  return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'isAdmin', m.is_admin);
 exception when unique_violation then
   return jsonb_build_object('ok', false, 'error', 'name_taken');
 end $$;
@@ -123,12 +116,12 @@ begin
            failed_attempts = 0, locked_until = null, last_active = now()
      where id = m.id
      returning * into m;
-    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count);
+    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count, 'isAdmin', m.is_admin);
   end if;
 
   if m.pin_hash = crypt(p_pin, m.pin_hash) then
     update public.members set last_active = now(), failed_attempts = 0, locked_until = null where id = m.id;
-    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count);
+    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count, 'isAdmin', m.is_admin);
   end if;
 
   update public.members
@@ -145,7 +138,8 @@ begin
   select * into m from public.members where token = p_token;
   if not found then return '{}'::jsonb; end if;
   return jsonb_build_object('id', m.id, 'name', m.name, 'doneCount', m.done_count,
-                            'createdAt', m.created_at, 'lastActive', m.last_active);
+                            'createdAt', m.created_at, 'lastActive', m.last_active,
+                            'isAdmin', m.is_admin);
 end $$;
 
 create or replace function public.get_task(p_token uuid, p_day int)
@@ -224,44 +218,27 @@ begin
   ), '[]'::jsonb);
 end $$;
 
--- ---------- الأدمن ----------
-create or replace function public.admin_has_pin()
-returns boolean language sql stable security definer set search_path = public, extensions as $$
-  select exists (select 1 from public.app_config where key = 'admin')
+-- ---------- الأدمن (نفس حساب العضو، مش رقم منفصل) ----------
+-- الأدمن عضو عادي عنده is_admin = true، وكل الدوال بتتحقق من التوكن بتاعه.
+create or replace function public._is_admin(p_token uuid) returns boolean
+language sql stable security definer set search_path = public, extensions as $$
+  select exists (select 1 from public.members where token = p_token and is_admin)
 $$;
 
-create or replace function public.admin_set_pin(p_pin text)
-returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-begin
-  if p_pin !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'error', 'bad_pin'); end if;
-  if exists (select 1 from public.app_config where key = 'admin') then
-    return jsonb_build_object('ok', false, 'error', 'already_set');
-  end if;
-  insert into public.app_config (key, value)
-  values ('admin', jsonb_build_object('pin_hash', crypt(p_pin, gen_salt('bf'))));
-  return jsonb_build_object('ok', true);
-end $$;
-
-create or replace function public.admin_login(p_pin text)
+create or replace function public.admin_tasks(p_token uuid)
 returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
 begin
-  return jsonb_build_object('ok', public._admin_ok(p_pin));
-end $$;
-
-create or replace function public.admin_tasks(p_pin text)
-returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
-begin
-  if not public._admin_ok(p_pin) then return '{}'::jsonb; end if;
+  if not public._is_admin(p_token) then return '{}'::jsonb; end if;
   return coalesce((
     select jsonb_object_agg(day::text, jsonb_build_object('main', main, 'sides', to_jsonb(sides), 'updatedAt', updated_at))
     from public.day_tasks
   ), '{}'::jsonb);
 end $$;
 
-create or replace function public.admin_save_task(p_pin text, p_day int, p_main text, p_sides text[])
+create or replace function public.admin_save_task(p_token uuid, p_day int, p_main text, p_sides text[])
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if not public._admin_ok(p_pin) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
   if p_day < 1 or p_day > 30 then return jsonb_build_object('ok', false, 'error', 'bad_day'); end if;
   insert into public.day_tasks (day, main, sides, updated_at)
   values (p_day, coalesce(p_main,''), coalesce(p_sides,'{}'), now())
@@ -269,22 +246,23 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
-create or replace function public.admin_members(p_pin text)
+create or replace function public.admin_members(p_token uuid)
 returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
 begin
-  if not public._admin_ok(p_pin) then return '[]'::jsonb; end if;
+  if not public._is_admin(p_token) then return '[]'::jsonb; end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'doneCount', done_count,
-                                        'createdAt', created_at, 'lastActive', last_active, 'needsPin', needs_pin)
+                                        'createdAt', created_at, 'lastActive', last_active,
+                                        'needsPin', needs_pin, 'isAdmin', is_admin)
                      order by done_count desc, created_at asc)
     from public.members
   ), '[]'::jsonb);
 end $$;
 
-create or replace function public.admin_reset_pin(p_pin text, p_member_id uuid)
+create or replace function public.admin_reset_pin(p_token uuid, p_member_id uuid)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if not public._admin_ok(p_pin) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
   update public.members set needs_pin = true, failed_attempts = 0, locked_until = null where id = p_member_id;
   return jsonb_build_object('ok', true);
 end $$;
@@ -320,7 +298,7 @@ begin
   end loop;
 end $$;
 
--- الدوال الداخلية (_mk, _is_member, _admin_ok) بتفضل مقفولة على الكل.
+-- الدوال الداخلية (_mk, _is_member, _is_admin) بتفضل مقفولة على الكل.
 drop function if exists public._member(uuid);
 
 -- ---------- صلاحيات التنفيذ ----------
@@ -333,13 +311,10 @@ grant execute on function
   public.save_day(uuid, int, text, text[]),
   public.group_progress(uuid),
   public.list_resources(uuid),
-  public.admin_has_pin(),
-  public.admin_set_pin(text),
-  public.admin_login(text),
-  public.admin_tasks(text),
-  public.admin_save_task(text, int, text, text[]),
-  public.admin_members(text),
-  public.admin_reset_pin(text, uuid)
+  public.admin_tasks(uuid),
+  public.admin_save_task(uuid, int, text, text[]),
+  public.admin_members(uuid),
+  public.admin_reset_pin(uuid, uuid)
 to anon, authenticated;
 
 -- النبضة: anon بس هو اللي ينفع يناديها
