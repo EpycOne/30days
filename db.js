@@ -106,6 +106,17 @@ window.DB = (() => {
         return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount);
       },
       async resources() { return load().resources || []; },
+      async library() {
+        const db = load();
+        const items = db.resources || [];
+        return (db.cats || []).slice().sort((a, b) => (a.sort - b.sort) || a.name.localeCompare(b.name)).map(c => ({
+          id: c.id, name: c.name, sort: c.sort,
+          subs: (db.subs || []).filter(s => s.categoryId === c.id)
+            .sort((a, b) => (a.sort - b.sort) || a.name.localeCompare(b.name))
+            .map(s => ({ id: s.id, name: s.name, sort: s.sort,
+              items: items.filter(r => r.subcategoryId === s.id).sort((a, b) => (a.sort || 0) - (b.sort || 0)) }))
+        }));
+      },
       admin: {
         /* الأدمن بقى عضو عادي عليه صلاحية — بنتحقق من الجلسة مش من رقم منفصل */
         _me() {
@@ -126,6 +137,83 @@ window.DB = (() => {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); const t = db.members.find(x => x.id === id);
           if (!t) return { ok: false }; t.needsPin = true; save(db); return { ok: true };
+        },
+        async saveCategory(c) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          if (!String(c.name || '').trim()) return { ok: false, error: 'bad_name' };
+          const db = load(); db.cats = db.cats || [];
+          if (c.id) {
+            const i = db.cats.findIndex(x => x.id === c.id); if (i < 0) return { ok: false, error: 'not_found' };
+            db.cats[i] = { id: c.id, name: c.name.trim(), sort: Number(c.sort) || 0 };
+          } else {
+            const id = 'c' + Math.random().toString(36).slice(2, 10);
+            db.cats.push({ id, name: c.name.trim(), sort: Number(c.sort) || 0 });
+            save(db); return { ok: true, id };
+          }
+          save(db); return { ok: true, id: c.id };
+        },
+        async deleteCategory(id) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); db.cats = db.cats || []; db.subs = db.subs || []; db.resources = db.resources || [];
+          const subIds = db.subs.filter(s => s.categoryId === id).map(s => s.id);
+          const paths = db.resources.filter(r => subIds.includes(r.subcategoryId)).map(r => r.path).filter(Boolean);
+          db.subs = db.subs.filter(s => s.categoryId !== id);
+          db.resources = db.resources.filter(r => !subIds.includes(r.subcategoryId));
+          db.cats = db.cats.filter(c => c.id !== id);
+          save(db); return { ok: true, paths };
+        },
+        async saveSub(x) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          if (!String(x.name || '').trim()) return { ok: false, error: 'bad_name' };
+          const db = load(); db.subs = db.subs || [];
+          if (x.id) {
+            const i = db.subs.findIndex(y => y.id === x.id); if (i < 0) return { ok: false, error: 'not_found' };
+            db.subs[i] = { id: x.id, categoryId: x.categoryId || db.subs[i].categoryId, name: x.name.trim(), sort: Number(x.sort) || 0 };
+          } else {
+            const id = 's' + Math.random().toString(36).slice(2, 10);
+            db.subs.push({ id, categoryId: x.categoryId, name: x.name.trim(), sort: Number(x.sort) || 0 });
+            save(db); return { ok: true, id };
+          }
+          save(db); return { ok: true, id: x.id };
+        },
+        async deleteSub(id) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); db.subs = db.subs || []; db.resources = db.resources || [];
+          const paths = db.resources.filter(r => r.subcategoryId === id).map(r => r.path).filter(Boolean);
+          db.resources = db.resources.filter(r => r.subcategoryId !== id);
+          db.subs = db.subs.filter(s => s.id !== id);
+          save(db); return { ok: true, paths };
+        },
+        async saveResource(r) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); db.resources = db.resources || [];
+          if (r.id) {
+            const i = db.resources.findIndex(x => x.id === r.id);
+            if (i < 0) return { ok: false, error: 'not_found' };
+            db.resources[i] = Object.assign({}, db.resources[i], r);
+          } else {
+            r.id = 'r' + Math.random().toString(36).slice(2, 10);
+            r.createdAt = Date.now();
+            r.sort = Number(r.sort) || 0;
+            db.resources.push(r);
+          }
+          save(db); return { ok: true, id: r.id };
+        },
+        async deleteResource(id) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); const it = (db.resources || []).find(x => x.id === id);
+          db.resources = (db.resources || []).filter(x => x.id !== id);
+          save(db); return { ok: true, path: it ? it.path : null };
+        },
+        /* في وضع التجربة: الملف بيتحول لـdata URL ويتخزن في المتصفح بس */
+        async upload(file) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const url = await new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result); fr.onerror = rej;
+            fr.readAsDataURL(file);
+          });
+          return { ok: true, path: 'local/' + (file.name || 'file'), url };
         },
         demo: true
       },
@@ -162,6 +250,34 @@ window.DB = (() => {
     }
     const token = () => { const s = readSession(); return s ? s.token : null; };
 
+    /* ---------- Storage ---------- */
+    const encPath = p => String(p).split('/').map(encodeURIComponent).join('/');
+    const publicUrl = p => `${base()}/storage/v1/object/public/resources/${encPath(p)}`;
+    async function storageUpload(path, file) {
+      const res = await fetch(`${base()}/storage/v1/object/resources/${encPath(path)}`, {
+        method: 'POST',
+        headers: {
+          'apikey': key(),
+          'x-upsert': 'false',
+          'Content-Type': file.type || 'application/octet-stream'
+        },
+        body: file
+      });
+      if (!res.ok) {
+        const txt = await res.text();
+        return { ok: false, detail: res.status + ' ' + txt.slice(0, 200) };
+      }
+      return { ok: true };
+    }
+    async function storageDelete(paths) {
+      const res = await fetch(`${base()}/storage/v1/object/resources`, {
+        method: 'DELETE',
+        headers: { 'apikey': key(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: paths })
+      });
+      return res.ok;
+    }
+
     return {
       async me() {
         const s = readSession(); if (!s || !s.token) return null;
@@ -186,12 +302,54 @@ window.DB = (() => {
       async saveDay(day, main, sides) { return rpc('save_day', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
+      async library() { return (await rpc('list_library', { p_token: token() })) || []; },
       admin: {
         /* كل النداءات بتعدي بتوكن العضو نفسه؛ السيرفر بيتأكد إنه أدمن */
         async tasks() { return (await rpc('admin_tasks', { p_token: token() })) || {}; },
         async saveTask(day, main, sides) { return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
-        async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); }
+        async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
+        async saveCategory(c) {
+          return rpc('admin_save_category', { p_token: token(), p_id: c.id || null, p_name: c.name, p_sort: Number(c.sort) || 0 });
+        },
+        async deleteCategory(id) {
+          const r = await rpc('admin_delete_category', { p_token: token(), p_id: id });
+          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
+          return r;
+        },
+        async saveSub(x) {
+          return rpc('admin_save_subcategory', {
+            p_token: token(), p_id: x.id || null, p_category_id: x.categoryId || null,
+            p_name: x.name, p_sort: Number(x.sort) || 0
+          });
+        },
+        async deleteSub(id) {
+          const r = await rpc('admin_delete_subcategory', { p_token: token(), p_id: id });
+          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
+          return r;
+        },
+        async saveResource(r) {
+          return rpc('admin_save_resource', {
+            p_token: token(), p_id: r.id || null, p_subcategory_id: r.subcategoryId || null,
+            p_kind: r.kind, p_title: r.title,
+            p_url: r.url || null, p_meta: r.meta || null, p_body: r.body || null,
+            p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null,
+            p_sort: Number(r.sort) || 0
+          });
+        },
+        /* رفع ملف: السيرفر بيدّي تصريح مسار (لو مش أدمن بيترفض)، وبعدها الملف بيترفع */
+        async upload(file) {
+          const r = await rpc('admin_new_upload_path', { p_token: token(), p_name: file.name || 'file' });
+          if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
+          const up = await storageUpload(r.path, file);
+          if (!up.ok) return { ok: false, error: 'upload_failed', detail: up.detail };
+          return { ok: true, path: r.path, url: publicUrl(r.path) };
+        },
+        async deleteResource(id) {
+          const r = await rpc('admin_delete_resource', { p_token: token(), p_id: id });
+          if (r && r.ok && r.path) { try { await storageDelete([r.path]); } catch (e) { } }
+          return r;
+        }
       }
     };
   })();
