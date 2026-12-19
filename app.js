@@ -400,6 +400,17 @@ function libCard(it) {
     <span class="go">${k.act}</span></a>`;
 }
 
+/* ---------- شجرة المكتبة ---------- */
+function treeWalk(nodes, fn, depth, path, rootName, firstChild) {
+  (nodes || []).forEach(n => {
+    const p = path.concat([n.name]);
+    const root = depth === 0 ? n.name : rootName;
+    const first = depth === 0 ? '' : (depth === 1 ? n.name : firstChild);
+    fn(n, depth, p, root, first);
+    treeWalk(n.children || [], fn, depth + 1, p, root, first);
+  });
+}
+
 async function pageLibrary() {
   await renderHeader();
   const host = $('#libHost');
@@ -414,8 +425,12 @@ async function pageLibrary() {
     return;
   }
 
-  const total = tree.reduce((n, c) => n + (c.subs || []).reduce((m, x) => m + (x.items || []).length, 0), 0);
-  if (!total) {
+  /* كل مصدر معاه العقدة بتاعته والمسار بتاعه من الجذر */
+  const flat = [];
+  treeWalk(tree, (n, d, path, root, first) => (n.items || []).forEach(it =>
+    flat.push({ it, node: n, depth: d, path, root, first })), 0, [], '', '');
+
+  if (!flat.length) {
     host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>مفيش مصادر لسه</b>
       <p>المكتبة هتتقسم تصنيفات وعناوين فرعية، وتحت كل عنوان المصادر: صور، ملفات، صوت، فيديو، ولينكات.</p></div>`;
     return;
@@ -429,17 +444,12 @@ async function pageLibrary() {
 
   const treeHost = $('#libTree');
 
-  /* كل مصدر معاه اسم تصنيفه واسم عنوانه الفرعي عشان الفلاتر */
-  const flat = [];
-  tree.forEach(c => (c.subs || []).forEach(sub => (sub.items || []).forEach(it =>
-    flat.push({ it, cat: c.name, sub: sub.name }))));
-
   /* القوايم بتتبني من اللي موجود فعلاً في المكتبة */
   const kinds = [...new Set(flat.map(x => x.it.kind))].filter(k => KIND[k]);
   const days = [...new Set(flat.map(x => x.it.day).filter(d => d !== null && d !== undefined && d !== ''))]
     .map(Number).sort((a, b) => a - b);
-  const subs = [...new Set(flat.map(x => x.sub).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const cats = [...new Set(flat.map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const subs = [...new Set(flat.map(x => x.first).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const cats = [...new Set(flat.map(x => x.root).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
 
   const sel = (id, label, all, opts) => `<label class="lf"><span>${label}</span>
     <select class="inp lfsel" id="${id}"><option value="">${all}</option>${opts}</select></label>`;
@@ -457,8 +467,8 @@ async function pageLibrary() {
     const it = row.it;
     if (st.kind && it.kind !== st.kind) return false;
     if (st.day && String(it.day) !== st.day) return false;
-    if (st.sub && row.sub !== st.sub) return false;
-    if (st.cat && row.cat !== st.cat) return false;
+    if (st.sub && row.first !== st.sub) return false;
+    if (st.cat && row.root !== st.cat) return false;
     const term = st.q.trim().toLowerCase();
     if (!term) return true;
     return [it.title, it.meta, it.topic, it.body].some(x => String(x || '').toLowerCase().includes(term));
@@ -466,19 +476,25 @@ async function pageLibrary() {
 
   const paint = () => {
     let out = '';
-    tree.forEach(c => {
-      if (st.cat && c.name !== st.cat) return;
-      let subsHtml = '';
-      (c.subs || []).forEach(sub => {
-        if (st.sub && sub.name !== st.sub) return;
-        const rows = (sub.items || []).map(it => ({ it, cat: c.name, sub: sub.name })).filter(match);
-        if (!rows.length) return;
-        subsHtml += `<div class="lib-sub">
-          <h4 class="lib-sub-h">${esc(sub.name)}</h4>
-          <div class="res">${rows.map(r => libCard(r.it)).join('')}</div></div>`;
+    tree.forEach(rootNode => {
+      if (st.cat && rootNode.name !== st.cat) return;
+      const rows = flat.filter(r => r.root === rootNode.name && match(r));
+      if (!rows.length) return;
+      const byNode = new Map();
+      rows.forEach(r => {
+        if (!byNode.has(r.node.id)) byNode.set(r.node.id, { depth: r.depth, path: r.path, items: [] });
+        byNode.get(r.node.id).items.push(r.it);
       });
-      if (!subsHtml) return;
-      out += `<section class="lib-cat"><h3 class="lib-cat-h">${esc(c.name)}</h3>${subsHtml}</section>`;
+      const blocks = [...byNode.values()]
+        .sort((a, b) => a.path.join(' ').localeCompare(b.path.join(' '), 'ar'))
+        .map(b => {
+          /* المسار من بعد الجذر: المستوى التاني ← التالت ← الرابع */
+          const label = b.depth === 0 ? '' : b.path.slice(1).join(' › ');
+          return `<div class="lib-sub">
+            ${label ? `<h4 class="lib-sub-h">${esc(label)}</h4>` : ''}
+            <div class="res">${b.items.map(it => libCard(it)).join('')}</div></div>`;
+        }).join('');
+      out += `<section class="lib-cat"><h3 class="lib-cat-h">${esc(rootNode.name)}</h3>${blocks}</section>`;
     });
     treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر الفلاتر.</p></div>`;
     $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
@@ -500,7 +516,6 @@ async function pageLibrary() {
   };
 }
 
-/* ---------- admin ---------- */
 async function pageAdmin() {
   await renderHeader();
   const gate = $('#gate'), panel = $('#panel');
@@ -598,10 +613,74 @@ function askDelete(btn, run) {
 }
 
 let editingRes = null, editingPath = null, editingUrl = null, libTreeCache = [];
+let openNodes = new Set();      /* العقد المفتوحة في الشجرة */
+let renamingNode = null;        /* العقدة اللي بنعدّل اسمها دلوقتي */
+let treeInited = false;         /* فتحنا أول مستويين مرة واحدة */
 
-function subOptions(tree, selected) {
-  return tree.map(c => `<optgroup label="${esc(c.name)}">${(c.subs || []).map(s =>
-    `<option value="${s.id}" ${s.id === selected ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
+const MAX_DEPTH = 4;
+
+function nodeDepth(tree, id) {
+  let found = -1;
+  const walk = (nodes, d) => (nodes || []).forEach(n => {
+    if (n.id === id) found = d;
+    walk(n.children, d + 1);
+  });
+  walk(tree, 0);
+  return found;
+}
+
+function nodeOptions(tree, selected) {
+  const out = [];
+  const walk = (nodes, d, path) => (nodes || []).forEach(n => {
+    const p = path.concat([n.name]);
+    const pad = '&nbsp;&nbsp;'.repeat(d) + (d ? '↳ ' : '');
+    out.push(`<option value="${n.id}" ${n.id === selected ? 'selected' : ''}>${pad}${esc(p.join(' › '))}</option>`);
+    walk(n.children, d + 1, p);
+  });
+  walk(tree, 0, []);
+  return out.join('');
+}
+
+function resRowHtml(it) {
+  const k = KIND[it.kind] || KIND.link;
+  const bits = [it.meta, it.topic, it.day ? 'اليوم ' + AR(it.day) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
+  return `<div class="res-row" data-res="${it.id}">
+    <div class="res-ico ${k.c}">${k.t}</div>
+    <div class="t"><b>${esc(it.title)}</b>${bits}</div>
+    <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
+    <button class="btn ghost sm" data-del="${it.id}">حذف</button>
+  </div>`;
+}
+
+/* الشجرة المحفوظة: كل صف فيه +/− لو عنده فروع، وإزاحة لكل مستوى */
+function treeHtml(nodes, depth) {
+  return (nodes || []).map(n => {
+    const kids = n.children || [], items = n.items || [];
+    const open = openNodes.has(n.id);
+    const hasKids = kids.length > 0;
+    const tog = hasKids
+      ? `<button class="tgl" data-tgl="${n.id}" aria-expanded="${open}" title="${open ? 'اقفل' : 'افتح'}">${open ? '−' : '+'}</button>`
+      : `<span class="tgl sp" aria-hidden="true"></span>`;
+    const nameHtml = renamingNode === n.id
+      ? `<input class="inp sm tnode-name" data-nameinput value="${esc(n.name)}" aria-label="اسم التصنيف">
+         <button class="btn sm" data-rensave>حفظ</button>
+         <button class="btn ghost sm" data-rencancel>إلغاء</button>`
+      : `<span class="tname">${esc(n.name)}</span>
+         <span class="tmeta">${items.length ? items.length + ' مصدر' : ''}${items.length && hasKids ? ' · ' : ''}${hasKids ? kids.length + ' فرعي' : ''}</span>
+         <span class="tacts">
+           <button class="btn ghost sm" data-addres>ضيف مصدر</button>
+           <button class="btn ghost sm" data-ren>تعديل</button>
+           <button class="btn ghost sm" data-del>حذف</button>
+         </span>`;
+    return `<li class="tnode" data-node="${n.id}">
+      <div class="trow" style="--d:${depth}">${tog}${nameHtml}</div>
+      ${!hasKids && items.length ? `<div class="tkids flat" style="--d:${depth + 1}">${items.map(resRowHtml).join('')}</div>` : ''}
+      ${hasKids ? `<ul class="tkids" style="--d:${depth + 1}" ${open ? '' : 'hidden'}>
+        ${items.length ? `<li class="titems">${items.map(resRowHtml).join('')}</li>` : ''}
+        ${treeHtml(kids, depth + 1)}
+      </ul>` : ''}
+    </li>`;
+  }).join('');
 }
 
 async function wireResources() {
@@ -617,12 +696,12 @@ async function wireResources() {
   };
   kindSel.onchange = syncKind;
 
-  const reset = (keepSub) => {
+  const reset = (keepNode) => {
     editingRes = null; editingPath = null; editingUrl = null;
     ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rDay', 'rTopic', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
     const fi = $('#rFile'); if (fi) fi.value = '';
     const fn = $('#rFileName'); if (fn) fn.textContent = '';
-    const sub = $('#rSub'); if (sub && !keepSub) sub.value = '';
+    const sub = $('#rSub'); if (sub && !keepNode) sub.value = '';
     kindSel.value = 'image'; syncKind();
     $('#rSave').textContent = 'إضافة المصدر';
     $('#rCancel').hidden = true;
@@ -631,89 +710,91 @@ async function wireResources() {
 
   const paint = async () => {
     libTreeCache = await DB.library().catch(() => []);
+
+    /* قايمة «المكان في الشجرة» في فورم المصدر */
     const sub = $('#rSub');
     const keep = sub ? sub.value : '';
-    if (sub) sub.innerHTML = `<option value="">— اختار العنوان الفرعي —</option>` + subOptions(libTreeCache, keep);
+    if (sub) sub.innerHTML = `<option value="">— اختار المكان في الشجرة —</option>` + nodeOptions(libTreeCache, keep);
+
+    /* قايمة «يتضاف تحت» في بلوك الإضافة */
+    const par = $('#nodeParent');
+    if (par) {
+      const keepP = par.value;
+      par.innerHTML = `<option value="">— تصنيف رئيسي (المستوى ١) —</option>` + nodeOptions(libTreeCache, keepP);
+      par.value = keepP && [...par.options].some(o => o.value === keepP) ? keepP : '';
+    }
 
     if (!libTreeCache.length) {
-      host.innerHTML = `<div class="empty"><b>مفيش تصنيفات لسه</b><p>ابدأ بتصنيف من فوق، وبعده ضيف عنوان فرعي جواه، وبعده المصادر.</p></div>`;
+      host.innerHTML = `<div class="empty"><b>مفيش تصنيفات لسه</b><p>ابدأ من البلوك اللي فوق: اكتب اسم التصنيف الرئيسي واضغط «ضيف».</p></div>`;
       return;
     }
-    host.innerHTML = libTreeCache.map(c => `
-      <div class="adm-cat" data-cat="${c.id}">
-        <div class="adm-row">
-          <input class="inp sm" data-catname value="${esc(c.name)}" aria-label="اسم التصنيف">
-          <button class="btn ghost sm" data-catsave>حفظ</button>
-          <button class="btn ghost sm" data-catdel>حذف</button>
-          <input class="inp sm" data-newsub placeholder="عنوان فرعي جديد">
-          <button class="btn ghost sm" data-subadd>ضيف عنوان</button>
-        </div>
-        ${(c.subs || []).map(s => `
-          <div class="adm-sub" data-sub="${s.id}">
-            <div class="adm-row">
-              <input class="inp sm" data-subname value="${esc(s.name)}" aria-label="اسم العنوان الفرعي">
-              <button class="btn ghost sm" data-subsave>حفظ</button>
-              <button class="btn ghost sm" data-subdel>حذف</button>
-              <button class="btn sm" data-addres>ضيف مصدر هنا</button>
-            </div>
-            ${(s.items || []).map(it => {
-              const k = KIND[it.kind] || KIND.link;
-              const bits = [it.meta, it.topic, it.day ? 'اليوم ' + AR(it.day) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
-              return `<div class="res-row" data-res="${it.id}">
-                <div class="res-ico ${k.c}">${k.t}</div>
-                <div class="t"><b>${esc(it.title)}</b>${bits}</div>
-                <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
-                <button class="btn ghost sm" data-del="${it.id}">حذف</button>
-              </div>`;
-            }).join('') || `<div class="muted" style="padding:8px 4px;font-size:14px">مفيش مصادر في العنوان ده</div>`}
-          </div>`).join('') || `<div class="muted" style="padding:6px 4px;font-size:14px">مفيش عناوين فرعية جوه التصنيف ده</div>`}
-      </div>`).join('');
 
-    // ---- تصنيفات ----
-    $$('.adm-cat', host).forEach(catEl => {
-      const cid = catEl.dataset.cat;
-      const nameIn = $('[data-catname]', catEl);
-      $('[data-catsave]', catEl).onclick = async () => {
-        const r = await DB.admin.saveCategory({ id: cid, name: nameIn.value }).catch(() => null);
-        if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
-      };
-      $('[data-catdel]', catEl).onclick = () => askDelete($('[data-catdel]', catEl), async () => {
-        const r = await DB.admin.deleteCategory(cid).catch(() => null);
-        if (r && r.ok) { toast('اتحذف التصنيف'); reset(); paint(); } else toast('مش اتحذف');
+    /* أول مرة: بنفتح المستوى الأول والتاني عشان الشجرة تبان من غير ما تدوس حاجة */
+    if (!treeInited) {
+      treeInited = true;
+      const openTop = (nodes, d) => (nodes || []).forEach(n => {
+        if (d < 2) openNodes.add(n.id);
+        openTop(n.children, d + 1);
       });
-      $('[data-subadd]', catEl).onclick = async () => {
-        const inp = $('[data-newsub]', catEl);
-        if (!inp.value.trim()) { toast('اكتب اسم العنوان الفرعي'); return; }
-        const r = await DB.admin.saveSub({ categoryId: cid, name: inp.value }).catch(() => null);
-        if (r && r.ok) { inp.value = ''; toast('اتضاف'); paint(); } else toast('مش اتحفظ');
-      };
+      openTop(libTreeCache, 0);
+    }
+
+    host.innerHTML = `<ul class="tree">${treeHtml(libTreeCache, 0)}</ul>`;
+
+    /* ---- فتح/قفل ---- */
+    $$('[data-tgl]', host).forEach(b => b.onclick = () => {
+      const id = b.dataset.tgl;
+      if (openNodes.has(id)) openNodes.delete(id); else openNodes.add(id);
+      paint();
     });
 
-    // ---- عناوين فرعية ----
-    $$('.adm-sub', host).forEach(subEl => {
-      const sid = subEl.dataset.sub;
-      const nameIn = $('[data-subname]', subEl);
-      $('[data-subsave]', subEl).onclick = async () => {
-        const r = await DB.admin.saveSub({ id: sid, name: nameIn.value }).catch(() => null);
-        if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
-      };
-      $('[data-subdel]', subEl).onclick = () => askDelete($('[data-subdel]', subEl), async () => {
-        const r = await DB.admin.deleteSub(sid).catch(() => null);
-        if (r && r.ok) { toast('اتحذف العنوان'); reset(); paint(); } else toast('مش اتحذف');
+    /* ---- تعديل الاسم ---- */
+    $$('[data-ren]', host).forEach(b => b.onclick = () => {
+      renamingNode = b.closest('.tnode').dataset.node;
+      paint();
+    });
+    $$('[data-rencancel]', host).forEach(b => b.onclick = () => { renamingNode = null; paint(); });
+    $$('[data-rensave]', host).forEach(b => b.onclick = async () => {
+      const li = b.closest('.tnode');
+      const id = li.dataset.node;
+      const val = $('[data-nameinput]', li).value.trim();
+      if (!val) { toast('اكتب الاسم'); return; }
+      const r = await DB.admin.saveNode({ id, name: val }).catch(() => null);
+      if (r && r.ok) { renamingNode = null; toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
+    });
+    const nameInput = $('[data-nameinput]', host);
+    if (nameInput) {
+      nameInput.focus();
+      nameInput.onkeydown = e => { if (e.key === 'Enter') { const b = $('[data-rensave]', nameInput.closest('.tnode')); if (b) b.click(); } };
+    }
+
+    /* ---- حذف عقدة (بكل اللي تحتها) ---- */
+    $$('[data-del]', host).forEach(b => {
+      if (b.dataset.del) return;   /* دي بتاعة المصادر */
+      b.onclick = () => askDelete(b, async () => {
+        const id = b.closest('.tnode').dataset.node;
+        const r = await DB.admin.deleteNode(id).catch(() => null);
+        if (r && r.ok) { toast('اتحذف'); if (editingRes) reset(); paint(); } else toast('مش اتحذف');
       });
-      $('[data-addres]', subEl).onclick = () => {
-        reset(true);
-        $('#rSub').value = sid;
-        window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
-        $('#rTitle').focus();
-      };
     });
 
-    // ---- مصادر ----
+    /* ---- ضيف مصدر هنا ---- */
+    $$('[data-addres]', host).forEach(b => b.onclick = () => {
+      const id = b.closest('.tnode').dataset.node;
+      reset(true);
+      if ($('#rSub')) $('#rSub').value = id;
+      window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
+      $('#rTitle').focus();
+    });
+
+    /* ---- مصادر: تعديل/حذف ---- */
     $$('[data-edit]', host).forEach(b => b.onclick = () => {
-      const sid = b.closest('.adm-sub').dataset.sub;
-      let it = null;
-      libTreeCache.forEach(c => (c.subs || []).forEach(s => (s.items || []).forEach(x => { if (x.id === b.dataset.edit) it = x; })));
+      let it = null, nodeId = null;
+      const walk = (nodes) => (nodes || []).forEach(n => {
+        (n.items || []).forEach(x => { if (x.id === b.dataset.edit) { it = x; nodeId = n.id; } });
+        walk(n.children);
+      });
+      walk(libTreeCache);
       if (!it) return;
       editingRes = it.id;
       $('#rTitle').value = it.title || '';
@@ -724,7 +805,7 @@ async function wireResources() {
       $('#rDay').value = it.day || '';
       $('#rTopic').value = it.topic || '';
       $('#rSort').value = it.sort || '';
-      $('#rSub').value = sid;
+      $('#rSub').value = nodeId || '';
       editingPath = it.path || null; editingUrl = it.url || null;
       const fi = $('#rFile'); if (fi) fi.value = '';
       const fn = $('#rFileName'); if (fn) fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : '';
@@ -735,21 +816,42 @@ async function wireResources() {
       window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
     });
 
-    $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
-      const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
-      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
-      else toast('مش اتحذف، جرّب تاني');
-    }));
+    $$('[data-del]', host).forEach(b => {
+      if (!b.dataset.del) return;
+      b.onclick = () => askDelete(b, async () => {
+        const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
+        if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
+        else toast('مش اتحذف، جرّب تاني');
+      });
+    });
   };
 
-  $('#catAdd').onclick = async () => {
-    const nm = $('#catName').value.trim();
-    $('#catErr').textContent = '';
-    if (!nm) { $('#catErr').textContent = 'اكتب اسم التصنيف.'; return; }
-    const r = await DB.admin.saveCategory({ name: nm, sort: Number($('#catSort').value) || 0 }).catch(() => null);
-    if (r && r.ok) { $('#catName').value = ''; $('#catSort').value = '0'; toast('اتضاف التصنيف'); paint(); }
-    else $('#catErr').textContent = 'مش اتحفظ، جرّب تاني.';
+  /* ---- بلوك الإضافة ---- */
+  const addNode = async () => {
+    const name = $('#nodeName').value.trim();
+    const parentId = $('#nodeParent').value || null;
+    $('#nodeErr').textContent = '';
+    if (!name) { $('#nodeErr').textContent = 'اكتب الاسم الأول.'; return; }
+    if (parentId) {
+      const d = nodeDepth(libTreeCache, parentId);   /* 0 = المستوى الأول */
+      if (d >= MAX_DEPTH - 1) {
+        $('#nodeErr').textContent = 'مش هينفع: أقصى عمق ٤ مستويات. العقدة اللي اخترتها في المستوى الرابع، فأي حاجة تحتها هتبقى الخامس. اختار عقدة أعلى.';
+        return;
+      }
+    }
+    const r = await DB.admin.saveNode({ parentId, name }).catch(() => null);
+    if (r && r.ok) {
+      $('#nodeName').value = '';
+      if (parentId) openNodes.add(parentId);
+      toast('اتضاف');
+      paint();
+    } else if (r && r.error === 'max_depth') {
+      $('#nodeErr').textContent = 'مش هينفع: أقصى عمق ٤ مستويات.';
+    } else {
+      $('#nodeErr').textContent = 'مش اتحفظ، جرّب تاني.';
+    }
   };
+  if ($('#nodeAdd')) $('#nodeAdd').onclick = addNode;
 
   $('#rFile').onchange = () => {
     const f = $('#rFile').files[0];
@@ -764,7 +866,7 @@ async function wireResources() {
     const subId = $('#rSub').value;
     const r = {
       id: editingRes,
-      subcategoryId: subId || null,
+      nodeId: subId || null,
       kind,
       title: $('#rTitle').value.trim(),
       url: $('#rUrl').value.trim(),
