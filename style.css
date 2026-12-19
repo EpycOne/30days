@@ -376,3 +376,4 @@ audio{color-scheme:dark;width:100%}
 .adm-sub{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:#0f141a}
 .adm-sub .res-row{margin-top:8px}
 .file-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn.danger{background:#3a1d22;border-color:#6b2b33;color:#f0b3b3}
