@@ -384,3 +384,21 @@ audio{color-scheme:dark;width:100%}
 /* لينك إدارة المصادر في صفحة المكتبة */
 .libbar{display:flex;justify-content:flex-end;margin-bottom:12px}
 @media (max-width:767px){ .libbar{margin-bottom:10px} .libbar .btn{width:100%} }
+
+/* فلاتر المكتبة: أربع قوائم منسدلة + زرار الكل */
+.libfilters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 20px}
+.libfilters .lf{display:flex;flex-direction:column;gap:6px;flex:1 1 150px;min-width:0}
+.libfilters .lf > span{font-size:12px;font-weight:800;color:var(--muted);padding-inline-start:4px}
+.libfilters .lfsel{
+  width:100%;padding:11px 14px;font-size:15px;background:#1b232c;border:1px solid #2b3742;border-radius:12px;
+  color:var(--text);font-family:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2398a9b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left 14px center;padding-left:38px;
+}
+.libfilters .lfsel:focus{outline:2px solid #2a6b53;border-color:transparent}
+.libfilters .lfall{flex:0 0 auto;min-height:46px}
+@media (max-width:767px){
+  .libfilters{gap:8px}
+  .libfilters .lf{flex:1 1 calc(50% - 8px)}
+  .libfilters .lfall{flex:1 1 100%;width:100%}
+}
