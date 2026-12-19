@@ -731,7 +731,8 @@ async function wireResources() {
     const sub = $('#rSub'); if (sub && !keepNode) sub.value = '';
     kindSel.value = 'image'; syncKind();
     $('#rSave').textContent = 'إضافة المصدر';
-    $('#rCancel').hidden = true;
+    $('#rCancel').hidden = false;
+    $('#rCancel').textContent = 'إلغاء';
     err.textContent = '';
   };
 
@@ -839,6 +840,7 @@ async function wireResources() {
       syncKind();
       $('#rSave').textContent = 'حفظ التعديل';
       $('#rCancel').hidden = false;
+      $('#rCancel').textContent = 'إلغاء التعديل';
       err.textContent = '';
       window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
     });
