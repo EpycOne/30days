@@ -422,20 +422,44 @@ async function pageLibrary() {
   }
 
   host.innerHTML = `
-    ${me && me.isAdmin ? `<div class="libbar"><a class="btn ghost sm" href="admin.html#resources">إدارة المصادر</a></div>` : ''}
     <div class="search"><span class="muted" style="font-size:16px">⌕</span>
       <input id="libQ" type="search" placeholder="دوّر في كل المكتبة…" autocomplete="off"></div>
-    <div class="filters" id="libFilters">
-      ${KIND_NAMES.map(([k, t], i) => `<button data-k="${k}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}
-    </div>
+    <div class="libfilters" id="libFilters"></div>
     <div id="libTree"></div>`;
 
   const treeHost = $('#libTree');
-  let q = '', kk = 'all';
 
-  const match = it => {
-    if (kk !== 'all' && it.kind !== kk) return false;
-    const term = q.trim().toLowerCase();
+  /* كل مصدر معاه اسم تصنيفه واسم عنوانه الفرعي عشان الفلاتر */
+  const flat = [];
+  tree.forEach(c => (c.subs || []).forEach(sub => (sub.items || []).forEach(it =>
+    flat.push({ it, cat: c.name, sub: sub.name }))));
+
+  /* القوايم بتتبني من اللي موجود فعلاً في المكتبة */
+  const kinds = [...new Set(flat.map(x => x.it.kind))].filter(k => KIND[k]);
+  const days = [...new Set(flat.map(x => x.it.day).filter(d => d !== null && d !== undefined && d !== ''))]
+    .map(Number).sort((a, b) => a - b);
+  const subs = [...new Set(flat.map(x => x.sub).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const cats = [...new Set(flat.map(x => x.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+
+  const sel = (id, label, all, opts) => `<label class="lf"><span>${label}</span>
+    <select class="inp lfsel" id="${id}"><option value="">${all}</option>${opts}</select></label>`;
+
+  $('#libFilters').innerHTML =
+    sel('fKind', 'نوع الملف', 'كل الأنواع', kinds.map(k => `<option value="${k}">${KIND[k].t}</option>`).join('')) +
+    sel('fDay', 'اليوم', 'كل الأيام', days.map(d => `<option value="${d}">اليوم ${AR(d)}</option>`).join('')) +
+    sel('fSub', 'المنصة', 'كل المنصات', subs.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')) +
+    sel('fCat', 'الموضوع', 'كل المواضيع', cats.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')) +
+    `<button class="btn ghost sm lfall" id="fAll" type="button">الكل</button>`;
+
+  const st = { q: '', kind: '', day: '', sub: '', cat: '' };
+
+  const match = row => {
+    const it = row.it;
+    if (st.kind && it.kind !== st.kind) return false;
+    if (st.day && String(it.day) !== st.day) return false;
+    if (st.sub && row.sub !== st.sub) return false;
+    if (st.cat && row.cat !== st.cat) return false;
+    const term = st.q.trim().toLowerCase();
     if (!term) return true;
     return [it.title, it.meta, it.topic, it.body].some(x => String(x || '').toLowerCase().includes(term));
   };
@@ -443,18 +467,20 @@ async function pageLibrary() {
   const paint = () => {
     let out = '';
     tree.forEach(c => {
+      if (st.cat && c.name !== st.cat) return;
       let subsHtml = '';
       (c.subs || []).forEach(sub => {
-        const items = (sub.items || []).filter(match);
-        if (!items.length) return;
+        if (st.sub && sub.name !== st.sub) return;
+        const rows = (sub.items || []).map(it => ({ it, cat: c.name, sub: sub.name })).filter(match);
+        if (!rows.length) return;
         subsHtml += `<div class="lib-sub">
           <h4 class="lib-sub-h">${esc(sub.name)}</h4>
-          <div class="res">${items.map(libCard).join('')}</div></div>`;
+          <div class="res">${rows.map(r => libCard(r.it)).join('')}</div></div>`;
       });
       if (!subsHtml) return;
       out += `<section class="lib-cat"><h3 class="lib-cat-h">${esc(c.name)}</h3>${subsHtml}</section>`;
     });
-    treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر النوع.</p></div>`;
+    treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر الفلاتر.</p></div>`;
     $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
       const slot = b.closest('.res-text').querySelector('.pdf-slot');
       if (slot.querySelector('iframe')) { slot.innerHTML = ''; b.textContent = 'اعرض جوه الصفحة'; return; }
@@ -464,12 +490,14 @@ async function pageLibrary() {
   };
 
   paint();
-  $('#libQ').addEventListener('input', e => { q = e.target.value; paint(); });
-  $$('#libFilters button').forEach(b => b.onclick = () => {
-    kk = b.dataset.k;
-    $$('#libFilters button').forEach(x => x.classList.toggle('on', x === b));
+  $('#libQ').addEventListener('input', e => { st.q = e.target.value; paint(); });
+  const bind = (id, key) => { const el = $('#' + id); if (el) el.onchange = () => { st[key] = el.value; paint(); }; };
+  bind('fKind', 'kind'); bind('fDay', 'day'); bind('fSub', 'sub'); bind('fCat', 'cat');
+  $('#fAll').onclick = () => {
+    st.kind = st.day = st.sub = st.cat = '';
+    ['fKind', 'fDay', 'fSub', 'fCat'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
     paint();
-  });
+  };
 }
 
 /* ---------- admin ---------- */
