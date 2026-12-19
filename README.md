@@ -14,7 +14,7 @@
 - `supabase/schema.sql` — السكيما والسياسات والدوال
 
 ## تشغيل التخزين الحقيقي
-1. شغّل `supabase/schema.sql` في SQL Editor.
+1. شغّل `supabase/schema.sql` في SQL Editor، وبعده `supabase/upgrade-resources.sql`.
 2. في `assets/config.js` حط `url` و `anonKey` (المفتاح publishable بيبدأ بـ sb_publishable_) وغيّر `provider` لـ `supabase`.
 3. افتح `admin.html` واختار رقم سري للإدارة (أول مرة بس).
 
@@ -39,3 +39,16 @@ curl -s -X POST "https://<PROJECT-REF>.supabase.co/rest/v1/rpc/ping" \
 ```
 
 النداء ده بيعمل استعلام حقيقي على جدول صغير (عدد الصفوف بس)، ومبيرجّعش أي بيانات من الجداول. تقدر تجدوله من GitHub Actions (schedule) أو أي cron خارجي.
+
+## مكتبة المصادر
+المكتبة متقسمة: **تصنيف ← عنوان فرعي ← مصدر**.
+- التصنيفات والعناوين الفرعية والمصادر بتتضاف من `admin.html` (تاب «المصادر»)، والأدمن بس.
+- المصدر أنواعه: صورة / ملف (PDF وغيره) / تسجيل صوتي / فيديو (لينك) / لينك / نص مكتوب.
+- الصور والملفات والصوت بتترفع على Supabase Storage في باكت اسمه `resources`، بحد أقصى ٢٠ ميجا للملف.
+- الفيديو بيفضل لينك (يوتيوب/فيميو/درايف) وبيتشغل جوه صفحة المكتبة.
+
+### أمان الرفع
+Supabase Storage مبيعرفش يقرا توكن العضو بتاعنا (التحقق عندنا مش Supabase Auth)، فمفيش سياسة Storage تقدر تقول «أدمن بس» على طول. الحل اللي مطبق:
+1. الأدمن بينادي `admin_new_upload_path` (الدالة دي بتتحقق من التوكن و `is_admin` وترجّع مسار بتصريح في جدول `upload_tickets`).
+2. سياسة الرفع في Storage بتسمح بالمسار ده بس (تصريح ساري ساعتين)، والحذف كمان بتصريح من `admin_delete_resource` / `admin_delete_category` / `admin_delete_subcategory`.
+3. من غير تصريح، أي حد معاه المفتاح العام يقدر يحاول يرفع، والـStorage بيرفض. مفيش كتابة عامة على الباكت.
