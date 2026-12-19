@@ -39,7 +39,11 @@ async function renderHeader() {
     slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="logoutBtn">خروج</button></div>`;
     $('#logoutBtn').onclick = async () => { await DB.logout(); location.href = 'index.html'; };
   } else {
-    slot.innerHTML = `<a class="head-user" href="index.html?join=1" style="text-decoration:none">انضم</a>`;
+    slot.innerHTML = `<div class="head-actions">
+      <button class="head-user ghost" id="hLogin" type="button">دخول</button>
+      <a class="head-user" href="index.html?join=1" style="text-decoration:none">انضم</a>
+    </div>`;
+    $('#hLogin').onclick = () => openAuth('login');
   }
 }
 
@@ -123,11 +127,14 @@ async function pageIndex() {
         <p class="muted">صفحتك جاهزة. مهمة كل يوم ومتابعة تقدمك.</p>
         <div><a class="btn" href="progress.html">افتح صفحة تقدمي</a></div></div>`;
     } else {
-      const b = cta.querySelector('button');
+      const b = $('#joinGo'), l = $('#joinLogin');
       if (b) b.onclick = () => openAuth('join');
+      if (l) l.onclick = () => openAuth('login');
     }
   }
-  if (new URLSearchParams(location.search).get('join') && !me) openAuth('join');
+  const qs = new URLSearchParams(location.search);
+  if (!me && qs.get('join')) openAuth('join');
+  else if (!me && qs.get('login')) openAuth('login');
 }
 
 /* ---------- progress ---------- */
