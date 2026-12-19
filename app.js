@@ -56,7 +56,8 @@ async function renderHeader() {
     $('#logoutBtn').onclick = async () => { await DB.logout(); location.href = 'index.html'; };
     // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
     const nav = $('.nav');
-    if (me.isAdmin && nav && !nav.querySelector('a[href="admin.html"]')) {
+    const onAdminPage = document.body.dataset.page === 'admin';
+    if (me.isAdmin && !onAdminPage && nav && !nav.querySelector('a[href="admin.html"]')) {
       const a = document.createElement('a');
       a.href = 'admin.html';
       a.textContent = 'لوحة الإدارة';
