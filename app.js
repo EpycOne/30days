@@ -421,6 +421,7 @@ async function pageLibrary() {
   }
 
   host.innerHTML = `
+    ${me && me.isAdmin ? `<div class="libbar"><a class="btn ghost sm" href="admin.html#resources">إدارة المصادر</a></div>` : ''}
     <div class="search"><span class="muted" style="font-size:16px">⌕</span>
       <input id="libQ" type="search" placeholder="دوّر في كل المكتبة…" autocomplete="off"></div>
     <div class="filters" id="libFilters">
