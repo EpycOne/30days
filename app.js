@@ -299,26 +299,175 @@ async function pageGroup() {
 }
 
 /* ---------- library ---------- */
-const KIND = { pdf: { t: 'PDF', c: 'pdf' }, audio: { t: 'صوت', c: 'audio' }, video: { t: 'فيديو', c: 'vid' }, link: { t: 'لينك', c: 'link' } };
+const KIND = {
+  image: { t: 'صورة',  c: 'img',   act: 'اعرض الصورة' },
+  file:  { t: 'ملف',   c: 'pdf',   act: 'افتح الملف' },
+  audio: { t: 'صوت',   c: 'audio', act: 'اسمع' },
+  video: { t: 'فيديو', c: 'vid',   act: 'شغّل' },
+  link:  { t: 'لينك',  c: 'link',  act: 'افتح' },
+  text:  { t: 'نص',    c: 'txt',   act: '' }
+};
+const KIND_NAMES = [['all','الكل'],['image','صور'],['file','ملفات'],['audio','صوت'],['video','فيديو'],['link','لينكات'],['text','نصوص']];
+
+function ytId(u) {
+  try {
+    const url = new URL(u), h = url.hostname.replace(/^www\./, '');
+    if (h === 'youtu.be') return url.pathname.slice(1).split('/')[0] || null;
+    if (h === 'youtube.com' || h === 'm.youtube.com') {
+      if (url.searchParams.get('v')) return url.searchParams.get('v');
+      const m = url.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/);
+      if (m) return m[1];
+    }
+  } catch (e) { }
+  return null;
+}
+function vimeoId(u) {
+  try {
+    const url = new URL(u), h = url.hostname.replace(/^www\./, '');
+    if (h === 'vimeo.com' || h === 'player.vimeo.com') {
+      const m = url.pathname.match(/(\d{5,})/);
+      return m ? m[1] : null;
+    }
+  } catch (e) { }
+  return null;
+}
+function driveId(u) {
+  const m = String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]{10,})/);
+  return m ? m[1] : null;
+}
+const isExt = (u, re) => re.test(String(u || '').split('?')[0].toLowerCase());
+
+function embedFor(kind, url) {
+  if (kind !== 'video') return null;
+  const y = ytId(url); if (y) return 'https://www.youtube.com/embed/' + y;
+  const v = vimeoId(url); if (v) return 'https://player.vimeo.com/video/' + v;
+  const d = driveId(url); if (d) return 'https://drive.google.com/file/d/' + d + '/preview';
+  return null;
+}
+
+function libCard(it) {
+  const k = KIND[it.kind] || KIND.link;
+  const badge = it.day ? `<span class="tag">اليوم ${AR(it.day)}</span>` : (it.topic ? `<span class="tag">${esc(it.topic)}</span>` : '');
+  if (it.kind === 'text') {
+    const body = String(it.body || '').split(/\n{2,}|\n/).filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('');
+    return `<article class="res-text">
+      <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+      <div class="res-body">${body}</div></article>`;
+  }
+  if (it.kind === 'image') {
+    return `<article class="res-text full">
+      <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+      <a class="res-img" href="${esc(it.url)}" target="_blank" rel="noopener">
+        <img src="${esc(it.url)}" alt="${esc(it.title)}" loading="lazy"></a></article>`;
+  }
+  if (it.kind === 'file') {
+    const pdf = isExt(it.url, /\.pdf$/);
+    return `<article class="res-text full">
+      <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+      <div class="file-actions">
+        <a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a>
+        <a class="btn ghost sm" href="${esc(it.url)}" download>تحميل</a>
+        ${pdf ? `<button class="btn ghost sm" data-pdf="${esc(it.url)}">اعرض جوه الصفحة</button>` : ''}
+      </div>
+      <div class="pdf-slot"></div></article>`;
+  }
+  const emb = embedFor(it.kind, it.url);
+  if (emb) {
+    return `<article class="video">
+      <div class="frame"><iframe src="${esc(emb)}" title="${esc(it.title)}" loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}${badge}
+        <a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح على ${/youtu/.test(it.url) ? 'يوتيوب' : 'الموقع'}</a></div></article>`;
+  }
+  if (it.kind === 'video' && isExt(it.url, /\.(mp4|webm|ogg|m4v)$/)) {
+    return `<article class="video"><video controls preload="metadata" src="${esc(it.url)}"></video>
+      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}${badge}</div></article>`;
+  }
+  if (it.kind === 'audio' && isExt(it.url, /\.(mp3|m4a|aac|ogg|wav|opus)$/)) {
+    return `<article class="res-text"><div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+      <audio controls preload="none" src="${esc(it.url)}" style="width:100%;margin-top:10px"></audio>
+      <div style="margin-top:8px"><a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح في تاب جديد</a></div></article>`;
+  }
+  return `<a class="res-row" href="${esc(it.url)}" target="_blank" rel="noopener">
+    <div class="res-ico ${k.c}">${k.t}</div>
+    <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}${it.topic ? `<span>${esc(it.topic)}</span>` : ''}</div>
+    ${it.day ? `<span class="tag">اليوم ${AR(it.day)}</span>` : ''}
+    <span class="go">${k.act}</span></a>`;
+}
 
 async function pageLibrary() {
   await renderHeader();
   const host = $('#libHost');
-  let items = [];
-  try { items = await DB.resources(); } catch (e) { items = []; }
-  if (!items.length) {
-    host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>مفيش مصادر لسه</b>
-      <p>المصادر هتتضاف هنا أول ما تكون جاهزة: ملفات، تسجيلات صوت، فيديوهات، ولينكات.</p></div>`;
+  const me = await DB.me().catch(() => null);
+  let tree = [];
+  try { tree = await DB.library(); } catch (e) { tree = []; }
+
+  if (!me) {
+    host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>سجّل دخولك الأول</b>
+      <p>المكتبة لأعضاء المجموعة. ادخل باسمك ورقمك السري وهتلاقي كل المصادر هنا.</p>
+      <div style="margin-top:16px"><a class="btn" href="index.html?login=1">دخول</a></div></div>`;
     return;
   }
-  host.innerHTML = `<div class="res">${items.map(it => {
-    const k = KIND[it.kind] || KIND.link;
-    const act = it.kind === 'audio' ? 'اسمع' : it.kind === 'video' ? 'شغّل' : 'افتح';
-    return `<a class="res-row" href="${esc(it.url)}" target="_blank" rel="noopener">
-      <div class="res-ico ${k.c}">${k.t}</div>
-      <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>
-      <span class="go">${act}</span></a>`;
-  }).join('')}</div>`;
+
+  const total = tree.reduce((n, c) => n + (c.subs || []).reduce((m, x) => m + (x.items || []).length, 0), 0);
+  if (!total) {
+    host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>مفيش مصادر لسه</b>
+      <p>المكتبة هتتقسم تصنيفات وعناوين فرعية، وتحت كل عنوان المصادر: صور، ملفات، صوت، فيديو، ولينكات.</p></div>`;
+    return;
+  }
+
+  host.innerHTML = `
+    <div class="search"><span class="muted" style="font-size:16px">⌕</span>
+      <input id="libQ" type="search" placeholder="دوّر في كل المكتبة…" autocomplete="off"></div>
+    <div class="filters" id="libFilters">
+      ${KIND_NAMES.map(([k, t], i) => `<button data-k="${k}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}
+    </div>
+    <div id="libTree"></div>`;
+
+  const treeHost = $('#libTree');
+  let q = '', kk = 'all';
+
+  const match = it => {
+    if (kk !== 'all' && it.kind !== kk) return false;
+    const term = q.trim().toLowerCase();
+    if (!term) return true;
+    return [it.title, it.meta, it.topic, it.body].some(x => String(x || '').toLowerCase().includes(term));
+  };
+
+  const paint = () => {
+    let out = '';
+    tree.forEach(c => {
+      let subsHtml = '';
+      (c.subs || []).forEach(sub => {
+        const items = (sub.items || []).filter(match);
+        if (!items.length) return;
+        subsHtml += `<div class="lib-sub">
+          <h4 class="lib-sub-h">${esc(sub.name)}</h4>
+          <div class="res">${items.map(libCard).join('')}</div></div>`;
+      });
+      if (!subsHtml) return;
+      out += `<section class="lib-cat"><h3 class="lib-cat-h">${esc(c.name)}</h3>${subsHtml}</section>`;
+    });
+    treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر النوع.</p></div>`;
+    $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
+      const slot = b.closest('.res-text').querySelector('.pdf-slot');
+      if (slot.querySelector('iframe')) { slot.innerHTML = ''; b.textContent = 'اعرض جوه الصفحة'; return; }
+      slot.innerHTML = `<div class="pdf-frame"><iframe src="${b.dataset.pdf}#view=FitH" title="PDF" loading="lazy"></iframe></div>`;
+      b.textContent = 'اقفل العارض';
+    });
+  };
+
+  paint();
+  $('#libQ').addEventListener('input', e => { q = e.target.value; paint(); });
+  $$('#libFilters button').forEach(b => b.onclick = () => {
+    kk = b.dataset.k;
+    $$('#libFilters button').forEach(x => x.classList.toggle('on', x === b));
+    paint();
+  });
 }
 
 /* ---------- admin ---------- */
@@ -391,6 +540,7 @@ async function adminPanel() {
 
   paintStrip(); loadDay();
   renderMembers();
+  wireResources();
 
   const base = location.origin && location.origin.startsWith('http')
     ? location.origin + location.pathname.replace(/admin\.html$/, '')
@@ -401,6 +551,229 @@ async function adminPanel() {
     try { await navigator.clipboard.writeText(base); toast('اتنسخ'); }
     catch (e) { toast('انسخه من فوق'); }
   };
+}
+
+/* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
+let editingRes = null, editingPath = null, editingUrl = null, libTreeCache = [];
+
+function subOptions(tree, selected) {
+  return tree.map(c => `<optgroup label="${esc(c.name)}">${(c.subs || []).map(s =>
+    `<option value="${s.id}" ${s.id === selected ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
+}
+
+async function wireResources() {
+  const host = $('#libAdmin'), err = $('#rErr'), kindSel = $('#rKind');
+  if (!host) return;
+
+  const isFileKind = k => k === 'image' || k === 'file' || k === 'audio';
+  const syncKind = () => {
+    const k = kindSel.value;
+    $('#rUrlWrap').hidden = isFileKind(k) || k === 'text';
+    $('#rBodyWrap').hidden = k !== 'text';
+    $('#rFileWrap').hidden = !isFileKind(k);
+  };
+  kindSel.onchange = syncKind;
+
+  const reset = (keepSub) => {
+    editingRes = null; editingPath = null; editingUrl = null;
+    ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rDay', 'rTopic', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
+    const fi = $('#rFile'); if (fi) fi.value = '';
+    const fn = $('#rFileName'); if (fn) fn.textContent = '';
+    const sub = $('#rSub'); if (sub && !keepSub) sub.value = '';
+    kindSel.value = 'image'; syncKind();
+    $('#rSave').textContent = 'إضافة المصدر';
+    $('#rCancel').hidden = true;
+    err.textContent = '';
+  };
+
+  const paint = async () => {
+    libTreeCache = await DB.library().catch(() => []);
+    const sub = $('#rSub');
+    const keep = sub ? sub.value : '';
+    if (sub) sub.innerHTML = `<option value="">— اختار العنوان الفرعي —</option>` + subOptions(libTreeCache, keep);
+
+    if (!libTreeCache.length) {
+      host.innerHTML = `<div class="empty"><b>مفيش تصنيفات لسه</b><p>ابدأ بتصنيف من فوق، وبعده ضيف عنوان فرعي جواه، وبعده المصادر.</p></div>`;
+      return;
+    }
+    host.innerHTML = libTreeCache.map(c => `
+      <div class="adm-cat" data-cat="${c.id}">
+        <div class="adm-row">
+          <input class="inp sm" data-catname value="${esc(c.name)}" aria-label="اسم التصنيف">
+          <button class="btn ghost sm" data-catsave>حفظ</button>
+          <button class="btn ghost sm" data-catdel>حذف</button>
+          <input class="inp sm" data-newsub placeholder="عنوان فرعي جديد">
+          <button class="btn ghost sm" data-subadd>ضيف عنوان</button>
+        </div>
+        ${(c.subs || []).map(s => `
+          <div class="adm-sub" data-sub="${s.id}">
+            <div class="adm-row">
+              <input class="inp sm" data-subname value="${esc(s.name)}" aria-label="اسم العنوان الفرعي">
+              <button class="btn ghost sm" data-subsave>حفظ</button>
+              <button class="btn ghost sm" data-subdel>حذف</button>
+              <button class="btn sm" data-addres>ضيف مصدر هنا</button>
+            </div>
+            ${(s.items || []).map(it => {
+              const k = KIND[it.kind] || KIND.link;
+              const bits = [it.meta, it.topic, it.day ? 'اليوم ' + AR(it.day) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
+              return `<div class="res-row" data-res="${it.id}">
+                <div class="res-ico ${k.c}">${k.t}</div>
+                <div class="t"><b>${esc(it.title)}</b>${bits}</div>
+                <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
+                <button class="btn ghost sm" data-del="${it.id}">حذف</button>
+              </div>`;
+            }).join('') || `<div class="muted" style="padding:8px 4px;font-size:14px">مفيش مصادر في العنوان ده</div>`}
+          </div>`).join('') || `<div class="muted" style="padding:6px 4px;font-size:14px">مفيش عناوين فرعية جوه التصنيف ده</div>`}
+      </div>`).join('');
+
+    // ---- تصنيفات ----
+    $$('.adm-cat', host).forEach(catEl => {
+      const cid = catEl.dataset.cat;
+      const nameIn = $('[data-catname]', catEl);
+      $('[data-catsave]', catEl).onclick = async () => {
+        const r = await DB.admin.saveCategory({ id: cid, name: nameIn.value }).catch(() => null);
+        if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
+      };
+      $('[data-catdel]', catEl).onclick = async () => {
+        if (!confirm('حذف التصنيف «' + nameIn.value + '» وكل اللي جواه؟')) return;
+        const r = await DB.admin.deleteCategory(cid).catch(() => null);
+        if (r && r.ok) { toast('اتحذف'); reset(); paint(); } else toast('مش اتحذف');
+      };
+      $('[data-subadd]', catEl).onclick = async () => {
+        const inp = $('[data-newsub]', catEl);
+        if (!inp.value.trim()) { toast('اكتب اسم العنوان الفرعي'); return; }
+        const r = await DB.admin.saveSub({ categoryId: cid, name: inp.value }).catch(() => null);
+        if (r && r.ok) { inp.value = ''; toast('اتضاف'); paint(); } else toast('مش اتحفظ');
+      };
+    });
+
+    // ---- عناوين فرعية ----
+    $$('.adm-sub', host).forEach(subEl => {
+      const sid = subEl.dataset.sub;
+      const nameIn = $('[data-subname]', subEl);
+      $('[data-subsave]', subEl).onclick = async () => {
+        const r = await DB.admin.saveSub({ id: sid, name: nameIn.value }).catch(() => null);
+        if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
+      };
+      $('[data-subdel]', subEl).onclick = async () => {
+        if (!confirm('حذف العنوان الفرعي «' + nameIn.value + '» وكل مصادره؟')) return;
+        const r = await DB.admin.deleteSub(sid).catch(() => null);
+        if (r && r.ok) { toast('اتحذف'); reset(); paint(); } else toast('مش اتحذف');
+      };
+      $('[data-addres]', subEl).onclick = () => {
+        reset(true);
+        $('#rSub').value = sid;
+        window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
+        $('#rTitle').focus();
+      };
+    });
+
+    // ---- مصادر ----
+    $$('[data-edit]', host).forEach(b => b.onclick = () => {
+      const sid = b.closest('.adm-sub').dataset.sub;
+      let it = null;
+      libTreeCache.forEach(c => (c.subs || []).forEach(s => (s.items || []).forEach(x => { if (x.id === b.dataset.edit) it = x; })));
+      if (!it) return;
+      editingRes = it.id;
+      $('#rTitle').value = it.title || '';
+      kindSel.value = it.kind || 'link';
+      $('#rUrl').value = it.url || '';
+      $('#rMeta').value = it.meta || '';
+      $('#rBody').value = it.body || '';
+      $('#rDay').value = it.day || '';
+      $('#rTopic').value = it.topic || '';
+      $('#rSort').value = it.sort || '';
+      $('#rSub').value = sid;
+      editingPath = it.path || null; editingUrl = it.url || null;
+      const fi = $('#rFile'); if (fi) fi.value = '';
+      const fn = $('#rFileName'); if (fn) fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : '';
+      syncKind();
+      $('#rSave').textContent = 'حفظ التعديل';
+      $('#rCancel').hidden = false;
+      err.textContent = '';
+      window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
+    });
+
+    $$('[data-del]', host).forEach(b => b.onclick = async () => {
+      let title = '';
+      libTreeCache.forEach(c => (c.subs || []).forEach(s => (s.items || []).forEach(x => { if (x.id === b.dataset.del) title = x.title; })));
+      if (!confirm('تحذف مصدر «' + title + '»؟')) return;
+      const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
+      if (r && r.ok) { toast('اتحذف'); if (editingRes === b.dataset.del) reset(); paint(); }
+      else toast('مش اتحذف، جرّب تاني');
+    });
+  };
+
+  $('#catAdd').onclick = async () => {
+    const nm = $('#catName').value.trim();
+    $('#catErr').textContent = '';
+    if (!nm) { $('#catErr').textContent = 'اكتب اسم التصنيف.'; return; }
+    const r = await DB.admin.saveCategory({ name: nm, sort: Number($('#catSort').value) || 0 }).catch(() => null);
+    if (r && r.ok) { $('#catName').value = ''; $('#catSort').value = '0'; toast('اتضاف التصنيف'); paint(); }
+    else $('#catErr').textContent = 'مش اتحفظ، جرّب تاني.';
+  };
+
+  $('#rFile').onchange = () => {
+    const f = $('#rFile').files[0];
+    $('#rFileName').textContent = f ? `${f.name} — ${(f.size / 1048576).toFixed(1)} ميجا` : '';
+    err.textContent = '';
+  };
+
+  $('#rCancel').onclick = () => reset();
+  $('#rSave').onclick = async () => {
+    const kind = kindSel.value;
+    const fileKind = isFileKind(kind);
+    const subId = $('#rSub').value;
+    const r = {
+      id: editingRes,
+      subcategoryId: subId || null,
+      kind,
+      title: $('#rTitle').value.trim(),
+      url: $('#rUrl').value.trim(),
+      meta: $('#rMeta').value.trim(),
+      body: $('#rBody').value.trim(),
+      topic: $('#rTopic').value.trim(),
+      day: $('#rDay').value ? Number($('#rDay').value) : null,
+      sort: Number($('#rSort').value) || 0,
+      path: editingPath || null
+    };
+    err.textContent = '';
+    if (!subId) { err.textContent = 'اختار التصنيف والعنوان الفرعي.'; return; }
+    if (!r.title) { err.textContent = 'اكتب اسم المصدر.'; return; }
+    if (r.day && (r.day < 1 || r.day > 30)) { err.textContent = 'رقم اليوم من ١ لـ٣٠.'; return; }
+    if (kind === 'text' && !r.body) { err.textContent = 'اكتب النص.'; return; }
+    if (!fileKind && kind !== 'text' && !r.url) { err.textContent = 'اكتب الرابط.'; return; }
+
+    let file = null;
+    if (fileKind) {
+      file = $('#rFile').files[0] || null;
+      if (!file && !editingPath) { err.textContent = 'اختار الملف الأول.'; return; }
+      if (file && file.size > 20971520) { err.textContent = 'أقصى حجم للملف ٢٠ ميجا.'; return; }
+    }
+
+    $('#rSave').disabled = true;
+    try {
+      if (file) {
+        err.textContent = 'بيرفع الملف…';
+        const up = await DB.admin.upload(file);
+        if (!up || !up.ok) {
+          err.textContent = up && up.error === 'forbidden' ? 'مش عندك صلاحية.' : 'الرفع فشل، جرّب تاني.';
+          return;
+        }
+        r.path = up.path; r.url = up.url;
+      }
+      if (kind === 'text') { r.path = null; r.url = null; }
+      if (!fileKind && kind !== 'text') { r.path = null; }
+      err.textContent = '';
+      const res = await DB.admin.saveResource(r).catch(() => null);
+      if (res && res.ok) { toast(editingRes ? 'اتحفظ التعديل' : 'اتضاف المصدر'); reset(true); paint(); }
+      else err.textContent = res && res.error === 'forbidden' ? 'مش عندك صلاحية.' : 'مش اتحفظ، جرّب تاني.';
+    } catch (e) { err.textContent = 'مش اتحفظ، جرّب تاني.'; }
+    finally { $('#rSave').disabled = false; }
+  };
+
+  syncKind();
+  paint();
 }
 
 async function renderMembers() {
