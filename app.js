@@ -554,6 +554,19 @@ async function adminPanel() {
 }
 
 /* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
+/* تأكيد الحذف بخطوتين على الزرار نفسه — أوضح من نافذة confirm وبتشتغل على الموبايل */
+function askDelete(btn, run) {
+  if (btn.dataset.armed === '1') { btn.dataset.armed = ''; run(); return; }
+  btn.dataset.armed = '1';
+  const old = btn.textContent;
+  btn.textContent = 'تأكيد الحذف؟';
+  btn.classList.add('danger');
+  setTimeout(() => {
+    if (!btn.isConnected) return;
+    btn.dataset.armed = ''; btn.textContent = old; btn.classList.remove('danger');
+  }, 4000);
+}
+
 let editingRes = null, editingPath = null, editingUrl = null, libTreeCache = [];
 
 function subOptions(tree, selected) {
@@ -634,11 +647,10 @@ async function wireResources() {
         const r = await DB.admin.saveCategory({ id: cid, name: nameIn.value }).catch(() => null);
         if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
       };
-      $('[data-catdel]', catEl).onclick = async () => {
-        if (!confirm('حذف التصنيف «' + nameIn.value + '» وكل اللي جواه؟')) return;
+      $('[data-catdel]', catEl).onclick = () => askDelete($('[data-catdel]', catEl), async () => {
         const r = await DB.admin.deleteCategory(cid).catch(() => null);
-        if (r && r.ok) { toast('اتحذف'); reset(); paint(); } else toast('مش اتحذف');
-      };
+        if (r && r.ok) { toast('اتحذف التصنيف'); reset(); paint(); } else toast('مش اتحذف');
+      });
       $('[data-subadd]', catEl).onclick = async () => {
         const inp = $('[data-newsub]', catEl);
         if (!inp.value.trim()) { toast('اكتب اسم العنوان الفرعي'); return; }
@@ -655,11 +667,10 @@ async function wireResources() {
         const r = await DB.admin.saveSub({ id: sid, name: nameIn.value }).catch(() => null);
         if (r && r.ok) { toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
       };
-      $('[data-subdel]', subEl).onclick = async () => {
-        if (!confirm('حذف العنوان الفرعي «' + nameIn.value + '» وكل مصادره؟')) return;
+      $('[data-subdel]', subEl).onclick = () => askDelete($('[data-subdel]', subEl), async () => {
         const r = await DB.admin.deleteSub(sid).catch(() => null);
-        if (r && r.ok) { toast('اتحذف'); reset(); paint(); } else toast('مش اتحذف');
-      };
+        if (r && r.ok) { toast('اتحذف العنوان'); reset(); paint(); } else toast('مش اتحذف');
+      });
       $('[data-addres]', subEl).onclick = () => {
         reset(true);
         $('#rSub').value = sid;
@@ -694,14 +705,11 @@ async function wireResources() {
       window.scrollTo({ top: ($('#resources') || {}).offsetTop - 80, behavior: 'smooth' });
     });
 
-    $$('[data-del]', host).forEach(b => b.onclick = async () => {
-      let title = '';
-      libTreeCache.forEach(c => (c.subs || []).forEach(s => (s.items || []).forEach(x => { if (x.id === b.dataset.del) title = x.title; })));
-      if (!confirm('تحذف مصدر «' + title + '»؟')) return;
+    $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
-      if (r && r.ok) { toast('اتحذف'); if (editingRes === b.dataset.del) reset(); paint(); }
+      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
       else toast('مش اتحذف، جرّب تاني');
-    });
+    }));
   };
 
   $('#catAdd').onclick = async () => {
