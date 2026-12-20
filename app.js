@@ -271,6 +271,7 @@ async function pageProgress() {
 
     const readOk = !!st;
     const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
+    const sources = (task && task.sources) || [];
     const cur = goals.map((_, i) => (((st && st.states) || [])[i]) || 'todo');
 
     /* زرار التصفير مالوش علاقة بوجود أهداف: بيظهر لأي يوم ليه حالة عند العضو نفسه
@@ -294,7 +295,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b></div>
+                <div class="t"><b>${esc(g)}</b>${goalSource(sources[i])}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -344,6 +345,16 @@ async function pageProgress() {
         });
       });
     }
+
+    /* مصدر نصّي: الزرار بيفتح النص ويقفله في نفس المكان */
+    $$('[data-src-toggle]', host).forEach(b => b.onclick = () => {
+      const t = b.closest('.t');
+      const box = t && t.querySelector('.gsrc-body');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      b.textContent = box.hidden ? 'اقرا النص' : 'اقفل النص';
+      b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
+    });
 
     const back = $('#backToday');
     if (back) back.onclick = () => {
@@ -436,6 +447,36 @@ const KIND = {
   text:  { t: 'نص',    c: 'txt',   act: '' }
 };
 const KIND_NAMES = [['all','الكل'],['image','صور'],['video','فيديو'],['audio','صوت'],['file','ملفات'],['link','لينكات'],['text','نصوص']];
+
+/* مصدر الهدف: سطر صغير تحت نص الهدف — نوع المصدر + زرار بيفتحه.
+   الهدف اللي ملهوش مصدر ما بيطلعش له سطر خالص. */
+const SRC_KIND = {
+  video: { t: 'فيديو', c: 'vid',   act: 'اتفرج' },
+  audio: { t: 'صوت',   c: 'audio', act: 'اسمع' },
+  image: { t: 'صورة',  c: 'img',   act: 'شوف الصورة' },
+  text:  { t: 'نص',    c: 'txt',   act: 'اقرا النص' },
+  link:  { t: 'لينك',  c: 'link',  act: 'افتح اللينك' }
+};
+/* الهدف من غير مصدر ما بيختفيش: بنقول إن المصدر بيتجهز */
+const SRC_PENDING = '<div class="gsrc gsrc-pend"><span class="gsrc-k pend">المصدر</span><span class="gsrc-t">المصدر بيتجهز</span></div>';
+function hasSource(s) {
+  return !!(s && s.kind && (String(s.url || '').trim() || String(s.body || '').trim()));
+}
+function goalSource(s) {
+  if (!hasSource(s)) return SRC_PENDING;
+  const k = SRC_KIND[s.kind] || SRC_KIND.link;
+  const url = String(s.url || '').trim();
+  const body = String(s.body || '').trim();
+  if (!url && !body) return SRC_PENDING;
+  const title = s.title ? `<span class="gsrc-t">${esc(s.title)}</span>` : '';
+  const ctrl = url
+    ? `<a class="gsrc-open" href="${esc(url)}" target="_blank" rel="noopener">${k.act}</a>`
+    : `<button class="gsrc-open" type="button" data-src-toggle aria-expanded="false">${k.act}</button>`;
+  const text = (!url && body)
+    ? `<div class="gsrc-body" hidden>${body.split(/\n+/).filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('')}</div>`
+    : '';
+  return `<div class="gsrc"><span class="gsrc-k ${k.c}">${k.t}</span>${title}${ctrl}</div>${text}`;
+}
 
 function ytId(u) {
   try {
@@ -729,24 +770,105 @@ async function adminPanel() {
   let day = 1;
   const strip = $('#dayStrip');
 
-  /* محرّر الأهداف: صفوف مفتوحة، بتزيد وتقل، والترتيب هو ترتيب الكتابة */
-  const paintGoals = (goals) => {
+  /* محرّر الأهداف: صفوف مفتوحة، بتزيد وتقل، والترتيب هو ترتيب الكتابة.
+     كل هدف ليه مصدر اختياري (نوعه ولينكه أو نصه) بيتخزن في مصفوفة موازية
+     للأهداف، فالربط بينهم بالترتيب مش بالكود. */
+  const SRC_KINDS = [['', 'بدون مصدر'], ['video', 'فيديو'], ['audio', 'صوت'], ['text', 'نص'], ['image', 'صورة'], ['link', 'لينك']];
+  const paintGoals = (goals, sources) => {
     const box = $('#goalsEdit');
     if (!box) return;
     const rows = (goals && goals.length) ? goals : [''];
-    box.innerHTML = rows.map((g, i) => `
-      <div class="goal-edit" data-i="${i}">
+    const srcs = sources || [];
+    box.innerHTML = rows.map((g, i) => {
+      const s = srcs[i] || {};
+      const kind = SRC_KINDS.some(k => k[0] === s.kind) ? (s.kind || '') : '';
+      return `
+      <div class="goal-edit${hasSource(s) ? '' : ' miss'}" data-i="${i}">
         <span class="gnum">${AR(i + 1)}</span>
-        <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off">
+        <div class="ge-main">
+          <div class="ge-goal">
+            <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off">
+            <span class="gsrc-miss" data-miss ${hasSource(s) ? 'hidden' : ''}>مصدر ناقص</span>
+          </div>
+          <div class="ge-src">
+            <select class="inp" data-src-kind aria-label="نوع مصدر الهدف">
+              ${SRC_KINDS.map(k => `<option value="${k[0]}" ${k[0] === kind ? 'selected' : ''}>${k[1]}</option>`).join('')}
+            </select>
+            <input class="inp" data-src-url dir="ltr" value="${esc(s.url || '')}" placeholder="لينك المصدر" autocomplete="off">
+            <input class="inp" data-src-title value="${esc(s.title || '')}" placeholder="عنوان المصدر (اختياري)" autocomplete="off">
+            <textarea class="inp" data-src-body rows="3" placeholder="نص المصدر…" ${kind === 'text' ? '' : 'hidden'}>${esc(s.body || '')}</textarea>
+          </div>
+        </div>
         <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
-      </div>`).join('');
-    $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
-      const vals = [...$$('[data-goal]', box)].map(x => x.value);
-      vals.splice(+b.closest('.goal-edit').dataset.i, 1);
-      paintGoals(vals);
+      </div>`;
+    }).join('');
+    $$('[data-src-kind]', box).forEach(sel => {
+      const body = sel.closest('.goal-edit').querySelector('[data-src-body]');
+      sel.onchange = () => { if (body) body.hidden = sel.value !== 'text'; };
     });
+    $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
+      const rows = readRows();
+      rows.splice(+b.closest('.goal-edit').dataset.i, 1);
+      paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
+    });
+    refreshRowState();
   };
-  const readGoals = () => [...$$('[data-goal]', $('#goalsEdit'))].map(x => x.value.trim()).filter(Boolean);
+  /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
+  const readRows = () => $$('.goal-edit', $('#goalsEdit')).map(row => {
+    const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+    const kind = val('[data-src-kind]');
+    const url = val('[data-src-url]');
+    const title = val('[data-src-title]');
+    const body = val('[data-src-body]');
+    const src = (kind && (url || body)) ? { kind, url: url || null, title: title || null, body: body || null } : null;
+    return { goal: val('[data-goal]'), src };
+  }).filter(r => r.goal);
+  const readGoals = () => readRows().map(r => r.goal);
+  const readSources = () => readRows().map(r => r.src);
+
+
+  /* المصدر بقى إلزامي: الصف الناقص بيبان أحمر، وفوق الشاشة عدّادين —
+     واحد لليوم المفتوح وواحد إجمالي على الـ٣٠ يوم. */
+  const barTotal = $('#srcTotal'), barMiss = $('#srcMissing');
+  const rowSource = row => {
+    const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+    return { kind: val('[data-src-kind]'), url: val('[data-src-url]'), body: val('[data-src-body]') };
+  };
+  const paintBar = (rows) => {
+    const list = rows || readRows();
+    const miss = list.filter(r => !hasSource(r.src)).length;
+    if (barMiss) {
+      barMiss.textContent = miss
+        ? `${AR(miss)} ${miss === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
+        : 'كل أهداف اليوم ليها مصدر';
+      barMiss.classList.toggle('bad', miss > 0);
+      barMiss.classList.toggle('ok', miss === 0);
+    }
+    let goals = 0, sources = 0;
+    for (let d = 1; d <= DAYS; d++) {
+      if (d === day) { goals += list.length; sources += list.filter(r => hasSource(r.src)).length; continue; }
+      const t = tasks[d] || {};
+      const g = (t.goals || []).map(x => String(x || '').trim()).filter(Boolean);
+      const s = t.sources || [];
+      goals += g.length;
+      sources += g.filter((_, i) => hasSource(s[i])).length;
+    }
+    if (barTotal) barTotal.textContent = `${AR(goals)} هدف / ${srcCount(sources)}`;
+  };
+  /* بيتنادى مع أي كتابة: بيعلّم الصفوف الناقصة من غير ما يعيد رسم الحقول */
+  const refreshRowState = () => {
+    const rows = [];
+    $$('.goal-edit', $('#goalsEdit')).forEach(row => {
+      const goal = String((row.querySelector('[data-goal]') || {}).value || '').trim();
+      const src = rowSource(row);
+      const ok = hasSource(src) || !goal;      /* الصف الفاضي مش هدف */
+      row.classList.toggle('miss', !ok);
+      const chip = row.querySelector('[data-miss]');
+      if (chip) chip.hidden = ok;
+      if (goal) rows.push({ goal, src: ok ? src : null });
+    });
+    paintBar(rows);
+  };
 
   const paintStrip = () => {
     strip.innerHTML = '';
@@ -756,39 +878,77 @@ async function adminPanel() {
       const el = document.createElement('button');
       el.className = 'dchip' + (filled ? ' filled' : '') + (d === day ? ' on' : '');
       el.textContent = AR(d);
-      el.onclick = async () => { await saveCurrent(); day = d; loadDay(); paintStrip(); };
+      el.onclick = () => goDay(d);
       strip.appendChild(el);
     }
     $('#dayNow').textContent = AR(day);
   };
   const loadDay = () => {
-    const t = tasks[day] || { goals: [] };
-    paintGoals((t.goals || []).slice());
+    const t = tasks[day] || { goals: [], sources: [] };
+    paintGoals((t.goals || []).slice(), (t.sources || []).slice());
     $('#savedAt').textContent = t.updatedAt ? 'آخر حفظ: ' + fmtWhen(t.updatedAt) : 'لسه ما اتحفظتش';
   };
-  const saveCurrent = async () => {
-    const goals = readGoals();
-    const data = { goals, updatedAt: Date.now() };
-    try { await DB.admin.saveTask(day, goals); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return; }
+  /* الحفظ مسموح دايمًا. لو فيه هدف من غير مصدر بنسأل مرة واحدة بس،
+     وبعد الحفظ التحذير الأحمر والعدّاد بيفضلوا زي ما هم. */
+  const srcConfirm = $('#srcConfirm');
+  const doSave = async () => {
+    const rows = readRows();
+    const goals = rows.map(r => r.goal), sources = rows.map(r => r.src);
+    const missing = rows.filter(r => !hasSource(r.src)).length;
+    const data = { goals, sources, updatedAt: Date.now() };
+    let r = null;
+    try { r = await DB.admin.saveTask(day, goals, sources); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
+    if (r && r.ok === false) { refreshRowState(); toast('مش اتحفظ، جرّب تاني'); return false; }
     tasks[day] = data;
     paintStrip();
     $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(data.updatedAt);
-    toast('اتحفظ اليوم ' + AR(day));
+    refreshRowState();
+    toast(missing
+      ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
+      : 'اتحفظ اليوم ' + AR(day));
+    return true;
+  };
+  const saveCurrent = async () => {
+    const missing = readRows().filter(r => !hasSource(r.src)).length;
+    if (missing) {
+      refreshRowState();
+      if (srcConfirm) { srcConfirm.hidden = false; const y = $('#srcYes'); if (y) y.focus(); }
+      return false;
+    }
+    return doSave();
+  };
+  if (srcConfirm) {
+    $('#srcYes').onclick = async () => { srcConfirm.hidden = true; await doSave(); };
+    $('#srcNo').onclick = () => { srcConfirm.hidden = true; };
+  }
+  /* التنقل بين الأيام مفتوح دايمًا: اللي في الشاشة بيتحفظ كمسودة في الذاكرة
+     (من غير كتابة في القاعدة) لحد ما الأدمن يحفظ بنفسه. */
+  const stashDay = () => {
+    const rows = readRows();
+    const prev = tasks[day] || {};
+    tasks[day] = { goals: rows.map(r => r.goal), sources: rows.map(r => r.src), updatedAt: prev.updatedAt };
+  };
+  const goDay = (d) => {
+    if (!d || d === day || d < 1 || d > DAYS) return;
+    stashDay();
+    day = d; loadDay(); paintStrip();
   };
 
+  ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
+
   $('#addGoal').onclick = () => {
-    const vals = [...$$('[data-goal]', $('#goalsEdit'))].map(x => x.value);
-    vals.push('');
-    paintGoals(vals);
+    const rows = readRows();
+    rows.push({ goal: '', src: null });
+    paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
     const inputs = $$('[data-goal]', $('#goalsEdit'));
     const last = inputs[inputs.length - 1];
     if (last) last.focus();
   };
 
-  $('#prevDay').onclick = async () => { if (day > 1) { await saveCurrent(); day--; loadDay(); paintStrip(); } };
-  $('#nextDay').onclick = async () => { if (day < DAYS) { await saveCurrent(); day++; loadDay(); paintStrip(); } };
-  $('#saveDay').onclick = saveCurrent;
-  $('#clearDay').onclick = () => paintGoals(['']);
+  $('#prevDay').onclick = () => goDay(day - 1);
+  $('#nextDay').onclick = () => goDay(day + 1);
+  $('#saveDay').onclick = () => saveCurrent();
+  $('#clearDay').onclick = () => paintGoals([''], []);
 
   paintStrip(); loadDay();
   renderMembers();

@@ -28,6 +28,9 @@ create table if not exists public.day_tasks (
   day        int primary key check (day between 1 and 30),
   main       text not null default '',
   sides      text[] not null default '{}',
+  -- مصادر الأهداف: مصفوفة موازية للأهداف، العنصر i بيخص الهدف i (أو null)
+  -- الشكل: {"kind":"video|audio|text|image","url":"…","title":"…","body":"…"}
+  goal_sources jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -253,6 +256,75 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- ---------- مصادر الأهداف (v3): الهدف ومعاه مصدره ----------
+create or replace function public.get_task_v3(p_token uuid, p_day int)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare t public.day_tasks; g jsonb;
+begin
+  if not public._is_member(p_token) then return '{}'::jsonb; end if;
+  select * into t from public.day_tasks where day = p_day;
+  if not found then return '{}'::jsonb; end if;
+  g := to_jsonb(t) -> 'goals';
+  if g is null or jsonb_typeof(g) <> 'array' then
+    g := jsonb_build_array(t.main) || to_jsonb(t.sides);
+  end if;
+  return jsonb_build_object('goals', g, 'sources', coalesce(to_jsonb(t) -> 'goal_sources', '[]'::jsonb));
+end $$;
+
+create or replace function public.admin_tasks_v3(p_token uuid)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+begin
+  if not public._is_admin(p_token) then return '{}'::jsonb; end if;
+  return coalesce((
+    select jsonb_object_agg(day::text, jsonb_build_object(
+             'goals', case
+                        when jsonb_typeof(to_jsonb(t) -> 'goals') = 'array' then to_jsonb(t) -> 'goals'
+                        else jsonb_build_array(t.main) || to_jsonb(t.sides)
+                      end,
+             'sources', coalesce(to_jsonb(t) -> 'goal_sources', '[]'::jsonb),
+             'updatedAt', updated_at))
+    from public.day_tasks t
+  ), '{}'::jsonb);
+end $$;
+
+create or replace function public.admin_save_task_v3(
+  p_token uuid, p_day int, p_goals text[], p_sources jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare n int := coalesce(array_length(p_goals, 1), 0); s jsonb; miss int := 0; has_goals boolean;
+begin
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  if p_day < 1 or p_day > 30 then return jsonb_build_object('ok', false, 'error', 'bad_day'); end if;
+  select coalesce(jsonb_agg(coalesce(p_sources -> (i - 1), 'null'::jsonb) order by i), '[]'::jsonb)
+    into s from generate_series(1, n) i;
+  /* كام هدف من غير مصدر؟ الحفظ مش بيقف عليها، بس بترجع في الرد */
+  select count(*) into miss
+    from generate_series(1, n) i
+   where btrim(coalesce(p_goals[i], '')) <> ''
+     and (
+       coalesce(s -> (i - 1) ->> 'kind', '') = ''
+       or (coalesce(s -> (i - 1) ->> 'url', '') = '' and coalesce(s -> (i - 1) ->> 'body', '') = '')
+     );
+  select exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'day_tasks' and column_name = 'goals'
+  ) into has_goals;
+  insert into public.day_tasks (day, goal_sources, updated_at)
+  values (p_day, s, now())
+  on conflict (day) do update set goal_sources = excluded.goal_sources, updated_at = now();
+  if has_goals then
+    execute 'update public.day_tasks set goals = $1, updated_at = now() where day = $2'
+      using coalesce(p_goals, '{}'), p_day;
+  else
+    update public.day_tasks
+       set main = coalesce(p_goals[1], ''), sides = coalesce(p_goals[2:], '{}'), updated_at = now()
+     where day = p_day;
+  end if;
+  /* الحفظ مسموح: بنرجّع علامة sources_missing بدل ما نرفض،
+     والواجهة بتعرض التحذير والعدّاد على أساسها. */
+  return jsonb_build_object('ok', true, 'goals', n, 'sources', jsonb_array_length(s),
+                            'missing', miss, 'sources_missing', miss > 0);
+end $$;
+
 create or replace function public.admin_members(p_token uuid)
 returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
 begin
@@ -364,6 +436,9 @@ grant execute on function
   public.list_resources(uuid),
   public.admin_tasks(uuid),
   public.admin_save_task(uuid, int, text, text[]),
+  public.get_task_v3(uuid, int),
+  public.admin_tasks_v3(uuid),
+  public.admin_save_task_v3(uuid, int, text[], jsonb),
   public.admin_members(uuid),
   public.admin_reset_pin(uuid, uuid),
   public.admin_save_resource(uuid, uuid, text, text, text, text, text, int, text),

@@ -98,9 +98,18 @@ window.DB = (() => {
         return { ok: true, member: pub(m) };
       },
       logout: async () => clearSession(),
+      /* الهدف ومعاه مصدره: المصادر مصفوفة موازية للأهداف، والفلترة بتحصل
+         للاتنين مع بعض عشان الترتيب ما يختلطش */
       async task(day) {
         const t = load().tasks[day];
-        return t ? { goals: (t.goals || []).map(x => String(x || '').trim()).filter(Boolean) } : null;
+        if (!t) return null;
+        const src = Array.isArray(t.sources) ? t.sources : [];
+        const goals = [], sources = [];
+        (t.goals || []).forEach((g, i) => {
+          const v = String(g || '').trim();
+          if (v) { goals.push(v); sources.push(src[i] || null); }
+        });
+        return { goals, sources };
       },
       async dayState(day) {
         const s = readSession(); if (!s) return { states: [] };
@@ -199,10 +208,18 @@ window.DB = (() => {
           return (s && db.members.find(x => x.id === s.id && x.token === s.token)) || null;
         },
         async tasks() { const m = this._me(); return (m && m.isAdmin) ? load().tasks : {}; },
-        async saveTask(day, goals) {
+        async saveTask(day, goals, sources) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load();
-          db.tasks[day] = { goals: (goals || []).map(x => String(x || '').trim()).filter(Boolean), updatedAt: Date.now() };
+          /* كل هدف ومصدره بيتقروا مع بعض قبل الفلترة، عشان الترتيب ما يختلطش */
+          const g = [], s = [];
+          (goals || []).forEach((x, i) => {
+            const v = String(x || '').trim();
+            if (!v) return;
+            const src = (sources || [])[i];
+            g.push(v); s.push((src && src.kind) ? src : null);
+          });
+          db.tasks[day] = { goals: g, sources: s, updatedAt: Date.now() };
           save(db);
           return { ok: true };
         },
@@ -353,14 +370,28 @@ window.DB = (() => {
       },
       logout: async () => clearSession(),
       /* الأهداف: بنجرب دوال v2 الأول، ولو الـSQL لسه ما اتشغّلش بنرجع للقديمة */
+      /* v3 بيرجّع الهدف ومعاه مصدره. لو الـSQL بتاع المصادر لسه ما اتشغّلش
+         على القاعدة بنرجع لـv2 وبنعرض الأهداف لوحدها زي الأول. */
       async task(day) {
+        const pair = (goals, src) => {
+          const out = { goals: [], sources: [] };
+          (goals || []).forEach((g, i) => {
+            const v = String(g || '').trim();
+            if (v) { out.goals.push(v); out.sources.push((Array.isArray(src) && src[i]) || null); }
+          });
+          return out;
+        };
+        try {
+          const r = await rpc('get_task_v3', { p_token: token(), p_day: day });
+          if (r && r.goals !== undefined) return pair(r.goals, r.sources);
+        } catch (e) { }
         try {
           const r = await rpc('get_task_v2', { p_token: token(), p_day: day });
-          if (r && r.goals !== undefined) return { goals: (r.goals || []).map(x => String(x || '').trim()).filter(Boolean) };
+          if (r && r.goals !== undefined) return pair(r.goals, null);
         } catch (e) { }
         const r = await rpc('get_task', { p_token: token(), p_day: day });
         if (!r || r.main === undefined) return null;
-        return { goals: [r.main, ...(r.sides || [])].map(x => String(x || '').trim()).filter(Boolean) };
+        return pair([r.main, ...(r.sides || [])], null);
       },
       async dayState(day) {
         let v2 = null;
@@ -465,6 +496,10 @@ window.DB = (() => {
         /* كل النداءات بتعدي بتوكن العضو نفسه؛ السيرفر بيتأكد إنه أدمن */
         async tasks() {
           try {
+            const r = await rpc('admin_tasks_v3', { p_token: token() });
+            if (r && typeof r === 'object') return r;
+          } catch (e) { }
+          try {
             const r = await rpc('admin_tasks_v2', { p_token: token() });
             if (r && typeof r === 'object') return r;
           } catch (e) { }
@@ -479,8 +514,17 @@ window.DB = (() => {
           });
           return out;
         },
-        async saveTask(day, goals) {
-          const g = (goals || []).map(x => String(x || '').trim()).filter(Boolean);
+        async saveTask(day, goals, sources) {
+          const g = [], s = [];
+          (goals || []).forEach((x, i) => {
+            const v = String(x || '').trim();
+            if (!v) return;
+            const src = (sources || [])[i];
+            g.push(v); s.push((src && src.kind) ? src : null);
+          });
+          try {
+            return await rpc('admin_save_task_v3', { p_token: token(), p_day: day, p_goals: g, p_sources: s });
+          } catch (e) { }
           try {
             return await rpc('admin_save_task_v2', { p_token: token(), p_day: day, p_goals: g });
           } catch (e) {

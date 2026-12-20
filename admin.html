@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1116">
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=8f589f99">
+<link rel="stylesheet" href="style.css?v=da93e8df">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -35,6 +35,10 @@
     <section id="tasks">
       <h2>أهداف اليوم</h2>
       <div class="card">
+        <div class="srcbar">
+          <span class="srcbar-total" id="srcTotal">—</span>
+          <span class="srcbar-miss" id="srcMissing">—</span>
+        </div>
         <div class="daypick">
           <button class="btn ghost sm" id="prevDay">السابق</button>
           <div class="daynow"><span>اليوم</span><b id="dayNow">١</b><span>من ٣٠</span></div>
@@ -51,6 +55,13 @@
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" id="saveDay">حفظ اليوم</button>
           <button class="btn ghost" id="clearDay">مسح الحقول</button>
+        </div>
+        <div class="confirm-bar" id="srcConfirm" hidden>
+          <span>فيه هدف من غير مصدر، تحفظ برضه؟</span>
+          <span class="cf-acts">
+            <button class="btn danger sm" id="srcYes" type="button">أيوه، احفظ</button>
+            <button class="btn ghost sm" id="srcNo" type="button">إلغاء</button>
+          </span>
         </div>
       </div>
     </section>
@@ -134,7 +145,7 @@
   </div>
 </main>
 <script src="config.js?v=b1f99fe5"></script>
-<script src="db.js?v=464094e3"></script>
-<script src="app.js?v=5ea07017"></script>
+<script src="db.js?v=eb7041fe"></script>
+<script src="app.js?v=bc536542"></script>
 </body>
 </html>

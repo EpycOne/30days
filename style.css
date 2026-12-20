@@ -91,6 +91,47 @@ h3{font-size:19px;margin-bottom:6px}
 .goals-edit{display:grid;gap:10px}
 .goal-edit{display:flex;align-items:center;gap:10px}
 .goal-edit .inp{flex:1 1 auto;min-width:0}
+/* مصدر الهدف — سطر صغير تحت نص الهدف: نوعه وجنبه زرار يفتحه.
+   الهدف اللي ملهوش مصدر ما بيطلعش له السطر ده خالص. */
+.gsrc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}
+.gsrc-k{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#121820;color:var(--muted)}
+.gsrc-k.vid{color:#8fb8ff;border-color:#233c5c}
+.gsrc-k.audio{color:#f0b978;border-color:#4a3a22}
+.gsrc-k.txt{color:#9fd8c6;border-color:#1f4a3c}
+.gsrc-k.img{color:#c8a6f0;border-color:#3a2c50}
+.gsrc-k.link{color:#9fd8ff;border-color:#1f3c4a}
+.gsrc-k.pend{color:#f0b978;border-color:#4a3a22;background:#231a12}
+.gsrc-pend .gsrc-t{color:#c9a06a}
+.gsrc-t{font-size:12.5px;color:var(--muted)}
+.gsrc-open{font-size:12.5px;font-weight:700;color:var(--accent);background:none;border:0;border-bottom:1px dashed #2c5a4a;padding:0 0 1px;font-family:inherit;cursor:pointer;text-decoration:none}
+.gsrc-open:hover{color:#7ff0c4}
+.gsrc-body{margin-top:8px;border-inline-start:2px solid #23303c;padding-inline-start:10px}
+.gsrc-body p{font-size:13.5px;line-height:1.85;color:#c3cfdb;margin:0 0 6px}
+/* محرّر المصدر في لوحة الإدارة */
+.goal-edit{align-items:flex-start}
+.goal-edit>.gnum{margin-top:9px}
+.goal-edit>.btn{margin-top:3px}
+.ge-main{flex:1 1 auto;min-width:0;display:grid;gap:8px}
+.ge-src{display:flex;gap:8px;flex-wrap:wrap}
+.ge-src .inp{flex:1 1 150px;min-width:0;font-size:13.5px;padding:8px 10px}
+.ge-src .inp[dir="ltr"]{text-align:left}
+.ge-src select.inp{flex:0 0 128px}
+.ge-goal{display:flex;align-items:center;gap:8px}
+.ge-goal .inp{flex:1 1 auto;min-width:0}
+.gsrc-miss{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#ffb3ae;background:#2a1715;border:1px solid #5a2723;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.goal-edit.miss .inp[data-goal]{border-color:#5a2723}
+.goal-edit.miss .gnum{border-color:#5a2723;color:#ffb3ae}
+/* عدّادات المصادر فوق شاشة الإدارة */
+.srcbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--line);background:#121820;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.srcbar-total{font-size:13.5px;font-weight:800;color:#c3cfdb}
+.srcbar-miss{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.srcbar-miss.bad{color:#ffb3ae;background:#2a1715;border-color:#5a2723}
+.srcbar-miss.ok{color:var(--accent);background:#132a24;border-color:#1f4a3c}
+.ge-src textarea.inp{flex:1 1 100%;resize:vertical;line-height:1.7;font-family:inherit}
+@media (max-width:767px){
+  .ge-src select.inp{flex:1 1 100%}
+  .ge-src .inp{flex:1 1 100%}
+}
 @media (max-width:767px){
   .goal-row{padding:11px 12px;gap:10px}
   .goal-row .t{flex:1 1 100%;order:2}
