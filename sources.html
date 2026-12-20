@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1116">
 <title>مصادر التعلّم · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=14317406">
+<link rel="stylesheet" href="style.css?v=0b580259">
 <style>
 .pool{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .pitem{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
@@ -57,9 +57,10 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=ffea7490"></script>
-<script src="goals30.js?v=1"></script>
-<script src="materials.js?v=24a47d8f"></script>
-<script src="app.js?v=f9c8e876"></script>
+<script src="goals30.js?v=b86773ef"></script>
+<script src="materials.js?v=606ca47a"></script>
+<script src="videos.js?v=cef0607b"></script>
+<script src="app.js?v=fb813427"></script>
 <script>
 (function () {
   'use strict';
@@ -118,6 +119,14 @@
   }
 
   /* كل المواد: المواد المنسوبة لأهداف + أي مصادر مرفوعة في المكتبة */
+  var VIDS = (window.VIDEOS || []).map(function (v) {
+    return {
+      day: Number(v.day) || 0, goal: Number(v.goal) || 0, kind: 'video',
+      title: v.title || '', body: '', org: v.channel || '', src: '', url: v.url || '',
+      meta: (v.from ? 'من ' + v.from + (v.to ? ' لـ ' + v.to : '') : ''), plats: ['YouTube']
+    };
+  });
+
   var ITEMS = MATS.map(function (m) {
     return {
       day: Number(m.day) || 0, goal: Number(m.goal) || 0, kind: m.kind || 'text',
@@ -125,6 +134,8 @@
       meta: m.mins || ''
     };
   });
+
+  VIDS.forEach(function (v) { ITEMS.push(v); });
 
   function itemHtml(it) {
     var tags = '';
@@ -192,12 +203,13 @@
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
   function tagAndSort() {
     ITEMS.forEach(function (it) {
+      if (it.kind === 'video' && it.url && /youtu/.test(it.url)) { it.plats = ['YouTube']; return; }
       it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
     });
     ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
   }
 
-  PLATS = ['Appen', 'Outlier'];
+  PLATS = ['YouTube', 'Appen', 'Outlier'];
   buildChips();
   syncChips();
   tagAndSort();

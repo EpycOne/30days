@@ -305,7 +305,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1)}</div>
+                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1)}${goalVideos(D, i + 1)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -520,6 +520,18 @@ function materialFor(D, g) {
   }
   return null;
 }
+function goalVideos(D, g) {
+  const list = (window.VIDEOS || []).filter(v => Number(v.day) === Number(D) && Number(v.goal) === Number(g));
+  if (!list.length) return '';
+  const rows = list.map((v, i) => `
+    <a class="vid" href="${esc(v.url)}" target="_blank" rel="noopener">
+      <span class="vid-n">${AR(i + 1)}</span>
+      <span class="vid-t"><b>${esc(v.title)}</b><span class="vid-m">${esc(v.channel)}${v.from ? ' · من ' + esc(v.from) + (v.to ? ' لـ ' + esc(v.to) : '') : ''}</span></span>
+    </a>
+    <p class="vid-why">ليه: ${esc(v.why || '')}</p>`).join('');
+  return `<div class="vids"><div class="vids-h">فيديو</div>${rows}</div>`;
+}
+
 function goalMaterial(D, g) {
   const m = materialFor(D, g);
   if (!m) return SRC_PENDING;

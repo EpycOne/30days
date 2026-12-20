@@ -694,3 +694,12 @@ a.pod-link:hover{border-color:var(--warn)}
 .podbox audio{width:100%;max-width:560px;height:44px;border-radius:12px;background:var(--surface2)}
 
 .podtop{display:flex;justify-content:flex-start;margin:0 0 8px}
+
+/* فيديوهات اليوتيوب تحت كل هدف */
+.vids{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.vids-h{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:6px}
+.vid{display:flex;gap:8px;align-items:flex-start;text-decoration:none;color:var(--text);padding:6px 0}
+.vid-n{flex:0 0 22px;height:22px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:800;display:grid;place-items:center;margin-top:2px}
+.vid-t b{display:block;font-size:14.5px;line-height:1.6}
+.vid-m{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.vid-why{font-size:12.5px;color:var(--muted);margin:2px 0 8px 30px}
