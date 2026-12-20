@@ -695,14 +695,7 @@ a.pod-link:hover{border-color:var(--warn)}
 
 .podtop{display:flex;justify-content:flex-start;margin:0 0 8px}
 
-/* ===== تلوين متبادل للخلفيات (زي جداول الإكسيل) — لون الخلفية بس ===== */
-:root{--zebra:#303d4b}
-.steps>.step:nth-child(even){background:rgba(255,255,255,.13)}
-.ep>.ep-card:nth-child(even){background:var(--zebra)}
-.goals>.goal-row:nth-child(even){background:#33414f}
-.platlist>.plat-row:nth-child(even){background:#33414f}
-.goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.13)}
-.gcards>.gcard:nth-child(even){background:var(--zebra)}
-.acards>.acard:nth-child(even){background:var(--zebra)}
-.adm-cat>.res-row:nth-child(even){background:var(--zebra)}
-table tbody>tr:nth-child(even)>td,table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.13)}
+/* ===== إطار أخضر حوالين البلوكات — بنفس أخضر الموقع ===== */
+.goals>.goal-row,.platlist>.plat-row,.adm-cat>.res-row,.gcards>.gcard,.acards>.acard,.ep>.ep-card{border-color:var(--accent)}
+.steps>.step,.goals-edit>.goal-edit{outline:1px solid var(--accent);outline-offset:-1px}
+table tbody>tr>td,table tbody>tr>th{box-shadow:inset 0 0 0 1px var(--accent)}
