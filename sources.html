@@ -151,12 +151,14 @@
     var metaHtml = meta.length ? '<p class="pitem-meta">' + esc(meta.join(' · ')) + '</p>' : '';
 
     var inner = '';
-    if (it.kind === 'image' && (it.src || it.url)) {
-      inner = '<img class="mat-img" src="' + esc(it.src || it.url) + '" alt="" loading="lazy">';
-    } else if (it.kind === 'video' && (it.src || it.url)) {
-      inner = '<video controls preload="metadata" src="' + esc(it.src || it.url) + '"></video>';
-    } else if (it.kind === 'audio' && (it.src || it.url)) {
-      inner = '<audio controls preload="metadata" src="' + esc(it.src || it.url) + '"></audio>';
+    if (it.kind === 'image' && it.src) {
+      inner = '<img class="mat-img" src="' + esc(it.src) + '" alt="" loading="lazy">';
+    } else if (it.kind === 'video' && it.src) {
+      inner = '<video controls preload="metadata" src="' + esc(it.src) + '"></video>';
+    } else if (it.kind === 'audio' && it.src) {
+      inner = '<audio controls preload="metadata" src="' + esc(it.src) + '"></audio>';
+    } else if ((it.kind === 'video' || it.kind === 'link' || it.kind === 'image' || it.kind === 'audio') && it.url) {
+      inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + (it.kind === 'video' ? 'افتح الفيديو' : 'افتح المادة') + '</a>';
     } else if (it.kind === 'link' && it.url) {
       inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">افتح المادة</a>';
     } else if (it.body) {
