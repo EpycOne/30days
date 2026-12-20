@@ -462,8 +462,8 @@ const SRC_KIND = {
   text:  { t: 'نص',    c: 'txt',   act: 'اقرا النص' },
   link:  { t: 'لينك',  c: 'link',  act: 'افتح اللينك' }
 };
-/* الهدف من غير مصدر ما بيختفيش: بنقول إن المصدر بيتجهز */
-const SRC_PENDING = '<div class="gsrc gsrc-pend"><span class="gsrc-k pend">المصدر</span><span class="gsrc-t">المصدر بيتجهز</span></div>';
+/* الهدف من غير مصدر ما لوش سطر — البادج بتاع «المصدر بيتجهز» اتشال */
+const SRC_PENDING = '';
 function hasSource(s) {
   return !!(s && s.kind && (String(s.url || '').trim() || String(s.body || '').trim()));
 }

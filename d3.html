@@ -25,6 +25,18 @@
 .ep-nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
 .ep-nav a{padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-weight:700;font-size:15px;text-decoration:none;color:var(--text)}
 .ep-nav a:hover{border-color:var(--accent)}
+
+.ep-load{font-size:14px;font-weight:700;color:var(--accent);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-inline-start:8px;vertical-align:middle}
+.study{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.study li{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface2)}
+.st-top{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.st-top a{color:var(--accent);font-weight:800;font-size:17px;text-decoration:none}
+.st-top a:hover{text-decoration:underline}
+.st-time{color:var(--muted);font-size:13px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.st-do{color:#c7d3de;font-size:15.5px;line-height:1.85;margin:8px 0 0}
+.task{margin-top:14px;border:1px solid var(--accent);border-radius:14px;padding:16px;background:rgba(255,255,255,.03)}
+.task b{display:block;font-size:17px;margin-bottom:8px}
+.task p{color:#dbe6f0;font-size:15.5px;line-height:1.9;margin:0 0 8px}
 </style>
 </head>
 <body data-page="episode">
@@ -54,32 +66,24 @@
     </section>
 
     <section class="ep-card">
-      <h2 style="margin:0 0 12px;font-size:20px">مصادر الحلقة</h2>
-      <div class="srcs">
-      <article class="src">
-        <h3>Outlier — الأسئلة الشائعة</h3>
-        <a href="https://outlier.ai/faq" target="_blank" rel="noopener">https://outlier.ai/faq</a>
-        <blockquote>no minimum hour requirements — Outlier's onboarding process typically takes 30 to 90 minutes</blockquote>
-        <p class="took">اتاخد منها: مفيش حد أدنى للساعات، ومدة التسجيل الأولى.</p>
-      </article>
-      <article class="src">
-        <h3>Outlier — أسئلة Aether</h3>
-        <a href="https://outlier.ai/aether-faq" target="_blank" rel="noopener">https://outlier.ai/aether-faq</a>
-        <blockquote>A mobile phone with an active number from the country you're in — An up-to-date resume (a text-based PDF in English) or your LinkedIn profile — Your original, physical government-issued ID — There are seven steps. You'll need about 15 minutes to one hour in total</blockquote>
-        <p class="took">اتاخد منها: مستند أصلي، سيرة PDF بالإنجليزي، ورقم موبايل من بلدك.</p>
-      </article>
-      <article class="src">
-        <h3>Appen Experts — أسئلة التحقق من الهوية</h3>
-        <a href="https://appenexperts.com/faq/id-verification-faq/" target="_blank" rel="noopener">https://appenexperts.com/faq/id-verification-faq/</a>
-        <blockquote>Commonly accepted documents are passports, driver's licenses, and national ID cards. Accepted types vary by country — Digital IDs, scans, screenshots, and photocopies are not accepted</blockquote>
-        <p class="took">اتاخد منها: المستند الأصلي مطلوب، والصور والسكرين شوت مرفوضة.</p>
-      </article>
-      <article class="src">
-        <h3>Appen Experts — المستندات المقبولة لكل بلد</h3>
-        <a href="https://appenexperts.com/faq/account-faq/id-verification/accepted-id-documents-by-country/" target="_blank" rel="noopener">https://appenexperts.com/faq/account-faq/id-verification/accepted-id-documents-by-country/</a>
-        <blockquote>Egypt: Passport · National ID card · Driver's license · Residence permit (Visa not accepted)</blockquote>
-        <p class="took">اتاخد منها: سطر مصر بالتحديد: الجواز والبطاقة الوطنية ورخصة القيادة وتصريح الإقامة مقبولين، والفيزا مش مقبولة. الصفحة محدَّثة ١٢ نوفمبر ٢٠٢٦.</p>
-      </article>
+      <h2 style="margin:0 0 14px;font-size:20px">هتذاكر إيه النهاردة<span class="ep-load">الحمل ٢٠ دقيقة</span></h2>
+      <ul class="study">
+      <li>
+        <div class="st-top"><a href="https://outlier.ai/faq" target="_blank" rel="noopener">Outlier — الأسئلة الشائعة</a><span class="st-time">٥ دقايق</span></div>
+        <p class="st-do">اقرا إجابتين بس: مفيش حد أدنى للساعات، والتهيئة بتاخد ٣٠ لـ٩٠ دقيقة</p>
+      </li>
+      <li>
+        <div class="st-top"><a href="https://outlier.ai/aether-faq" target="_blank" rel="noopener">Outlier — أسئلة Aether</a><span class="st-time">٧ دقايق</span></div>
+        <p class="st-do">اقرا إيه اللي تجهزه قبل التهيئة: موبايل برقم من بلدك، سيرة PDF بالإنجليزي أو لينكدإن، ومستند هوية أصلي</p>
+      </li>
+      <li>
+        <div class="st-top"><a href="https://appenexperts.com/faq/id-verification-faq/" target="_blank" rel="noopener">Appen Experts — أسئلة التحقق من الهوية</a><span class="st-time">٨ دقايق</span></div>
+        <p class="st-do">اقرا أنواع المستندات المقبولة وإن الصور والسكرين شوت مرفوضة، وافتح قايمة بلدك من اللينك اللي جوه الصفحة</p>
+      </li>
+      </ul>
+      <div class="task">
+        <b>تمرين النهاردة </b>
+        <p>اكتب قرار بالساعات في ٤ سطور: كام ساعة في اليوم، أنهي أيام، في أنهي وقت بالظبط، وإيه اللي هتشيله من يومك عشان تفضى. واكتب تحت القرار تاريخ النهاردة.</p>
       </div>
     </section>
   </div>
@@ -93,6 +97,6 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=ffea7490"></script>
-<script src="app.js?v=fd71fb14"></script>
+<script src="app.js?v=81c4a101"></script>
 </body>
 </html>

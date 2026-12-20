@@ -25,6 +25,18 @@
 .ep-nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
 .ep-nav a{padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-weight:700;font-size:15px;text-decoration:none;color:var(--text)}
 .ep-nav a:hover{border-color:var(--accent)}
+
+.ep-load{font-size:14px;font-weight:700;color:var(--accent);background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-inline-start:8px;vertical-align:middle}
+.study{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.study li{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--surface2)}
+.st-top{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.st-top a{color:var(--accent);font-weight:800;font-size:17px;text-decoration:none}
+.st-top a:hover{text-decoration:underline}
+.st-time{color:var(--muted);font-size:13px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.st-do{color:#c7d3de;font-size:15.5px;line-height:1.85;margin:8px 0 0}
+.task{margin-top:14px;border:1px solid var(--accent);border-radius:14px;padding:16px;background:rgba(255,255,255,.03)}
+.task b{display:block;font-size:17px;margin-bottom:8px}
+.task p{color:#dbe6f0;font-size:15.5px;line-height:1.9;margin:0 0 8px}
 </style>
 </head>
 <body data-page="episode">
@@ -54,20 +66,20 @@
     </section>
 
     <section class="ep-card">
-      <h2 style="margin:0 0 12px;font-size:20px">مصادر الحلقة</h2>
-      <div class="srcs">
-      <article class="src">
-        <h3>Outlier — الصفحة الرئيسية</h3>
-        <a href="https://outlier.ai/" target="_blank" rel="noopener">https://outlier.ai/</a>
-        <blockquote>900K+ VERIFIED EXPERTS · 52 COUNTRIES · $600M+ PAID TO EXPERTS — paid every week · no minimum hours — A Scale AI platform</blockquote>
-        <p class="took">اتاخد منها: حجم السوق، والدفع الأسبوعي، وإنها منصة تابعة لـ Scale AI.</p>
-      </article>
-      <article class="src">
-        <h3>Appen — الموقع الرسمي</h3>
-        <a href="https://www.appen.com/" target="_blank" rel="noopener">https://www.appen.com/</a>
-        <blockquote>We deliver the expert-validated data that trains frontier models</blockquote>
-        <p class="took">اتاخد منها: إن اللي بيتباع بيانات متحقق منها بشر، وإن دي طبيعة شغل الشركة.</p>
-      </article>
+      <h2 style="margin:0 0 14px;font-size:20px">هتذاكر إيه النهاردة<span class="ep-load">الحمل ٢٥ دقيقة</span></h2>
+      <ul class="study">
+      <li>
+        <div class="st-top"><a href="https://www.appen.com/" target="_blank" rel="noopener">Appen — الصفحة الرئيسية</a><span class="st-time">٥ دقايق</span></div>
+        <p class="st-do">اقرا أول الصفحة بس وشوف إيه اللي الشركة بتبيعه</p>
+      </li>
+      <li>
+        <div class="st-top"><a href="https://outlier.ai/" target="_blank" rel="noopener">Outlier — الصفحة الرئيسية</a><span class="st-time">٥ دقايق</span></div>
+        <p class="st-do">اقرا الأرقام المكتوبة: +٩٠٠ ألف خبير، ٥٢ بلد، +٦٠٠ مليون دولار مدفوعة، وجملة paid every week وno minimum hours</p>
+      </li>
+      </ul>
+      <div class="task">
+        <b>تمرين النهاردة <span class="st-time">١٥ دقيقة</span></b>
+        <p>صفحة واحدة بخط إيدك، بكلامك، خمس نقط: إيه الفريلانس، إيه تدريب الموديلات، مين اللي بيدفع، هتعمل إيه بالظبط، وإيه اللي متوقعه من أول شهر. بشرط من غير ما ترجع تسمع الحلقة تاني.</p>
       </div>
     </section>
   </div>
@@ -81,6 +93,6 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=ffea7490"></script>
-<script src="app.js?v=fd71fb14"></script>
+<script src="app.js?v=81c4a101"></script>
 </body>
 </html>
