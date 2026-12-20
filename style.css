@@ -684,3 +684,7 @@ a.btn.pod-link,a.btn.ghost.pod-link{color:var(--warn);border-color:#5a4525;backg
 a.pod-link:hover{border-color:var(--warn)}
 .mat-k.img{background:#332a18;color:var(--warn)}
 .mat-img{max-width:100%;border-radius:10px;display:block;margin-top:8px}
+
+/* تكبير خط بادج «أهداف اليوم» وبادج نوع المادة ليطابق خط «النص» (15px) */
+.taskhead .tag{font-size:15px}
+.mat-k{font-size:15px}
