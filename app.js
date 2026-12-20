@@ -257,9 +257,6 @@ async function pageProgress() {
     return DB.dayState(D);
   };
 
-  /* صفحات الحلقات الصوتية — أول ٣ أيام بس */
-  const EPISODE_PAGES = { 1: 'd1.html', 2: 'd2.html', 3: 'd3.html' };
-
   const host = $('#taskHost');
 
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
@@ -286,7 +283,6 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-          ${EPISODE_PAGES[D] ? `<a class="btn ghost sm" href="${EPISODE_PAGES[D]}">الحلقة الصوتية</a>` : ''}
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
@@ -300,7 +296,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalSource(sources[i], D, i)}</div>
+                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -487,6 +483,36 @@ function goalSource(s, D, i) {
     ? `<div class="gsrc-body" hidden>${body.split(/\n+/).filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('')}</div>`
     : '';
   return `<div class="gsrc"><span class="gsrc-k ${k.c}">${k.t}</span>${title}${ctrl}</div>${text}`;
+}
+
+
+/* مادة الهدف: صوت/فيديو/نص — كلها بتشتغل جوه الصفحة، ومفيش لينك بيطلّع العضو بره. */
+function materialFor(D, g) {
+  const list = window.MATERIALS || [];
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (Number(m.day) === Number(D) && Number(m.goal) === Number(g)) return m;
+  }
+  return null;
+}
+function goalMaterial(D, g) {
+  const m = materialFor(D, g);
+  if (!m) return SRC_PENDING;
+  const title = m.title ? `<span class="mat-t">${esc(m.title)}</span>` : '';
+  const mins = m.mins ? `<span class="mat-mins">${esc(m.mins)}</span>` : '';
+  if (m.kind === 'audio') {
+    return `<div class="mat"><div class="mat-h"><span class="mat-k audio">صوت</span>${title}${mins}</div>` +
+      `<audio controls preload="metadata" src="${esc(m.src || '')}"></audio></div>`;
+  }
+  if (m.kind === 'video') {
+    return `<div class="mat"><div class="mat-h"><span class="mat-k vid">فيديو</span>${title}${mins}</div>` +
+      `<video controls preload="metadata" src="${esc(m.src || '')}"></video></div>`;
+  }
+  const org = esc(m.org || '');
+  const body = String(m.text || '').split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
+  const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${org}</p>`;
+  return `<div class="mat"><div class="mat-h"><span class="mat-k txt">نص</span>${title}${mins}</div>` +
+    `<details class="mat-det"><summary>اقرا النص</summary>${line}<div class="mat-body">${body}</div>${line}</details></div>`;
 }
 
 function ytId(u) {

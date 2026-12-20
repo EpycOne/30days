@@ -651,3 +651,30 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
 a.gsrc-link{text-decoration:none;cursor:pointer;border-color:rgba(255,255,255,.18)}
 a.gsrc-link:hover{border-color:var(--accent)}
 a.gsrc-link .gsrc-k.link{background:#1c2b3a;color:#9fd2ff}
+
+/* مادة الهدف جوه صفحة اليوم: صوت/فيديو/نص — كلها inline */
+.mat{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface2)}
+.mat-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.mat-k{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:#cfe6ff}
+.mat-k.audio{background:#1b2a24;color:#9fe6c0}
+.mat-k.vid{background:#2a2036;color:#d9b8ff}
+.mat-k.txt{background:#1c2b3a;color:#9fd2ff}
+.mat-t{font-weight:800;font-size:15px}
+.mat-mins{color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.mat audio,.mat video{width:100%;border-radius:10px;background:#000}
+.mat-det summary{cursor:pointer;font-weight:800;color:var(--accent);font-size:15px;list-style:none}
+.mat-det summary::-webkit-details-marker{display:none}
+.mat-det summary:before{content:'▸ ';color:var(--accent)}
+.mat-det[open] summary:before{content:'▾ '}
+.mat-org{color:var(--muted);font-size:13px;margin:10px 0 6px}
+.mat-body{color:#dbe6f0;font-size:15.5px;line-height:1.95}
+.mat-body p{margin:0 0 10px}
+/* بنك المواد */
+.bank-tools{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.bank-tools input,.bank-tools select{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit}
+.bank-tools input{flex:1;min-width:200px}
+.bank{display:grid;gap:12px}
+.bank-card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface)}
+.bank-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.bank-goal{color:var(--muted);font-size:13px;margin:0 0 10px}
+.bank-empty{color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
