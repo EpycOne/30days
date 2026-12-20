@@ -697,11 +697,11 @@ a.pod-link:hover{border-color:var(--warn)}
 
 /* ===== إطار أخضر حوالين البلوكات — بنفس أخضر الموقع ===== */
 .goals>.goal-row,.platlist>.plat-row,.adm-cat>.res-row,.ep>.ep-card{border-color:var(--accent)}
-body[data-page="admin"] .goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.25)}
-body[data-page="admin"] table tbody>tr:nth-child(even)>td,body[data-page="admin"] table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.25)}
-body[data-page="admin"] .acards>.acard:nth-child(even){background:rgba(255,255,255,.25)}
+body[data-page="admin"] .goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.10)}
+body[data-page="admin"] table tbody>tr:nth-child(even)>td,body[data-page="admin"] table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.10)}
+body[data-page="admin"] .acards>.acard:nth-child(even){background:rgba(255,255,255,.10)}
 
 /* المجموعة: تبادل خلفية ٢٥٪ بدل الإطار */
 body[data-page="group"] table tbody>tr:nth-child(even)>td,
 body[data-page="group"] table tbody>tr:nth-child(even)>th,
-body[data-page="group"] .gcards>.gcard:nth-child(even){background:rgba(255,255,255,.25)}
+body[data-page="group"] .gcards>.gcard:nth-child(even){background:rgba(255,255,255,.10)}
