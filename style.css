@@ -692,3 +692,5 @@ a.pod-link:hover{border-color:var(--warn)}
 /* صندوق البودكاست جوه صفحة اليوم — على اليمين بعد بلوك أهداف اليوم */
 .podbox{margin:6px 0 16px;display:flex;justify-content:flex-start}
 .podbox audio{width:100%;max-width:560px;height:44px;border-radius:12px;background:var(--surface2)}
+
+.podtop{display:flex;justify-content:flex-start;margin:0 0 8px}

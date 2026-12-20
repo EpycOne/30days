@@ -286,14 +286,15 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-          ${EPISODES[D] ? `<button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>` : ''}
+
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
 
     const podHost = EPISODES[D]
-      ? `<div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>`
+      ? `<div class="podtop"><button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button></div>` +
+        `<div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>`
       : '';
 
     const body = !readOk
