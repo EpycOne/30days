@@ -585,8 +585,7 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
 
 /* سطر التلميح تحت شريط الأيام + سطر اليوم الفايت */
 .strip-hint{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
-.quiet{margin:-4px 0 14px;font-size:14px;line-height:1.7;color:#9fb0c0;
-  background:#161d25;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.quiet{margin:-2px 0 14px;font-size:13.5px;line-height:1.7;color:var(--muted)}
 
 /* قسم المنصات في لوحة الإدارة */
 .platadd{display:flex;gap:10px;align-items:stretch}
