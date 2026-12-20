@@ -286,7 +286,7 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-          ${EPISODES[D] ? `<a class="btn ghost sm" href="${EPISODES[D]}">البودكاست</a>` : ''}
+          ${EPISODES[D] ? `<a class="btn ghost sm pod-link" href="${EPISODES[D]}">البودكاست</a>` : ''}
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
@@ -504,17 +504,14 @@ function goalMaterial(D, g) {
   if (!m) return SRC_PENDING;
   const title = m.title ? `<span class="mat-t">${esc(m.title)}</span>` : '';
   const mins = m.mins ? `<span class="mat-mins">${esc(m.mins)}</span>` : '';
-  let head, player = '';
-  if (m.kind === 'audio') {
-    head = `<span class="mat-k audio">صوت</span>`;
-    player = `<audio controls preload="metadata" src="${esc(m.src || '')}"></audio>`;
-  } else if (m.kind === 'video') {
-    head = `<span class="mat-k vid">فيديو</span>`;
-    player = `<video controls preload="metadata" src="${esc(m.src || '')}"></video>`;
+  let head = '', media = '';
+  if (m.kind === 'image') {
+    head = `<span class="mat-k img">صورة</span>`;
+    media = m.src ? `<img class="mat-img" src="${esc(m.src)}" alt="${esc(m.title || '')}" loading="lazy">` : '';
   } else {
     head = `<span class="mat-k txt">نص</span>`;
   }
-  /* النص المختصر تحت كل مادة: accordion، وفوقه وتحتيه سطر الجهة */
+  /* النص: accordion، وفوقه وتحتيه سطر الجهة */
   let textBlock = '';
   if (String(m.text || '').trim()) {
     const org = esc(m.org || '');
@@ -522,7 +519,7 @@ function goalMaterial(D, g) {
     const body = String(m.text).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
     textBlock = `<details class="mat-det"><summary>النص</summary>${line}<div class="mat-body">${body}</div>${line}</details>`;
   }
-  return `<div class="mat"><div class="mat-h">${head}${title}${mins}</div>${player}${textBlock}</div>`;
+  return `<div class="mat"><div class="mat-h">${head}${title}${mins}</div>${media}${textBlock}</div>`;
 }
 
 function ytId(u) {
