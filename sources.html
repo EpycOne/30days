@@ -89,12 +89,9 @@
     });
   }
 
-  function platformOf(text) {
+  function platsOf(text) {
     var hay = String(text || '').toLowerCase();
-    for (var i = 0; i < PLATS.length; i++) {
-      if (PLATS[i] && hay.indexOf(String(PLATS[i]).toLowerCase()) > -1) return PLATS[i];
-    }
-    return '';
+    return PLATS.filter(function (p) { return p && hay.indexOf(String(p).toLowerCase()) > -1; });
   }
 
   /* كل المواد: المواد المنسوبة لأهداف + أي مصادر مرفوعة في المكتبة */
@@ -110,7 +107,7 @@
     var tags = '';
     if (it.day) tags += '<span class="ptag day">اليوم ' + AR(it.day) + '</span>';
     tags += '<span class="mat-k ' + esc(it.kind) + '">' + (KIND[it.kind] || '') + '</span>';
-    if (it.plat) tags += '<span class="ptag plat">' + esc(it.plat) + '</span>';
+    (it.plats || []).forEach(function (p) { tags += '<span class="ptag plat">' + esc(p) + '</span>'; });
 
     var head = '<div class="pitem-h"><b>' + esc(it.title || 'مادة') + '</b>' + tags + '</div>';
     var meta = [];
@@ -147,15 +144,20 @@
     ITEMS.forEach(function (it) {
       if (daySel && String(it.day) !== daySel) return;
       if (kindSel && it.kind !== kindSel) return;
-      if (platSel && it.plat !== platSel) return;
+      if (platSel && (it.plats || []).indexOf(platSel) < 0) return;
       if (term) {
-        var hay = [it.title, it.body, it.org, it.meta, it.plat, (it.day ? 'اليوم ' + AR(it.day) + ' ' + it.day : '')].join(' ').toLowerCase();
+        var hay = [it.title, it.body, it.org, it.meta, (it.plats || []).join(' '), (it.day ? 'اليوم ' + AR(it.day) + ' ' + it.day : '')].join(' ').toLowerCase();
         if (hay.indexOf(term) < 0) return;
       }
       shown++;
       html += itemHtml(it);
     });
-    pool.innerHTML = html || '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
+    if (!html) {
+      html = daySel && !kindSel && !platSel && !term
+        ? '<p class="note">مفيش مواد لليوم ' + AR(daySel) + ' لسه.</p>'
+        : '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
+    }
+    pool.innerHTML = html;
     countEl.textContent = shown ? (AR(shown) + ' مادة من ' + AR(ITEMS.length)) : '';
   }
 
@@ -169,7 +171,7 @@
     } catch (e) { PLATS = []; }
     if (!PLATS.length) PLATS = ['Appen', 'Outlier'];
     fillPlats();
-    ITEMS.forEach(function (it) { it.plat = platformOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta); });
+    ITEMS.forEach(function (it) { it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta); });
     try {
       var res = await DB.resources();
       (res || []).forEach(function (r) {
@@ -180,7 +182,7 @@
       });
     } catch (e) {}
     ITEMS.forEach(function (it) {
-      if (it.plat === undefined) it.plat = platformOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
+      if (!it.plats) it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
     });
     ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
     paint();
