@@ -17,6 +17,9 @@
 .dayacc>summary:before{content:'▸ ';color:var(--accent)}
 .dayacc[open]>summary:before{content:'▾ '}
 .dayacc .gblock{border-top:1px solid var(--line);padding:12px 0}
+/* تلوين متبادل للخلفيات بس (زي جداول الإكسيل) */
+.dayacc.zB{background:var(--surface2)}
+.dayacc .gblock.zb{background:rgba(255,255,255,.04)}
 .dayacc .gblock h4{margin:0 0 8px;font-size:16px;line-height:1.5}
 .dayacc .gblock h4 span{color:var(--accent);margin-inline-end:6px}
 .dayacc .note{color:var(--muted);font-size:13.5px;margin:6px 0 0}
@@ -110,14 +113,14 @@
           if (hay.indexOf(term) < 0) continue;
         }
         any = true;
-        blocks += '<div class="gblock"><h4><span>' + AR(i + 1) + '.</span>' + esc(gs[i]) + '</h4>' +
+        blocks += '<div class="gblock' + (i % 2 ? ' zb' : '') + '"><h4><span>' + AR(i + 1) + '.</span>' + esc(gs[i]) + '</h4>' +
           matHtml(m) + '<p class="note">اتعلم أو نفّذ الهدف ده، واتعلم المطلوب منك.</p></div>';
       }
       if (!any) continue;
       var pod = '<div class="podrow"><b>' + dayName(d) + '</b>' +
         (POD[d] ? '<audio controls preload="metadata" src="' + POD[d] + '"></audio>' : '<span class="podsoon">الحلقة لسه ما نزلتش</span>') +
         '</div>';
-      html += '<details class="dayacc" id="d' + d + '"><summary>اليوم ' + AR(d) + '</summary>' + pod + blocks + '</details>';
+      html += '<details class="dayacc' + (d % 2 ? '' : ' zB') + '" id="d' + d + '"><summary>اليوم ' + AR(d) + '</summary>' + pod + blocks + '</details>';
     }
     daysList.innerHTML = html || '<p class="note">مفيش حاجة مطابقة للفلتر ده.</p>';
   }
