@@ -1,4 +1,17 @@
 /* طبقة البيانات — الواجهة بتكلم window.DB بس، ومش عارفة أي مزوّد شغال وراها. */
+/* ============================================================
+   التصنيفات — المكان الوحيد اللي بتتعدل فيه.
+   «عام» ثابت، وبعده أسامي المنصات. أي تعديل هنا بيظهر في لوحة
+   الإدارة (قايمة التصنيف) وفي زراير المكتبة مع بعض.
+   ============================================================ */
+window.CATEGORIES = [
+  'عام',
+  /* أسامي المنصات — بدايل مؤقتة، بتتبدل بالأسامي الحقيقية */
+  'منصة ١',
+  'منصة ٢',
+  'منصة ٣'
+];
+
 window.DB = (() => {
   'use strict';
   const CFG = window.APP_CONFIG || {};
@@ -43,7 +56,7 @@ window.DB = (() => {
       db.members[0].isAdmin = true;   // أول عضو = أدمن
       db.tasks = {};
       for (let i = 1; i <= 9; i++) {
-        db.tasks[i] = { main: 'كمّل التحقق من الهوية على Outlier وابدأ اختبار اللغة العربية', sides: ['شوف فيديو شرح المنصة', 'اقرأ شروط الدفع على المنصة', 'اكتب ٣ ملاحظات عن أول تجربة'], updatedAt: now };
+        db.tasks[i] = { goals: ['كمّل التحقق من الهوية على Outlier وابدأ اختبار اللغة العربية', 'شوف فيديو شرح المنصة', 'اقرأ شروط الدفع على المنصة', 'اكتب ٣ ملاحظات عن أول تجربة'], updatedAt: now };
       }
       db.admin = { pinHash: await sha256('admin:' + '123456'), isDemo: true };
       save(db);
@@ -83,43 +96,56 @@ window.DB = (() => {
         return { ok: true, member: pub(m) };
       },
       logout: async () => clearSession(),
-      async task(day) { const t = load().tasks[day]; return t ? { main: t.main || '', sides: t.sides || [] } : null; },
-      async dayState(day) {
-        const s = readSession(); if (!s) return { main: 'todo', sides: [] };
-        const d = load().days[`${s.id}:${day}`];
-        return d ? { main: d.main || 'todo', sides: d.sides || [] } : { main: 'todo', sides: [] };
+      async task(day) {
+        const t = load().tasks[day];
+        return t ? { goals: (t.goals || []).map(x => String(x || '').trim()).filter(Boolean) } : null;
       },
-      async saveDay(day, main, sides) {
+      async dayState(day) {
+        const s = readSession(); if (!s) return { states: [] };
+        const d = load().days[`${s.id}:${day}`];
+        return { states: (d && d.states) ? d.states.slice() : [] };
+      },
+      async saveDay(day, states) {
         const s = readSession(); if (!s) return { ok: false };
         const db = load(); const key = `${s.id}:${day}`;
-        db.days[key] = { main, sides, updatedAt: Date.now() };
-        const t = db.tasks[day] || { main: '', sides: [] };
-        const wanted = (t.sides || []).filter(x => x && x.trim());
-        const complete = main === 'done' && wanted.every((_, i) => sides[i] === 'done');
+        const st = (states || []).slice();
+        db.days[key] = { states: st, updatedAt: Date.now() };
+        const t = db.tasks[day] || { goals: [] };
+        const goals = (t.goals || []).map(x => String(x || '').trim()).filter(Boolean);
+        const complete = goals.length > 0 && goals.every((_, i) => st[i] === 'done');
         const m = db.members.find(x => x.id === s.id);
         if (complete && m && (m.doneCount || 0) === day - 1) m.doneCount = day;
         if (m) m.lastActive = Date.now();
         save(db);
         return { ok: true, doneCount: m ? (m.doneCount || 0) : 0, completed: !!complete };
       },
+      /* إجمالي الأهداف وكم واحد خلصه العضو — بيغذّي شريط التقدم */
+      async goalTotals() {
+        const s = readSession(); if (!s) return { totalGoals: 0, doneGoals: 0, daysComplete: 0, doneCount: 0 };
+        const db = load();
+        let total = 0, done = 0, days = 0;
+        Object.keys(db.tasks || {}).forEach(k => {
+          const goals = ((db.tasks[k] || {}).goals || []).map(x => String(x || '').trim()).filter(Boolean);
+          if (!goals.length) return;
+          total += goals.length;
+          const st = ((db.days || {})[`${s.id}:${k}`] || {}).states || [];
+          let all = true;
+          goals.forEach((_, i) => { if (st[i] === 'done') done++; else all = false; });
+          if (all) days++;
+        });
+        const m = db.members.find(x => x.id === s.id);
+        return { totalGoals: total, doneGoals: done, daysComplete: days, doneCount: m ? (m.doneCount || 0) : 0 };
+      },
       async members() {
         return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount);
       },
       async resources() { return load().resources || []; },
       async library() {
-        /* شجرة: عقدة ← عقدة ← ... (٤ مستويات) وكل عقدة ممكن يكون فيها مصادر */
+        /* قايمة مسطّحة: كل مصدر ومعاه تصنيفه الواحد */
         const db = load();
-        const items = db.resources || [];
-        const nodes = db.nodes || [];
-        const build = parentId => nodes
-          .filter(n => (n.parentId || null) === (parentId || null))
-          .sort((a, b) => ((a.sort || 0) - (b.sort || 0)) || String(a.name).localeCompare(String(b.name), 'ar'))
-          .map(n => ({
-            id: n.id, name: n.name, sort: n.sort || 0, parentId: n.parentId || null,
-            items: items.filter(r => (r.nodeId || r.subcategoryId) === n.id).sort((a, b) => (a.sort || 0) - (b.sort || 0)),
-            children: build(n.id)
-          }));
-        return build(null);
+        return (db.resources || [])
+          .map(r => Object.assign({}, r, { category: r.category || 'عام' }))
+          .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0));
       },
       admin: {
         /* الأدمن بقى عضو عادي عليه صلاحية — بنتحقق من الجلسة مش من رقم منفصل */
@@ -128,9 +154,11 @@ window.DB = (() => {
           return (s && db.members.find(x => x.id === s.id && x.token === s.token)) || null;
         },
         async tasks() { const m = this._me(); return (m && m.isAdmin) ? load().tasks : {}; },
-        async saveTask(day, main, sides) {
+        async saveTask(day, goals) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          const db = load(); db.tasks[day] = { main, sides, updatedAt: Date.now() }; save(db);
+          const db = load();
+          db.tasks[day] = { goals: (goals || []).map(x => String(x || '').trim()).filter(Boolean), updatedAt: Date.now() };
+          save(db);
           return { ok: true };
         },
         async members() {
@@ -141,93 +169,6 @@ window.DB = (() => {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); const t = db.members.find(x => x.id === id);
           if (!t) return { ok: false }; t.needsPin = true; save(db); return { ok: true };
-        },
-        /* ---- شجرة التصنيفات (٤ مستويات كحد أقصى) ---- */
-        _depth(id) {
-          const db = load(); let d = 0, cur = (db.nodes || []).find(x => x.id === id);
-          while (cur && d < 20) { d++; cur = (db.nodes || []).find(x => x.id === cur.parentId); }
-          return d;
-        },
-        async saveNode(n) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          const name = String(n.name || '').trim();
-          if (!name) return { ok: false, error: 'bad_name' };
-          const db = load(); db.nodes = db.nodes || [];
-          if (n.parentId) {
-            if (!db.nodes.some(x => x.id === n.parentId)) return { ok: false, error: 'bad_parent' };
-            if (this._depth(n.parentId) >= 4) return { ok: false, error: 'max_depth' };
-          }
-          if (n.id) {
-            const i = db.nodes.findIndex(x => x.id === n.id);
-            if (i < 0) return { ok: false, error: 'not_found' };
-            db.nodes[i] = Object.assign({}, db.nodes[i], {
-              name, sort: Number(n.sort) || 0,
-              parentId: n.parentId || db.nodes[i].parentId || null
-            });
-            save(db); return { ok: true, id: n.id, depth: this._depth(n.id) };
-          }
-          const id = 'n' + Math.random().toString(36).slice(2, 10);
-          db.nodes.push({ id, parentId: n.parentId || null, name, sort: Number(n.sort) || 0 });
-          save(db); return { ok: true, id, depth: this._depth(id) };
-        },
-        async deleteNode(id) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          const db = load(); db.nodes = db.nodes || []; db.resources = db.resources || [];
-          const ids = [id]; let grew = true;
-          while (grew) {
-            grew = false;
-            db.nodes.forEach(n => { if (n.parentId && ids.includes(n.parentId) && !ids.includes(n.id)) { ids.push(n.id); grew = true; } });
-          }
-          const paths = db.resources.filter(r => ids.includes(r.nodeId || r.subcategoryId)).map(r => r.path).filter(Boolean);
-          db.resources = db.resources.filter(r => !ids.includes(r.nodeId || r.subcategoryId));
-          db.nodes = db.nodes.filter(n => !ids.includes(n.id));
-          save(db); return { ok: true, paths };
-        },
-        async saveCategory(c) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          if (!String(c.name || '').trim()) return { ok: false, error: 'bad_name' };
-          const db = load(); db.cats = db.cats || [];
-          if (c.id) {
-            const i = db.cats.findIndex(x => x.id === c.id); if (i < 0) return { ok: false, error: 'not_found' };
-            db.cats[i] = { id: c.id, name: c.name.trim(), sort: Number(c.sort) || 0 };
-          } else {
-            const id = 'c' + Math.random().toString(36).slice(2, 10);
-            db.cats.push({ id, name: c.name.trim(), sort: Number(c.sort) || 0 });
-            save(db); return { ok: true, id };
-          }
-          save(db); return { ok: true, id: c.id };
-        },
-        async deleteCategory(id) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          const db = load(); db.cats = db.cats || []; db.subs = db.subs || []; db.resources = db.resources || [];
-          const subIds = db.subs.filter(s => s.categoryId === id).map(s => s.id);
-          const paths = db.resources.filter(r => subIds.includes(r.subcategoryId)).map(r => r.path).filter(Boolean);
-          db.subs = db.subs.filter(s => s.categoryId !== id);
-          db.resources = db.resources.filter(r => !subIds.includes(r.subcategoryId));
-          db.cats = db.cats.filter(c => c.id !== id);
-          save(db); return { ok: true, paths };
-        },
-        async saveSub(x) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          if (!String(x.name || '').trim()) return { ok: false, error: 'bad_name' };
-          const db = load(); db.subs = db.subs || [];
-          if (x.id) {
-            const i = db.subs.findIndex(y => y.id === x.id); if (i < 0) return { ok: false, error: 'not_found' };
-            db.subs[i] = { id: x.id, categoryId: x.categoryId || db.subs[i].categoryId, name: x.name.trim(), sort: Number(x.sort) || 0 };
-          } else {
-            const id = 's' + Math.random().toString(36).slice(2, 10);
-            db.subs.push({ id, categoryId: x.categoryId, name: x.name.trim(), sort: Number(x.sort) || 0 });
-            save(db); return { ok: true, id };
-          }
-          save(db); return { ok: true, id: x.id };
-        },
-        async deleteSub(id) {
-          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
-          const db = load(); db.subs = db.subs || []; db.resources = db.resources || [];
-          const paths = db.resources.filter(r => r.subcategoryId === id).map(r => r.path).filter(Boolean);
-          db.resources = db.resources.filter(r => r.subcategoryId !== id);
-          db.subs = db.subs.filter(s => s.id !== id);
-          save(db); return { ok: true, paths };
         },
         async saveResource(r) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
@@ -342,62 +283,96 @@ window.DB = (() => {
         return { ok: true, member: { id: r.id, name: r.name, doneCount: r.done_count || 0, isAdmin: !!r.isAdmin } };
       },
       logout: async () => clearSession(),
-      async task(day) { const r = await rpc('get_task', { p_token: token(), p_day: day }); return r && r.main !== undefined ? r : null; },
-      async dayState(day) { const r = await rpc('get_day', { p_token: token(), p_day: day }); return r || { main: 'todo', sides: [] }; },
-      async saveDay(day, main, sides) { return rpc('save_day', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
+      /* الأهداف: بنجرب دوال v2 الأول، ولو الـSQL لسه ما اتشغّلش بنرجع للقديمة */
+      async task(day) {
+        try {
+          const r = await rpc('get_task_v2', { p_token: token(), p_day: day });
+          if (r && r.goals !== undefined) return { goals: (r.goals || []).map(x => String(x || '').trim()).filter(Boolean) };
+        } catch (e) { }
+        const r = await rpc('get_task', { p_token: token(), p_day: day });
+        if (!r || r.main === undefined) return null;
+        return { goals: [r.main, ...(r.sides || [])].map(x => String(x || '').trim()).filter(Boolean) };
+      },
+      async dayState(day) {
+        try {
+          const r = await rpc('get_day_v2', { p_token: token(), p_day: day });
+          if (r && r.states !== undefined) return { states: r.states || [] };
+        } catch (e) { }
+        const r = await rpc('get_day', { p_token: token(), p_day: day });
+        return { states: r ? [r.main || 'todo', ...(r.sides || [])] : [] };
+      },
+      async saveDay(day, states) {
+        const st = (states || []).slice();
+        try {
+          return await rpc('save_day_v2', { p_token: token(), p_day: day, p_states: st });
+        } catch (e) {
+          return rpc('save_day', { p_token: token(), p_day: day, p_main: st[0] || 'todo', p_sides: st.slice(1) });
+        }
+      },
+      async goalTotals() {
+        try {
+          const r = await rpc('progress_totals_v2', { p_token: token() });
+          if (r && r.totalGoals !== undefined) return r;
+        } catch (e) { }
+        return null;
+      },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
       async library() {
-        /* الشجرة الجديدة. لو الـSQL الجديد ما اتشغلش بعد، بنرجع للشكل القديم ونحوّله. */
+        /* قايمة مسطّحة بالتصنيف. لو الدالة الجديدة لسه مش موجودة بنحوّل الشكل القديم. */
         try {
-          const r = await rpc('list_library_v2', { p_token: token() });
-          if (Array.isArray(r)) return r;
+          const r = await rpc('list_library_v3', { p_token: token() });
+          if (Array.isArray(r)) return r.map(x => Object.assign({}, x, { category: x.category || 'عام' }));
+        } catch (e) { }
+        try {
+          const tree = await rpc('list_library_v2', { p_token: token() });
+          if (Array.isArray(tree)) {
+            const out = [];
+            const walk = (nodes, catName) => (nodes || []).forEach(n => {
+              const c = catName || n.name;
+              (n.items || []).forEach(it => out.push(Object.assign({}, it, { category: c })));
+              walk(n.children, n.children && n.children.length ? n.name : c);
+            });
+            walk(tree, null);
+            return out;
+          }
         } catch (e) { }
         const old = (await rpc('list_library', { p_token: token() })) || [];
-        return old.map(c => ({
-          id: c.id, name: c.name, sort: c.sort, parentId: null, items: [],
-          children: (c.subs || []).map(x => ({ id: x.id, name: x.name, sort: x.sort, parentId: c.id, children: [], items: x.items || [] }))
-        }));
+        const flat = [];
+        old.forEach(c => (c.subs || []).forEach(x => (x.items || []).forEach(it => flat.push(Object.assign({}, it, { category: x.name })))));
+        return flat;
       },
       admin: {
         /* كل النداءات بتعدي بتوكن العضو نفسه؛ السيرفر بيتأكد إنه أدمن */
-        async tasks() { return (await rpc('admin_tasks', { p_token: token() })) || {}; },
-        async saveTask(day, main, sides) { return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: main, p_sides: sides }); },
+        async tasks() {
+          try {
+            const r = await rpc('admin_tasks_v2', { p_token: token() });
+            if (r && typeof r === 'object') return r;
+          } catch (e) { }
+          const old = (await rpc('admin_tasks', { p_token: token() })) || {};
+          const out = {};
+          Object.keys(old).forEach(k => {
+            const t = old[k] || {};
+            out[k] = {
+              goals: [t.main, ...(t.sides || [])].map(x => String(x || '').trim()).filter(Boolean),
+              updatedAt: t.updatedAt
+            };
+          });
+          return out;
+        },
+        async saveTask(day, goals) {
+          const g = (goals || []).map(x => String(x || '').trim()).filter(Boolean);
+          try {
+            return await rpc('admin_save_task_v2', { p_token: token(), p_day: day, p_goals: g });
+          } catch (e) {
+            return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: g[0] || '', p_sides: g.slice(1) });
+          }
+        },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
-        async saveNode(n) {
-          return rpc('admin_save_node', {
-            p_token: token(), p_id: n.id || null, p_parent_id: n.parentId || null,
-            p_name: n.name, p_sort: Number(n.sort) || 0
-          });
-        },
-        async deleteNode(id) {
-          const r = await rpc('admin_delete_node', { p_token: token(), p_id: id });
-          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
-          return r;
-        },
-        async saveCategory(c) {
-          return rpc('admin_save_category', { p_token: token(), p_id: c.id || null, p_name: c.name, p_sort: Number(c.sort) || 0 });
-        },
-        async deleteCategory(id) {
-          const r = await rpc('admin_delete_category', { p_token: token(), p_id: id });
-          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
-          return r;
-        },
-        async saveSub(x) {
-          return rpc('admin_save_subcategory', {
-            p_token: token(), p_id: x.id || null, p_category_id: x.categoryId || null,
-            p_name: x.name, p_sort: Number(x.sort) || 0
-          });
-        },
-        async deleteSub(id) {
-          const r = await rpc('admin_delete_subcategory', { p_token: token(), p_id: id });
-          if (r && r.ok && r.paths && r.paths.length) { try { await storageDelete(r.paths); } catch (e) { } }
-          return r;
-        },
         async saveResource(r) {
-          return rpc('admin_save_resource_v2', {
-            p_token: token(), p_id: r.id || null, p_node_id: r.nodeId || null,
+          return rpc('admin_save_resource_v3', {
+            p_token: token(), p_id: r.id || null, p_category: r.category || 'عام',
             p_kind: r.kind, p_title: r.title,
             p_url: r.url || null, p_meta: r.meta || null, p_body: r.body || null,
             p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null,

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1116">
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=e12b22c7">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -14,7 +14,7 @@
     <a class="brand" href="index.html">٣٠ يوم فريلانس <small>لوحة المتابعة</small></a>
     <span class="adminbadge">لوحة الإدارة</span>
     <nav class="nav">
-      <a class="on" href="#tasks">المهام</a>
+      <a class="on" href="#tasks">الأهداف</a>
       <a href="#members">الأعضاء</a>
       <a href="#resources">المصادر</a>
       <a href="#link">لينك الجروب</a>
@@ -28,11 +28,11 @@
 
   <div id="panel" hidden>
     <p class="eyebrow">لوحة الإدارة</p>
-    <h1>المهام والمتابعة</h1>
-    <p class="lead">انت اللي بتكتب المهام. كل عضو بيشوف مهمة اليوم اللي هو واقف عنده، فالمهام مرتبة برقم اليوم مش بتاريخ.</p>
+    <h1>الأهداف والمتابعة</h1>
+    <p class="lead">انت اللي بتكتب أهداف كل يوم. كل عضو بيشوف أهداف اليوم اللي هو واقف عنده، فالأهداف مرتبة برقم اليوم مش بتاريخ.</p>
 
     <section id="tasks">
-      <h2>المهمة اليومية</h2>
+      <h2>أهداف اليوم</h2>
       <div class="card">
         <div class="daypick">
           <button class="btn ghost sm" id="prevDay">السابق</button>
@@ -43,13 +43,9 @@
         <div class="daystrip" id="dayStrip"></div>
 
         <div class="field">
-          <label>المهمة الرئيسية</label>
-          <textarea class="inp" id="tMain" rows="2" placeholder="اكتب المهمة الرئيسية لليوم ده"></textarea>
-        </div>
-        <div class="sidefields">
-          <div class="field"><label>المهمة الجانبية ١</label><input class="inp" id="tS1" placeholder="اختياري"></div>
-          <div class="field"><label>المهمة الجانبية ٢</label><input class="inp" id="tS2" placeholder="اختياري"></div>
-          <div class="field"><label>المهمة الجانبية ٣</label><input class="inp" id="tS3" placeholder="اختياري"></div>
+          <label>أهداف اليوم — زوّد اللي انت عايزه، مفيش حد أقصى</label>
+          <div class="goals-edit" id="goalsEdit"></div>
+          <button class="btn ghost sm" id="addGoal" type="button" style="margin-top:10px">+ ضيف هدف</button>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" id="saveDay">حفظ اليوم</button>
@@ -68,27 +64,16 @@
         <h2>مصادر التعلم</h2>
         <a class="btn ghost sm" href="library.html">شوف المكتبة زي العضو</a>
       </div>
-      <p class="muted" style="margin-bottom:14px">المكتبة شجرة: تصنيف رئيسي وتحته لحد ٣ مستويات (٤ مستويات في الآخر). كل عقدة ممكن تضيف تحتها مصادر.</p>
+      <p class="muted" style="margin-bottom:14px">كل مصدر بيتحط تحت تصنيف واحد بس: «عام» أو منصة. التصنيف بيتختار من القايمة، مفيش كتابة يدوية.</p>
 
-      <div class="card">
-        <h3 style="margin-bottom:12px">ضيف تصنيف</h3>
-        <div class="rgrid">
-          <div class="field"><label>يتضاف تحت</label>
-            <select class="inp" id="nodeParent"><option value="">— تصنيف رئيسي (المستوى ١) —</option></select></div>
-          <div class="field"><label>الاسم</label><input class="inp" id="nodeName" placeholder="مثال: التسجيل على المنصات"></div>
-        </div>
-        <div class="err" id="nodeErr"></div>
-        <button class="btn sm" id="nodeAdd">ضيف</button>
-      </div>
-
-      <h3 class="tree-head">التصنيفات المحفوظة</h3>
+      <h3 class="tree-head">المصادر المحفوظة</h3>
       <div class="card"><div id="libAdmin"></div></div>
 
       <div class="card" style="margin-top:16px">
         <h3 style="margin-bottom:12px">إضافة مصدر</h3>
         <div class="field"><label>اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
         <div class="rgrid">
-          <div class="field"><label>المكان في الشجرة</label><select class="inp" id="rSub"></select></div>
+          <div class="field"><label>التصنيف</label><select class="inp" id="rCat"></select></div>
           <div class="field"><label>النوع</label>
             <select class="inp" id="rKind">
               <option value="image">صورة</option>
@@ -100,13 +85,14 @@
             </select>
           </div>
           <div class="field"><label>الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
-          <div class="field"><label>رقم اليوم (اختياري)</label><input class="inp" id="rDay" type="number" min="1" max="30" placeholder="من ١ لـ٣٠"></div>
-          <div class="field"><label>الموضوع (اختياري)</label><input class="inp" id="rTopic" placeholder="مثال: التسجيل"></div>
           <div class="field"><label>الترتيب (اختياري)</label><input class="inp" id="rSort" type="number" value="0"></div>
         </div>
         <div class="field" id="rFileWrap" hidden><label>الملف (أقصى حجم ٢٠ ميجا)</label>
-          <input class="inp" id="rFile" type="file" accept="image/*,application/pdf,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip">
-          <span class="muted" id="rFileName" style="font-size:14px"></span></div>
+          <div class="filepick">
+            <button type="button" class="btn ghost" id="rFileBtn">اختار ملف</button>
+            <span class="filepick-name" id="rFileName">مفيش ملف مختار</span>
+          </div>
+          <input id="rFile" class="filehide" type="file" accept="image/*,application/pdf,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"></div>
         <div class="field" id="rUrlWrap" hidden><label>الرابط</label><input class="inp" id="rUrl" dir="ltr" placeholder="https://..."></div>
         <div class="field" id="rBodyWrap" hidden><label>النص</label><textarea class="inp" id="rBody" rows="6" placeholder="اكتب النص هنا..."></textarea></div>
         <div class="err" id="rErr"></div>
@@ -131,8 +117,8 @@
     <footer>الأعضاء بيسجلوا نفسهم، وانت مش بتضيفهم. صفحتك بتتفتح برقمك السري انت بس.</footer>
   </div>
 </main>
-<script src="config.js"></script>
-<script src="db.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=b1f99fe5"></script>
+<script src="db.js?v=2e9c09b3"></script>
+<script src="app.js?v=f2e3d210"></script>
 </body>
 </html>

@@ -154,7 +154,7 @@ async function pageIndex() {
   if (cta) {
     if (me) {
       cta.innerHTML = `<div class="join"><h2 style="margin:0">أهلاً ${esc(me.name)}</h2>
-        <p class="muted">صفحتك جاهزة. مهمة كل يوم ومتابعة تقدمك.</p>
+        <p class="muted">صفحتك جاهزة. أهداف كل يوم ومتابعة تقدمك.</p>
         <div><a class="btn" href="progress.html">افتح صفحة تقدمي</a></div></div>`;
     } else {
       const b = $('#joinGo'), l = $('#joinLogin');
@@ -177,10 +177,20 @@ async function pageProgress() {
   const finished = doneCount >= DAYS;
   const day = finished ? DAYS : doneCount + 1;
 
+  /* التقدم الكلي بقى بالأهداف: اللي خلص من إجمالي أهداف الأيام */
+  const totals = await DB.goalTotals().catch(() => null);
+  const totalGoals = totals ? (totals.totalGoals || 0) : 0;
+  const doneGoals = totals ? (totals.doneGoals || 0) : 0;
+
   $('#greet').textContent = 'أهلاً ' + me.name;
   $('#eyebrow').textContent = finished ? 'خلصت الـ٣٠ يوم' : `اليوم ${AR(day)} من ${AR(DAYS)}`;
-  $('#doneLabel').textContent = `${AR(doneCount)} ${doneCount === 1 ? 'يوم خلصته' : 'أيام خلصتها'} من ${AR(DAYS)}`;
-  $('#pct').textContent = `٪${AR(Math.round(doneCount / DAYS * 100))} من الطريق`;
+  if (totalGoals) {
+    $('#doneLabel').textContent = `${AR(doneGoals)} من ${AR(totalGoals)} هدف خلصته`;
+    $('#pct').textContent = `٪${AR(Math.round(doneGoals / totalGoals * 100))} من الأهداف`;
+  } else {
+    $('#doneLabel').textContent = `${AR(doneCount)} ${doneCount === 1 ? 'يوم خلصته' : 'أيام خلصتها'} من ${AR(DAYS)}`;
+    $('#pct').textContent = `٪${AR(Math.round(doneCount / DAYS * 100))} من الطريق`;
+  }
 
   const segs = $('#segs');
   segs.innerHTML = '';
@@ -193,43 +203,37 @@ async function pageProgress() {
   const host = $('#taskHost');
   if (finished) {
     host.innerHTML = `<div class="empty"><div class="ico">✓</div><b>كمّلت الـ٣٠ يوم</b><p>خلصت كل أيام المسار. تقدر ترجع تراجع أي يوم من الأيام اللي فاتت.</p></div>`;
-    $('#sidesSection').hidden = true; return;
+    return;
   }
 
   const task = await DB.task(day).catch(() => null);
-  const sides = task ? (task.sides || []).map(x => (x || '').trim()).filter(Boolean) : [];
-  const hasTask = task && ((task.main || '').trim() || sides.length);
-  if (!hasTask) {
-    host.innerHTML = `<div class="empty"><div class="ico">…</div><b>مهمة اليوم لسه ما اتكتبتش</b><p>المهمة بتتكتب من صفحة الإدارة. لما تنزل مهمة اليوم ${AR(day)} هتلاقيها هنا على طول.</p></div>`;
-    $('#sidesSection').hidden = true; return;
+  const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
+  if (!goals.length) {
+    host.innerHTML = `<div class="empty"><div class="ico">…</div><b>أهداف اليوم لسه ما اتكتبتش</b><p>الأهداف بتتكتب من صفحة الإدارة. لما تنزل أهداف اليوم ${AR(day)} هتلاقيها هنا على طول.</p></div>`;
+    return;
   }
 
-  const st = await DB.dayState(day).catch(() => ({ main: 'todo', sides: [] }));
-  let cur = { main: st.main || 'todo', sides: sides.map((_, i) => (st.sides || [])[i] || 'todo') };
+  const st = await DB.dayState(day).catch(() => ({ states: [] }));
+  const cur = goals.map((_, i) => (((st && st.states) || [])[i]) || 'todo');
 
   host.innerHTML = `
     <div class="task">
-      <span class="tag">المهمة الرئيسية</span>
-      <h3>${esc(task.main || '')}</h3>
-      <div class="states" data-main>
-        ${STATES.map(s => `<button class="state ${s.c}" data-v="${s.k}" aria-pressed="${cur.main === s.k}">${s.t}</button>`).join('')}
+      <span class="tag">أهداف اليوم</span>
+      <div class="goals" id="goalRows">
+        ${goals.map((g, i) => `
+          <div class="goal-row" data-g="${i}">
+            <span class="gnum">${AR(i + 1)}</span>
+            <div class="t"><b>${esc(g)}</b></div>
+            <div class="pills" data-goal="${i}">
+              ${STATES.map(s => `<button class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
+            </div>
+          </div>`).join('')}
       </div>
     </div>`;
 
-  if (sides.length) {
-    $('#sidesSection').hidden = false;
-    $('#sidesList').innerHTML = sides.map((title, i) => `
-      <div class="side-row">
-        <div class="t"><b>${esc(title)}</b></div>
-        <div class="pills" data-side="${i}">
-          ${STATES.map(s => `<button class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur.sides[i] === s.k}">${s.t}</button>`).join('')}
-        </div>
-      </div>`).join('');
-  } else { $('#sidesSection').hidden = true; }
-
   async function commit() {
     try {
-      const r = await DB.saveDay(day, cur.main, cur.sides);
+      const r = await DB.saveDay(day, cur);
       if (r && r.completed && r.doneCount === day) {
         toast(r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(day)}. بكرة نكمّل.`);
         setTimeout(() => location.reload(), 900);
@@ -237,15 +241,10 @@ async function pageProgress() {
     } catch (e) { toast('مش اتحفظ، جرّب تاني'); }
   }
 
-  $$('[data-main] .state', host).forEach(b => b.onclick = () => {
-    cur.main = b.dataset.v;
-    $$('[data-main] .state', host).forEach(x => x.setAttribute('aria-pressed', x === b));
-    commit();
-  });
-  $$('.pills').forEach(g => {
-    const i = +g.dataset.side;
+  $$('.pills', host).forEach(g => {
+    const i = +g.dataset.goal;
     $$('button', g).forEach(b => b.onclick = () => {
-      cur.sides[i] = b.dataset.v;
+      cur[i] = b.dataset.v;
       $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
       commit();
     });
@@ -308,7 +307,7 @@ const KIND = {
   link:  { t: 'لينك',  c: 'link',  act: 'افتح' },
   text:  { t: 'نص',    c: 'txt',   act: '' }
 };
-const KIND_NAMES = [['all','الكل'],['image','صور'],['file','ملفات'],['audio','صوت'],['video','فيديو'],['link','لينكات'],['text','نصوص']];
+const KIND_NAMES = [['all','الكل'],['image','صور'],['video','فيديو'],['audio','صوت'],['file','ملفات'],['link','لينكات'],['text','نصوص']];
 
 function ytId(u) {
   try {
@@ -348,18 +347,17 @@ function embedFor(kind, url) {
 
 function libCard(it) {
   const k = KIND[it.kind] || KIND.link;
-  const badge = it.day ? `<span class="tag">اليوم ${AR(it.day)}</span>` : (it.topic ? `<span class="tag">${esc(it.topic)}</span>` : '');
   if (it.kind === 'text') {
     const body = String(it.body || '').split(/\n{2,}|\n/).filter(x => x.trim()).map(p => `<p>${esc(p)}</p>`).join('');
     return `<article class="res-text">
       <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
-        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
       <div class="res-body">${body}</div></article>`;
   }
   if (it.kind === 'image') {
     return `<article class="res-text full">
       <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
-        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
       <a class="res-img" href="${esc(it.url)}" target="_blank" rel="noopener">
         <img src="${esc(it.url)}" alt="${esc(it.title)}" loading="lazy"></a></article>`;
   }
@@ -367,7 +365,7 @@ function libCard(it) {
     const pdf = isExt(it.url, /\.pdf$/);
     return `<article class="res-text full">
       <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
-        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
       <div class="file-actions">
         <a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a>
         <a class="btn ghost sm" href="${esc(it.url)}" download>تحميل</a>
@@ -380,43 +378,34 @@ function libCard(it) {
     return `<article class="video">
       <div class="frame"><iframe src="${esc(emb)}" title="${esc(it.title)}" loading="lazy"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
-      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}${badge}
+      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}
         <a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح على ${/youtu/.test(it.url) ? 'يوتيوب' : 'الموقع'}</a></div></article>`;
   }
   if (it.kind === 'video' && isExt(it.url, /\.(mp4|webm|ogg|m4v)$/)) {
     return `<article class="video"><video controls preload="metadata" src="${esc(it.url)}"></video>
-      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}${badge}</div></article>`;
+      <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}</div></article>`;
   }
   if (it.kind === 'audio' && isExt(it.url, /\.(mp3|m4a|aac|ogg|wav|opus)$/)) {
     return `<article class="res-text"><div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
-        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div>${badge}</div>
+        <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
       <audio controls preload="none" src="${esc(it.url)}" style="width:100%;margin-top:10px"></audio>
       <div style="margin-top:8px"><a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح في تاب جديد</a></div></article>`;
   }
   return `<a class="res-row" href="${esc(it.url)}" target="_blank" rel="noopener">
     <div class="res-ico ${k.c}">${k.t}</div>
     <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}${it.topic ? `<span>${esc(it.topic)}</span>` : ''}</div>
-    ${it.day ? `<span class="tag">اليوم ${AR(it.day)}</span>` : ''}
     <span class="go">${k.act}</span></a>`;
 }
 
-/* ---------- شجرة المكتبة ---------- */
-function treeWalk(nodes, fn, depth, path, rootName, firstChild) {
-  (nodes || []).forEach(n => {
-    const p = path.concat([n.name]);
-    const root = depth === 0 ? n.name : rootName;
-    const first = depth === 0 ? '' : (depth === 1 ? n.name : firstChild);
-    fn(n, depth, p, root, first);
-    treeWalk(n.children || [], fn, depth + 1, p, root, first);
-  });
-}
+/* ---------- المكتبة ---------- */
+function libCats() { return (window.CATEGORIES || ['عام']); }
 
 async function pageLibrary() {
   await renderHeader();
   const host = $('#libHost');
   const me = await DB.me().catch(() => null);
-  let tree = [];
-  try { tree = await DB.library(); } catch (e) { tree = []; }
+  let items = [];
+  try { items = await DB.library(); } catch (e) { items = []; }
 
   if (!me) {
     host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>سجّل دخولك الأول</b>
@@ -425,76 +414,48 @@ async function pageLibrary() {
     return;
   }
 
-  /* كل مصدر معاه العقدة بتاعته والمسار بتاعه من الجذر */
-  const flat = [];
-  treeWalk(tree, (n, d, path, root, first) => (n.items || []).forEach(it =>
-    flat.push({ it, node: n, depth: d, path, root, first })), 0, [], '', '');
-
-  if (!flat.length) {
+  if (!items.length) {
     host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>مفيش مصادر لسه</b>
-      <p>المكتبة هتتقسم تصنيفات وعناوين فرعية، وتحت كل عنوان المصادر: صور، ملفات، صوت، فيديو، ولينكات.</p></div>`;
+      <p>كل مصدر بيتحط تحت تصنيف واحد: «عام» أو منصة. أول ما الأدمن يضيف مصادر هتلاقيها هنا.</p></div>`;
     return;
   }
 
   host.innerHTML = `
     <div class="search"><span class="muted" style="font-size:16px">⌕</span>
       <input id="libQ" type="search" placeholder="دوّر في كل المكتبة…" autocomplete="off"></div>
-    <div class="libfilters" id="libFilters"></div>
+    <div class="catbar" id="libCats"></div>
+    <div class="kindrow"><span class="chiphint">نوع الملف</span>
+      <div class="catbar" id="libKinds"></div></div>
     <div id="libTree"></div>`;
 
   const treeHost = $('#libTree');
 
-  /* القوايم بتتبني من اللي موجود فعلاً في المكتبة */
-  const kinds = [...new Set(flat.map(x => x.it.kind))].filter(k => KIND[k]);
-  const days = [...new Set(flat.map(x => x.it.day).filter(d => d !== null && d !== undefined && d !== ''))]
-    .map(Number).sort((a, b) => a - b);
-  const subs = [...new Set(flat.map(x => x.first).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const cats = [...new Set(flat.map(x => x.root).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  /* كل التصنيفات اللي في القايمة + أي تصنيف قديم موجود في البيانات */
+  const order = libCats().slice();
+  items.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
 
-  const sel = (id, label, all, opts) => `<label class="lf"><span>${label}</span>
-    <select class="inp lfsel" id="${id}"><option value="">${all}</option>${opts}</select></label>`;
+  /* اختيار متعدد: مجموعة تصنيفات ومجموعة أنواع. المجموعة الفاضية = مفيش قيد منها */
+  const st = { q: '', cats: new Set(), kinds: new Set() };
 
-  $('#libFilters').innerHTML =
-    sel('fKind', 'نوع الملف', 'كل الأنواع', kinds.map(k => `<option value="${k}">${KIND[k].t}</option>`).join('')) +
-    sel('fDay', 'اليوم', 'كل الأيام', days.map(d => `<option value="${d}">اليوم ${AR(d)}</option>`).join('')) +
-    sel('fSub', 'المنصة', 'كل المنصات', subs.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')) +
-    sel('fCat', 'الموضوع', 'كل المواضيع', cats.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('')) +
-    `<button class="btn ghost sm lfall" id="fAll" type="button">الكل</button>`;
+  const chip = (attr, val, label, on) =>
+    `<button class="chip${on ? ' on' : ''}" ${attr}="${esc(val)}" type="button" aria-pressed="${on}">${on ? '<i>✓</i>' : ''}${esc(label)}</button>`;
 
-  const st = { q: '', kind: '', day: '', sub: '', cat: '' };
-
-  const match = row => {
-    const it = row.it;
-    if (st.kind && it.kind !== st.kind) return false;
-    if (st.day && String(it.day) !== st.day) return false;
-    if (st.sub && row.first !== st.sub) return false;
-    if (st.cat && row.root !== st.cat) return false;
+  const match = it => {
+    if (st.cats.size && !st.cats.has(it.category || 'عام')) return false;
+    if (st.kinds.size && !st.kinds.has(it.kind)) return false;
     const term = st.q.trim().toLowerCase();
     if (!term) return true;
-    return [it.title, it.meta, it.topic, it.body].some(x => String(x || '').toLowerCase().includes(term));
+    return [it.title, it.meta, it.body].some(x => String(x || '').toLowerCase().includes(term));
   };
 
   const paint = () => {
     let out = '';
-    tree.forEach(rootNode => {
-      if (st.cat && rootNode.name !== st.cat) return;
-      const rows = flat.filter(r => r.root === rootNode.name && match(r));
+    order.forEach(cat => {
+      const rows = items.filter(it => (it.category || 'عام') === cat).filter(match);
       if (!rows.length) return;
-      const byNode = new Map();
-      rows.forEach(r => {
-        if (!byNode.has(r.node.id)) byNode.set(r.node.id, { depth: r.depth, path: r.path, items: [] });
-        byNode.get(r.node.id).items.push(r.it);
-      });
-      const blocks = [...byNode.values()]
-        .sort((a, b) => a.path.join(' ').localeCompare(b.path.join(' '), 'ar'))
-        .map(b => {
-          /* المسار من بعد الجذر: المستوى التاني ← التالت ← الرابع */
-          const label = b.depth === 0 ? '' : b.path.slice(1).join(' › ');
-          return `<div class="lib-sub">
-            ${label ? `<h4 class="lib-sub-h">${esc(label)}</h4>` : ''}
-            <div class="res">${b.items.map(it => libCard(it)).join('')}</div></div>`;
-        }).join('');
-      out += `<section class="lib-cat"><h3 class="lib-cat-h">${esc(rootNode.name)}</h3>${blocks}</section>`;
+      out += `<section class="lib-cat">
+        <h3 class="lib-cat-h">${esc(cat)}</h3>
+        <div class="res">${rows.map(libCard).join('')}</div></section>`;
     });
     treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر الفلاتر.</p></div>`;
     $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
@@ -505,15 +466,34 @@ async function pageLibrary() {
     });
   };
 
-  paint();
-  $('#libQ').addEventListener('input', e => { st.q = e.target.value; paint(); });
-  const bind = (id, key) => { const el = $('#' + id); if (el) el.onchange = () => { st[key] = el.value; paint(); }; };
-  bind('fKind', 'kind'); bind('fDay', 'day'); bind('fSub', 'sub'); bind('fCat', 'cat');
-  $('#fAll').onclick = () => {
-    st.kind = st.day = st.sub = st.cat = '';
-    ['fKind', 'fDay', 'fSub', 'fCat'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
-    paint();
+  /* «الكل» بيبان مختار لما مفيش أي حاجة مختارة، ودوسه بيمسح الاختيارات والبحث */
+  const paintChips = () => {
+    const none = !st.cats.size && !st.kinds.size && !st.q.trim();
+    $('#libCats').innerHTML =
+      `<button class="chip all${none ? ' on' : ''}" id="chipAll" type="button">الكل</button>` +
+      order.map(c => chip('data-cat', c, c, st.cats.has(c))).join('');
+    $('#libKinds').innerHTML =
+      KIND_NAMES.filter(k => k[0] !== 'all').map(k => chip('data-kind', k[0], k[1], st.kinds.has(k[0]))).join('');
+
+    $('#chipAll').onclick = () => {
+      st.cats.clear(); st.kinds.clear(); st.q = '';
+      const q = $('#libQ'); if (q) q.value = '';
+      paintChips(); paint();
+    };
+    $$('[data-cat]', $('#libCats')).forEach(b => b.onclick = () => {
+      const c = b.dataset.cat;
+      if (st.cats.has(c)) st.cats.delete(c); else st.cats.add(c);
+      paintChips(); paint();
+    });
+    $$('[data-kind]', $('#libKinds')).forEach(b => b.onclick = () => {
+      const k = b.dataset.kind;
+      if (st.kinds.has(k)) st.kinds.delete(k); else st.kinds.add(k);
+      paintChips(); paint();
+    });
   };
+
+  paintChips(); paint();
+  $('#libQ').addEventListener('input', e => { st.q = e.target.value; paintChips(); paint(); });
 }
 
 async function pageAdmin() {
@@ -601,11 +581,30 @@ async function adminPanel() {
   let day = 1;
   const strip = $('#dayStrip');
 
+  /* محرّر الأهداف: صفوف مفتوحة، بتزيد وتقل، والترتيب هو ترتيب الكتابة */
+  const paintGoals = (goals) => {
+    const box = $('#goalsEdit');
+    if (!box) return;
+    const rows = (goals && goals.length) ? goals : [''];
+    box.innerHTML = rows.map((g, i) => `
+      <div class="goal-edit" data-i="${i}">
+        <span class="gnum">${AR(i + 1)}</span>
+        <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off">
+        <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
+      </div>`).join('');
+    $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
+      const vals = [...$$('[data-goal]', box)].map(x => x.value);
+      vals.splice(+b.closest('.goal-edit').dataset.i, 1);
+      paintGoals(vals);
+    });
+  };
+  const readGoals = () => [...$$('[data-goal]', $('#goalsEdit'))].map(x => x.value.trim()).filter(Boolean);
+
   const paintStrip = () => {
     strip.innerHTML = '';
     for (let d = 1; d <= DAYS; d++) {
       const t = tasks[d];
-      const filled = t && (((t.main || '').trim()) || (t.sides || []).some(x => x && x.trim()));
+      const filled = t && (t.goals || []).some(x => x && String(x).trim());
       const el = document.createElement('button');
       el.className = 'dchip' + (filled ? ' filled' : '') + (d === day ? ' on' : '');
       el.textContent = AR(d);
@@ -615,25 +614,33 @@ async function adminPanel() {
     $('#dayNow').textContent = AR(day);
   };
   const loadDay = () => {
-    const t = tasks[day] || { main: '', sides: [] };
-    $('#tMain').value = t.main || '';
-    ['#tS1', '#tS2', '#tS3'].forEach((sel, i) => { $(sel).value = (t.sides || [])[i] || ''; });
+    const t = tasks[day] || { goals: [] };
+    paintGoals((t.goals || []).slice());
     $('#savedAt').textContent = t.updatedAt ? 'آخر حفظ: ' + fmtWhen(t.updatedAt) : 'لسه ما اتحفظتش';
   };
   const saveCurrent = async () => {
-    const sides = ['#tS1', '#tS2', '#tS3'].map(s => $(s).value.trim()).filter(Boolean);
-    const data = { main: $('#tMain').value.trim(), sides, updatedAt: Date.now() };
-    try { await DB.admin.saveTask(day, data.main, sides); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return; }
+    const goals = readGoals();
+    const data = { goals, updatedAt: Date.now() };
+    try { await DB.admin.saveTask(day, goals); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return; }
     tasks[day] = data;
     paintStrip();
     $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(data.updatedAt);
     toast('اتحفظ اليوم ' + AR(day));
   };
 
+  $('#addGoal').onclick = () => {
+    const vals = [...$$('[data-goal]', $('#goalsEdit'))].map(x => x.value);
+    vals.push('');
+    paintGoals(vals);
+    const inputs = $$('[data-goal]', $('#goalsEdit'));
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  };
+
   $('#prevDay').onclick = async () => { if (day > 1) { await saveCurrent(); day--; loadDay(); paintStrip(); } };
   $('#nextDay').onclick = async () => { if (day < DAYS) { await saveCurrent(); day++; loadDay(); paintStrip(); } };
   $('#saveDay').onclick = saveCurrent;
-  $('#clearDay').onclick = () => { $('#tMain').value = ''; ['#tS1', '#tS2', '#tS3'].forEach(s => $(s).value = ''); };
+  $('#clearDay').onclick = () => paintGoals(['']);
 
   paintStrip(); loadDay();
   renderMembers();
@@ -664,75 +671,22 @@ function askDelete(btn, run) {
   }, 4000);
 }
 
-let editingRes = null, editingPath = null, editingUrl = null, libTreeCache = [];
-let openNodes = new Set();      /* العقد المفتوحة في الشجرة */
-let renamingNode = null;        /* العقدة اللي بنعدّل اسمها دلوقتي */
-let treeInited = false;         /* فتحنا أول مستويين مرة واحدة */
+let editingRes = null, editingPath = null, editingUrl = null, editingTopic = null, editingDay = null, libItems = [];
 
-const MAX_DEPTH = 4;
-
-function nodeDepth(tree, id) {
-  let found = -1;
-  const walk = (nodes, d) => (nodes || []).forEach(n => {
-    if (n.id === id) found = d;
-    walk(n.children, d + 1);
-  });
-  walk(tree, 0);
-  return found;
-}
-
-function nodeOptions(tree, selected) {
-  const out = [];
-  const walk = (nodes, d, path) => (nodes || []).forEach(n => {
-    const p = path.concat([n.name]);
-    const pad = '&nbsp;&nbsp;'.repeat(d) + (d ? '↳ ' : '');
-    out.push(`<option value="${n.id}" ${n.id === selected ? 'selected' : ''}>${pad}${esc(p.join(' › '))}</option>`);
-    walk(n.children, d + 1, p);
-  });
-  walk(tree, 0, []);
-  return out.join('');
+function catOptions(selected) {
+  return libCats().map(c =>
+    `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`).join('');
 }
 
 function resRowHtml(it) {
   const k = KIND[it.kind] || KIND.link;
-  const bits = [it.meta, it.topic, it.day ? 'اليوم ' + AR(it.day) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
+  const bits = [it.meta].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
   return `<div class="res-row" data-res="${it.id}">
     <div class="res-ico ${k.c}">${k.t}</div>
     <div class="t"><b>${esc(it.title)}</b>${bits}</div>
     <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
     <button class="btn ghost sm" data-del="${it.id}">حذف</button>
   </div>`;
-}
-
-/* الشجرة المحفوظة: كل صف فيه +/− لو عنده فروع، وإزاحة لكل مستوى */
-function treeHtml(nodes, depth) {
-  return (nodes || []).map(n => {
-    const kids = n.children || [], items = n.items || [];
-    const open = openNodes.has(n.id);
-    const hasKids = kids.length > 0;
-    const tog = hasKids
-      ? `<button class="tgl" data-tgl="${n.id}" aria-expanded="${open}" title="${open ? 'اقفل' : 'افتح'}">${open ? '−' : '+'}</button>`
-      : `<span class="tgl sp" aria-hidden="true"></span>`;
-    const nameHtml = renamingNode === n.id
-      ? `<input class="inp sm tnode-name" data-nameinput value="${esc(n.name)}" aria-label="اسم التصنيف">
-         <button class="btn sm" data-rensave>حفظ</button>
-         <button class="btn ghost sm" data-rencancel>إلغاء</button>`
-      : `<span class="tname">${esc(n.name)}</span>
-         <span class="tmeta">${items.length ? items.length + ' مصدر' : ''}${items.length && hasKids ? ' · ' : ''}${hasKids ? kids.length + ' فرعي' : ''}</span>
-         <span class="tacts">
-           <button class="btn ghost sm" data-addres>ضيف مصدر</button>
-           <button class="btn ghost sm" data-ren>تعديل</button>
-           <button class="btn ghost sm" data-del>حذف</button>
-         </span>`;
-    return `<li class="tnode" data-node="${n.id}">
-      <div class="trow" style="--d:${depth}">${tog}${nameHtml}</div>
-      ${!hasKids && items.length ? `<div class="tkids flat" style="--d:${depth + 1}">${items.map(resRowHtml).join('')}</div>` : ''}
-      ${hasKids ? `<ul class="tkids" style="--d:${depth + 1}" ${open ? '' : 'hidden'}>
-        ${items.length ? `<li class="titems">${items.map(resRowHtml).join('')}</li>` : ''}
-        ${treeHtml(kids, depth + 1)}
-      </ul>` : ''}
-    </li>`;
-  }).join('');
 }
 
 async function wireResources() {
@@ -748,104 +702,48 @@ async function wireResources() {
   };
   kindSel.onchange = syncKind;
 
-  const reset = (keepNode) => {
-    editingRes = null; editingPath = null; editingUrl = null;
-    ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rDay', 'rTopic', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
+  const reset = (keepCat) => {
+    editingRes = null; editingPath = null; editingUrl = null; editingTopic = null; editingDay = null;
+    ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
     const fi = $('#rFile'); if (fi) fi.value = '';
-    const fn = $('#rFileName'); if (fn) fn.textContent = '';
-    const sub = $('#rSub'); if (sub && !keepNode) sub.value = '';
+    const fn = $('#rFileName'); if (fn) { fn.textContent = 'مفيش ملف مختار'; fn.classList.remove('has'); }
+    const cat = $('#rCat');
+    if (cat && !keepCat) cat.value = cat.options[0] ? cat.options[0].value : '';
     kindSel.value = 'image'; syncKind();
     $('#rSave').textContent = 'إضافة المصدر';
     err.textContent = '';
   };
 
   const paint = async () => {
-    libTreeCache = await DB.library().catch(() => []);
+    libItems = await DB.library().catch(() => []);
 
-    /* قايمة «المكان في الشجرة» في فورم المصدر */
-    const sub = $('#rSub');
-    const keep = sub ? sub.value : '';
-    if (sub) sub.innerHTML = `<option value="">— اختار المكان في الشجرة —</option>` + nodeOptions(libTreeCache, keep);
-
-    /* قايمة «يتضاف تحت» في بلوك الإضافة */
-    const par = $('#nodeParent');
-    if (par) {
-      const keepP = par.value;
-      par.innerHTML = `<option value="">— تصنيف رئيسي (المستوى ١) —</option>` + nodeOptions(libTreeCache, keepP);
-      par.value = keepP && [...par.options].some(o => o.value === keepP) ? keepP : '';
+    /* قايمة التصنيف في الفورم — من نفس القايمة اللي المكتبة بتقرا منها */
+    const cat = $('#rCat');
+    if (cat) {
+      const keep = cat.value;
+      cat.innerHTML = catOptions(keep);
+      if (!cat.value && cat.options.length) cat.value = cat.options[0].value;
     }
 
-    if (!libTreeCache.length) {
-      host.innerHTML = `<div class="empty"><b>مفيش تصنيفات لسه</b><p>ابدأ من البلوك اللي فوق: اكتب اسم التصنيف الرئيسي واضغط «ضيف».</p></div>`;
+    if (!libItems.length) {
+      host.innerHTML = `<div class="empty"><b>مفيش مصادر لسه</b><p>ضيف أول مصدر من الفورم اللي تحت.</p></div>`;
       return;
     }
 
-    /* أول مرة: بنفتح المستوى الأول والتاني عشان الشجرة تبان من غير ما تدوس حاجة */
-    if (!treeInited) {
-      treeInited = true;
-      const openTop = (nodes, d) => (nodes || []).forEach(n => {
-        if (d < 2) openNodes.add(n.id);
-        openTop(n.children, d + 1);
-      });
-      openTop(libTreeCache, 0);
-    }
+    /* المصادر محفوظة، متجمّعة بالتصنيف */
+    const order = libCats().slice();
+    libItems.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
+    host.innerHTML = order.map(c => {
+      const rows = libItems.filter(it => (it.category || 'عام') === c);
+      if (!rows.length) return '';
+      return `<div class="adm-cat" data-cat="${esc(c)}">
+        <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${rows.length} مصدر</span></h4>
+        ${rows.map(resRowHtml).join('')}
+      </div>`;
+    }).join('');
 
-    host.innerHTML = `<ul class="tree">${treeHtml(libTreeCache, 0)}</ul>`;
-
-    /* ---- فتح/قفل ---- */
-    $$('[data-tgl]', host).forEach(b => b.onclick = () => {
-      const id = b.dataset.tgl;
-      if (openNodes.has(id)) openNodes.delete(id); else openNodes.add(id);
-      paint();
-    });
-
-    /* ---- تعديل الاسم ---- */
-    $$('[data-ren]', host).forEach(b => b.onclick = () => {
-      renamingNode = b.closest('.tnode').dataset.node;
-      paint();
-    });
-    $$('[data-rencancel]', host).forEach(b => b.onclick = () => { renamingNode = null; paint(); });
-    $$('[data-rensave]', host).forEach(b => b.onclick = async () => {
-      const li = b.closest('.tnode');
-      const id = li.dataset.node;
-      const val = $('[data-nameinput]', li).value.trim();
-      if (!val) { toast('اكتب الاسم'); return; }
-      const r = await DB.admin.saveNode({ id, name: val }).catch(() => null);
-      if (r && r.ok) { renamingNode = null; toast('اتحفظ'); paint(); } else toast('مش اتحفظ');
-    });
-    const nameInput = $('[data-nameinput]', host);
-    if (nameInput) {
-      nameInput.focus();
-      nameInput.onkeydown = e => { if (e.key === 'Enter') { const b = $('[data-rensave]', nameInput.closest('.tnode')); if (b) b.click(); } };
-    }
-
-    /* ---- حذف عقدة (بكل اللي تحتها) ---- */
-    $$('[data-del]', host).forEach(b => {
-      if (b.dataset.del) return;   /* دي بتاعة المصادر */
-      b.onclick = () => askDelete(b, async () => {
-        const id = b.closest('.tnode').dataset.node;
-        const r = await DB.admin.deleteNode(id).catch(() => null);
-        if (r && r.ok) { toast('اتحذف'); if (editingRes) reset(); paint(); } else toast('مش اتحذف');
-      });
-    });
-
-    /* ---- ضيف مصدر هنا ---- */
-    $$('[data-addres]', host).forEach(b => b.onclick = () => {
-      const id = b.closest('.tnode').dataset.node;
-      reset(true);
-      if ($('#rSub')) $('#rSub').value = id;
-      adminScrollTo($('#resources'));
-      $('#rTitle').focus();
-    });
-
-    /* ---- مصادر: تعديل/حذف ---- */
     $$('[data-edit]', host).forEach(b => b.onclick = () => {
-      let it = null, nodeId = null;
-      const walk = (nodes) => (nodes || []).forEach(n => {
-        (n.items || []).forEach(x => { if (x.id === b.dataset.edit) { it = x; nodeId = n.id; } });
-        walk(n.children);
-      });
-      walk(libTreeCache);
+      const it = libItems.find(x => x.id === b.dataset.edit);
       if (!it) return;
       editingRes = it.id;
       $('#rTitle').value = it.title || '';
@@ -853,59 +751,31 @@ async function wireResources() {
       $('#rUrl').value = it.url || '';
       $('#rMeta').value = it.meta || '';
       $('#rBody').value = it.body || '';
-      $('#rDay').value = it.day || '';
-      $('#rTopic').value = it.topic || '';
+      editingDay = (it.day === undefined ? null : it.day); /* رقم اليوم اتشال من الفورم — بنحافظ على القديم */
+      editingTopic = it.topic || null; /* حقل الموضوع اتشال من الفورم — بنحافظ على القديم زي ما هو */
       $('#rSort').value = it.sort || '';
-      $('#rSub').value = nodeId || '';
+      if ($('#rCat')) $('#rCat').value = it.category || (libCats()[0] || 'عام');
       editingPath = it.path || null; editingUrl = it.url || null;
       const fi = $('#rFile'); if (fi) fi.value = '';
-      const fn = $('#rFileName'); if (fn) fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : '';
+      const fn = $('#rFileName'); if (fn) { fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : 'مفيش ملف مختار'; fn.classList.toggle('has', !!it.path); }
       syncKind();
       $('#rSave').textContent = 'حفظ التعديل';
       err.textContent = '';
       adminScrollTo($('#resources'));
     });
 
-    $$('[data-del]', host).forEach(b => {
-      if (!b.dataset.del) return;
-      b.onclick = () => askDelete(b, async () => {
-        const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
-        if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
-        else toast('مش اتحذف، جرّب تاني');
-      });
-    });
+    $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
+      const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
+      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
+      else toast('مش اتحذف، جرّب تاني');
+    }));
   };
 
-  /* ---- بلوك الإضافة ---- */
-  const addNode = async () => {
-    const name = $('#nodeName').value.trim();
-    const parentId = $('#nodeParent').value || null;
-    $('#nodeErr').textContent = '';
-    if (!name) { $('#nodeErr').textContent = 'اكتب الاسم الأول.'; return; }
-    if (parentId) {
-      const d = nodeDepth(libTreeCache, parentId);   /* 0 = المستوى الأول */
-      if (d >= MAX_DEPTH - 1) {
-        $('#nodeErr').textContent = 'مش هينفع: أقصى عمق ٤ مستويات. العقدة اللي اخترتها في المستوى الرابع، فأي حاجة تحتها هتبقى الخامس. اختار عقدة أعلى.';
-        return;
-      }
-    }
-    const r = await DB.admin.saveNode({ parentId, name }).catch(() => null);
-    if (r && r.ok) {
-      $('#nodeName').value = '';
-      if (parentId) openNodes.add(parentId);
-      toast('اتضاف');
-      paint();
-    } else if (r && r.error === 'max_depth') {
-      $('#nodeErr').textContent = 'مش هينفع: أقصى عمق ٤ مستويات.';
-    } else {
-      $('#nodeErr').textContent = 'مش اتحفظ، جرّب تاني.';
-    }
-  };
-  if ($('#nodeAdd')) $('#nodeAdd').onclick = addNode;
-
+  $('#rFileBtn').onclick = () => $('#rFile').click();
   $('#rFile').onchange = () => {
     const f = $('#rFile').files[0];
-    $('#rFileName').textContent = f ? `${f.name} — ${(f.size / 1048576).toFixed(1)} ميجا` : '';
+    const fn = $('#rFileName');
+    if (fn) { fn.textContent = f ? `${f.name} — ${AR((f.size / 1048576).toFixed(1))} ميجا` : 'مفيش ملف مختار'; fn.classList.toggle('has', !!f); }
     err.textContent = '';
   };
 
@@ -913,24 +783,23 @@ async function wireResources() {
   $('#rSave').onclick = async () => {
     const kind = kindSel.value;
     const fileKind = isFileKind(kind);
-    const subId = $('#rSub').value;
+    const category = $('#rCat') ? $('#rCat').value : '';
     const r = {
       id: editingRes,
-      nodeId: subId || null,
+      category,
       kind,
       title: $('#rTitle').value.trim(),
       url: $('#rUrl').value.trim(),
       meta: $('#rMeta').value.trim(),
       body: $('#rBody').value.trim(),
-      topic: $('#rTopic').value.trim(),
-      day: $('#rDay').value ? Number($('#rDay').value) : null,
+      topic: editingTopic || null,
+      day: editingDay,
       sort: Number($('#rSort').value) || 0,
       path: editingPath || null
     };
     err.textContent = '';
-    if (!subId) { err.textContent = 'اختار التصنيف والعنوان الفرعي.'; return; }
+    if (!category) { err.textContent = 'اختار التصنيف.'; return; }
     if (!r.title) { err.textContent = 'اكتب اسم المصدر.'; return; }
-    if (r.day && (r.day < 1 || r.day > 30)) { err.textContent = 'رقم اليوم من ١ لـ٣٠.'; return; }
     if (kind === 'text' && !r.body) { err.textContent = 'اكتب النص.'; return; }
     if (!fileKind && kind !== 'text' && !r.url) { err.textContent = 'اكتب الرابط.'; return; }
 
