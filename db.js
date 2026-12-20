@@ -4,6 +4,8 @@
    «عام» ثابت، وبعده أسامي المنصات. أي تعديل هنا بيظهر في لوحة
    الإدارة (قايمة التصنيف) وفي زراير المكتبة مع بعض.
    ============================================================ */
+/* قايمة احتياطية بس: لو جدول المنصات لسه مش موجود في القاعدة، الواجهة
+   بتقرا من هنا لحد ما الأدمن يضيف منصاته من لوحة الإدارة. */
 window.CATEGORIES = [
   'عام',
   /* أسامي المنصات — بدايل مؤقتة، بتتبدل بالأسامي الحقيقية */
@@ -114,10 +116,22 @@ window.DB = (() => {
         const goals = (t.goals || []).map(x => String(x || '').trim()).filter(Boolean);
         const complete = goals.length > 0 && goals.every((_, i) => st[i] === 'done');
         const m = db.members.find(x => x.id === s.id);
-        if (complete && m && (m.doneCount || 0) === day - 1) m.doneCount = day;
-        if (m) m.lastActive = Date.now();
+        /* الأيام المكتملة = أطول سلسلة متتالية من أول يوم، مش عدّاد بيزيد لوحده */
+        if (m) { m.doneCount = donePrefix(db, m.id); m.lastActive = Date.now(); }
         save(db);
         return { ok: true, doneCount: m ? (m.doneCount || 0) : 0, completed: !!complete };
+      },
+      /* تصفير اليوم عند العضو نفسه: حالاته بترجع «لسه»، وأهداف اليوم بتفضل زي ما هي */
+      async resetDay(day) {
+        const s = readSession(); if (!s) return { ok: false, error: 'no_session' };
+        const db = load();
+        const m = db.members.find(x => x.id === s.id);
+        if (!m) return { ok: false, error: 'no_session' };
+        db.days[`${m.id}:${day}`] = { states: [], updatedAt: Date.now() };
+        m.doneCount = donePrefix(db, m.id);
+        m.lastActive = Date.now();
+        save(db);
+        return { ok: true, day: day, doneCount: m.doneCount };
       },
       /* إجمالي الأهداف وكم واحد خلصه العضو — بيغذّي شريط التقدم */
       async goalTotals() {
@@ -140,12 +154,25 @@ window.DB = (() => {
         return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount);
       },
       async resources() { return load().resources || []; },
+      /* المنصات: بيانات محفوظة زي أي حاجة تانية، مش قايمة في الكود */
+      async platforms() {
+        const db = load();
+        if (!Array.isArray(db.platforms)) {
+          db.platforms = [
+            { id: 'p1', name: 'منصة ١' },
+            { id: 'p2', name: 'منصة ٢' },
+            { id: 'p3', name: 'منصة ٣' }
+          ];
+          save(db);
+        }
+        return db.platforms.map(p => ({ id: p.id, name: p.name }));
+      },
       async library() {
         /* قايمة مسطّحة: كل مصدر ومعاه تصنيفه الواحد */
         const db = load();
         return (db.resources || [])
           .map(r => Object.assign({}, r, { category: r.category || 'عام' }))
-          .sort((a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0));
+          .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
       },
       admin: {
         /* الأدمن بقى عضو عادي عليه صلاحية — بنتحقق من الجلسة مش من رقم منفصل */
@@ -170,6 +197,31 @@ window.DB = (() => {
           const db = load(); const t = db.members.find(x => x.id === id);
           if (!t) return { ok: false }; t.needsPin = true; save(db); return { ok: true };
         },
+        async addPlatform(name) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load(); db.platforms = db.platforms || [];
+          const n = String(name || '').trim();
+          if (!n) return { ok: false, error: 'bad_name' };
+          if (n === 'عام') return { ok: false, error: 'reserved' };
+          if (db.platforms.some(p => String(p.name).trim().toLowerCase() === n.toLowerCase())) {
+            return { ok: false, error: 'exists' };
+          }
+          const p = { id: 'p' + Math.random().toString(36).slice(2, 8), name: n };
+          db.platforms.push(p); save(db);
+          return { ok: true, id: p.id, name: p.name };
+        },
+        async deletePlatform(id) {
+          const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
+          const db = load();
+          const p = (db.platforms || []).find(x => x.id === id);
+          if (!p) return { ok: false, error: 'not_found' };
+          if (p.name === 'عام') return { ok: false, error: 'reserved' };
+          const c = (db.resources || []).filter(r => (r.category || 'عام') === p.name).length;
+          if (c > 0) return { ok: false, error: 'in_use', count: c, name: p.name };
+          db.platforms = db.platforms.filter(x => x.id !== id);
+          save(db);
+          return { ok: true };
+        },
         async saveResource(r) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); db.resources = db.resources || [];
@@ -180,7 +232,6 @@ window.DB = (() => {
           } else {
             r.id = 'r' + Math.random().toString(36).slice(2, 10);
             r.createdAt = Date.now();
-            r.sort = Number(r.sort) || 0;
             db.resources.push(r);
           }
           save(db); return { ok: true, id: r.id };
@@ -309,6 +360,11 @@ window.DB = (() => {
           return rpc('save_day', { p_token: token(), p_day: day, p_main: st[0] || 'todo', p_sides: st.slice(1) });
         }
       },
+      /* تصفير اليوم عند العضو: محتاج دالة reset_day_v2 من ملف upgrade-v4 */
+      async resetDay(day) {
+        try { return await rpc('reset_day_v2', { p_token: token(), p_day: day }); }
+        catch (e) { return { ok: false, error: 'needs_sql' }; }
+      },
       async goalTotals() {
         try {
           const r = await rpc('progress_totals_v2', { p_token: token() });
@@ -318,11 +374,23 @@ window.DB = (() => {
       },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
+      /* المنصات من القاعدة. لو الجدول لسه مش موجود بنرجع للقايمة الاحتياطية. */
+      async platforms() {
+        try {
+          const r = await rpc('list_platforms', { p_token: token() });
+          if (Array.isArray(r)) return r.map(x => ({ id: x.id, name: x.name }));
+        } catch (e) { }
+        return (window.CATEGORIES || ['عام']).filter(n => n !== 'عام').map((n, i) => ({ id: 'local' + i, name: n }));
+      },
       async library() {
         /* قايمة مسطّحة بالتصنيف. لو الدالة الجديدة لسه مش موجودة بنحوّل الشكل القديم. */
         try {
           const r = await rpc('list_library_v3', { p_token: token() });
-          if (Array.isArray(r)) return r.map(x => Object.assign({}, x, { category: x.category || 'عام' }));
+          if (Array.isArray(r)) {
+            /* الترتيب بتاريخ الإضافة، الأقدم الأول */
+            return r.map(x => Object.assign({}, x, { category: x.category || 'عام' }))
+              .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+          }
         } catch (e) { }
         try {
           const tree = await rpc('list_library_v2', { p_token: token() });
@@ -370,14 +438,24 @@ window.DB = (() => {
         },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
+        async addPlatform(name) {
+          try { return await rpc('admin_add_platform', { p_token: token(), p_name: name }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
+        async deletePlatform(id) {
+          try { return await rpc('admin_delete_platform', { p_token: token(), p_id: id }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
         async saveResource(r) {
-          return rpc('admin_save_resource_v3', {
+          /* مفيش حقل ترتيب خلاص: بنجرب الدالة الجديدة، ولو الـSQL لسه ما اتشغّلش بنرجع للقديمة */
+          const args = {
             p_token: token(), p_id: r.id || null, p_category: r.category || 'عام',
             p_kind: r.kind, p_title: r.title,
             p_url: r.url || null, p_meta: r.meta || null, p_body: r.body || null,
-            p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null,
-            p_sort: Number(r.sort) || 0
-          });
+            p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null
+          };
+          try { return await rpc('admin_save_resource_v4', args); }
+          catch (e) { return rpc('admin_save_resource_v3', Object.assign({ p_sort: 0 }, args)); }
         },
         /* رفع ملف: السيرفر بيدّي تصريح مسار (لو مش أدمن بيترفض)، وبعدها الملف بيترفع */
         async upload(file) {
@@ -395,6 +473,21 @@ window.DB = (() => {
       }
     };
   })();
+
+  /* أطول سلسلة أيام مكتملة من اليوم الأول — بتتحسب من جديد بعد أي تغيير */
+  function donePrefix(db, memberId) {
+    let d = 1;
+    for (; d <= 30; d++) {
+      const t = (db.tasks || {})[d];
+      const goals = ((t && t.goals) || []).map(x => String(x || '').trim()).filter(Boolean);
+      if (!goals.length) break;
+      const st = ((db.days || {})[memberId + ':' + d] || {}).states || [];
+      let ok = true;
+      goals.forEach((g, i) => { if (st[i] !== 'done') ok = false; });
+      if (!ok) break;
+    }
+    return d - 1;
+  }
 
   const provider = (CFG.provider === 'supabase' && CFG.supabase && CFG.supabase.url && CFG.supabase.anonKey) ? Supa : Local;
   provider.kind = provider === Supa ? 'supabase' : 'local';

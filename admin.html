@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1116">
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=e12b22c7">
+<link rel="stylesheet" href="style.css?v=1f2754c8">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -16,6 +16,7 @@
     <nav class="nav">
       <a class="on" href="#tasks">الأهداف</a>
       <a href="#members">الأعضاء</a>
+      <a href="#platforms">المنصات</a>
       <a href="#resources">المصادر</a>
       <a href="#link">لينك الجروب</a>
     </nav>
@@ -59,6 +60,22 @@
       <div id="membersHost"><p class="loading">بيحمّل…</p></div>
     </section>
 
+    <section id="platforms">
+      <h2>المنصات</h2>
+      <p class="muted" style="margin-bottom:14px">المنصات اللي بتضيفها هنا هي اللي بتظهر في فلتر المكتبة، وفي قايمة «التصنيف» وقت إضافة مصدر أو تعديله. «عام» ثابت، مش بيتحذف ولا بيتغيّر اسمه.</p>
+      <div class="card">
+        <div class="field">
+          <label>اسم المنصة</label>
+          <div class="platadd">
+            <input class="inp" id="platName" placeholder="مثال: Outlier" autocomplete="off">
+            <button class="btn" id="platAdd" type="button">ضيف منصة</button>
+          </div>
+          <div class="err" id="platErr"></div>
+        </div>
+        <div class="platlist" id="platList"><p class="loading">بيحمّل…</p></div>
+      </div>
+    </section>
+
     <section id="resources">
       <div class="sechead">
         <h2>مصادر التعلم</h2>
@@ -85,7 +102,6 @@
             </select>
           </div>
           <div class="field"><label>الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
-          <div class="field"><label>الترتيب (اختياري)</label><input class="inp" id="rSort" type="number" value="0"></div>
         </div>
         <div class="field" id="rFileWrap" hidden><label>الملف (أقصى حجم ٢٠ ميجا)</label>
           <div class="filepick">
@@ -118,7 +134,7 @@
   </div>
 </main>
 <script src="config.js?v=b1f99fe5"></script>
-<script src="db.js?v=2e9c09b3"></script>
-<script src="app.js?v=f2e3d210"></script>
+<script src="db.js?v=ba3f72e2"></script>
+<script src="app.js?v=2eca9184"></script>
 </body>
 </html>

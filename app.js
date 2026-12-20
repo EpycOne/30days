@@ -175,7 +175,11 @@ async function pageProgress() {
 
   const doneCount = Math.min(me.doneCount || 0, DAYS);
   const finished = doneCount >= DAYS;
-  const day = finished ? DAYS : doneCount + 1;
+  const currentDay = finished ? DAYS : doneCount + 1;
+
+  /* اليوم المفتوح: افتراضيًا اللي العضو واقف عنده، وأي يوم من الشريط */
+  const fromHash = (location.hash || '').match(/^#d(\d+)$/);
+  let openDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : currentDay;
 
   /* التقدم الكلي بقى بالأهداف: اللي خلص من إجمالي أهداف الأيام */
   const totals = await DB.goalTotals().catch(() => null);
@@ -183,7 +187,9 @@ async function pageProgress() {
   const doneGoals = totals ? (totals.doneGoals || 0) : 0;
 
   $('#greet').textContent = 'أهلاً ' + me.name;
-  $('#eyebrow').textContent = finished ? 'خلصت الـ٣٠ يوم' : `اليوم ${AR(day)} من ${AR(DAYS)}`;
+  /* العنوان بيتبع اليوم المفتوح، وبرقم اليوم بس */
+  const paintEyebrow = () => { $('#eyebrow').textContent = `اليوم ${AR(openDay)}`; };
+  paintEyebrow();
   if (totalGoals) {
     $('#doneLabel').textContent = `${AR(doneGoals)} من ${AR(totalGoals)} هدف خلصته`;
     $('#pct').textContent = `٪${AR(Math.round(doneGoals / totalGoals * 100))} من الأهداف`;
@@ -193,62 +199,120 @@ async function pageProgress() {
   }
 
   const segs = $('#segs');
-  segs.innerHTML = '';
-  for (let d = 1; d <= DAYS; d++) {
-    const el = document.createElement('div');
-    el.className = 'seg' + (d <= doneCount ? ' done' : (!finished && d === day ? ' now' : ''));
-    segs.appendChild(el);
-  }
+  const paintStrip = () => {
+    segs.innerHTML = '';
+    for (let d = 1; d <= DAYS; d++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pday' + (d <= doneCount ? ' done' : '') +
+        (d === currentDay ? ' now' : '') + (d === openDay ? ' on' : '');
+      b.innerHTML = `<svg class="pday-chk" viewBox="0 0 60 44" aria-hidden="true" focusable="false"><path d="M6 22 L20 36 L54 2"/></svg>` +
+        `<span class="pday-box"><span class="pday-n">${AR(d)}</span></span>`;
+      b.setAttribute('aria-current', d === openDay ? 'true' : 'false');
+      if (d <= doneCount) b.setAttribute('title', 'اليوم ' + AR(d) + ' خلص');
+      b.onclick = () => {
+        if (d === openDay) return;
+        openDay = d;
+        if (history.replaceState) history.replaceState(null, '', '#d' + d);
+        paintStrip();
+        paintEyebrow();
+        loadDay();
+      };
+      segs.appendChild(b);
+    }
+  };
 
   const host = $('#taskHost');
-  if (finished) {
-    host.innerHTML = `<div class="empty"><div class="ico">✓</div><b>كمّلت الـ٣٠ يوم</b><p>خلصت كل أيام المسار. تقدر ترجع تراجع أي يوم من الأيام اللي فاتت.</p></div>`;
-    return;
-  }
 
-  const task = await DB.task(day).catch(() => null);
-  const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
-  if (!goals.length) {
-    host.innerHTML = `<div class="empty"><div class="ico">…</div><b>أهداف اليوم لسه ما اتكتبتش</b><p>الأهداف بتتكتب من صفحة الإدارة. لما تنزل أهداف اليوم ${AR(day)} هتلاقيها هنا على طول.</p></div>`;
-    return;
-  }
+  const loadDay = async () => {
+    host.innerHTML = '<p class="loading">بيحمّل…</p>';
+    const task = await DB.task(openDay).catch(() => null);
+    const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
+    if (!goals.length) {
+      host.innerHTML = `<div class="empty"><div class="ico">…</div><b>أهداف اليوم ${AR(openDay)} لسه ما اتكتبتش</b><p>الأهداف بتتكتب من صفحة الإدارة. لما تنزل أهداف اليوم ${AR(openDay)} هتلاقيها هنا على طول.</p></div>`;
+      return;
+    }
 
-  const st = await DB.dayState(day).catch(() => ({ states: [] }));
-  const cur = goals.map((_, i) => (((st && st.states) || [])[i]) || 'todo');
+    const st = await DB.dayState(openDay).catch(() => ({ states: [] }));
+    const cur = goals.map((_, i) => (((st && st.states) || [])[i]) || 'todo');
 
-  host.innerHTML = `
-    <div class="task">
-      <span class="tag">أهداف اليوم</span>
-      <div class="goals" id="goalRows">
-        ${goals.map((g, i) => `
-          <div class="goal-row" data-g="${i}">
-            <span class="gnum">${AR(i + 1)}</span>
-            <div class="t"><b>${esc(g)}</b></div>
-            <div class="pills" data-goal="${i}">
-              ${STATES.map(s => `<button class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
-            </div>
-          </div>`).join('')}
-      </div>
-    </div>`;
+    host.innerHTML = `
+      <div class="task">
+        <div class="taskhead">
+          <span class="tag">أهداف اليوم ${AR(openDay)}</span>
+          ${openDay !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
+        </div>
+        ${openDay !== currentDay ? `<p class="quiet">${openDay < currentDay
+            ? 'انت بتشوف يوم فات'
+            : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
+        ${(finished && openDay === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}
+        <div class="goals" id="goalRows">
+          ${goals.map((g, i) => `
+            <div class="goal-row" data-g="${i}">
+              <span class="gnum">${AR(i + 1)}</span>
+              <div class="t"><b>${esc(g)}</b></div>
+              <div class="pills" data-goal="${i}">
+                ${STATES.map(s => `<button class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="taskacts">
+          <button class="btn ghost sm" id="resetMyDay" type="button">تصفير اليوم</button>
+        </div>
+        <div class="confirm-bar" id="resetBar" hidden>
+          <span>التصفير هيرجّع أهداف اليوم ${AR(openDay)} كلها «لسه» عندك انت بس. أهداف اليوم نفسها بتفضل زي ما هي، وباقي الأعضاء مالهمش دعوة. متأكد؟</span>
+          <span class="cf-acts">
+            <button class="btn danger sm" id="resetYes" type="button">أيوه، صفّر اليوم</button>
+            <button class="btn ghost sm" id="resetNo" type="button">إلغاء</button>
+          </span>
+        </div>
+      </div>`;
 
-  async function commit() {
-    try {
-      const r = await DB.saveDay(day, cur);
-      if (r && r.completed && r.doneCount === day) {
-        toast(r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(day)}. بكرة نكمّل.`);
-        setTimeout(() => location.reload(), 900);
-      } else { toast('اتحفظ'); }
-    } catch (e) { toast('مش اتحفظ، جرّب تاني'); }
-  }
+    async function commit() {
+      try {
+        const r = await DB.saveDay(openDay, cur);
+        if (r && r.completed) {
+          toast(openDay === currentDay
+            ? (r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(openDay)}. بكرة نكمّل.`)
+            : `خلصت اليوم ${AR(openDay)}`);
+          setTimeout(() => location.reload(), 900);
+        } else { toast('اتحفظ'); }
+      } catch (e) { toast('مش اتحفظ، جرّب تاني'); }
+    }
 
-  $$('.pills', host).forEach(g => {
-    const i = +g.dataset.goal;
-    $$('button', g).forEach(b => b.onclick = () => {
-      cur[i] = b.dataset.v;
-      $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
-      commit();
+    $$('.pills', host).forEach(g => {
+      const i = +g.dataset.goal;
+      $$('button', g).forEach(b => b.onclick = () => {
+        cur[i] = b.dataset.v;
+        $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
+        commit();
+      });
     });
-  });
+
+    const back = $('#backToday');
+    if (back) back.onclick = () => {
+      openDay = currentDay;
+      if (history.replaceState) history.replaceState(null, '', '#d' + openDay);
+      paintStrip(); paintEyebrow(); loadDay();
+    };
+
+    /* تصفير اليوم: خطوتين — أول ضغطة بتفتح شريط التأكيد، والتنفيذ بعد «أيوه» */
+    const bar = $('#resetBar');
+    $('#resetMyDay').onclick = () => { bar.hidden = false; $('#resetYes').focus(); };
+    $('#resetNo').onclick = () => { bar.hidden = true; };
+    $('#resetYes').onclick = async () => {
+      const r = await DB.resetDay(openDay).catch(() => null);
+      if (!r || !r.ok) {
+        toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني');
+        return;
+      }
+      toast('اليوم ' + AR(openDay) + ' رجع «لسه»');
+      setTimeout(() => location.reload(), 800);
+    };
+  };
+
+  paintStrip();
+  loadDay();
 }
 
 /* ---------- group ---------- */
@@ -397,8 +461,26 @@ function libCard(it) {
     <span class="go">${k.act}</span></a>`;
 }
 
+/* عدّ المصادر بالعربي الصح: ١ مصدر واحد، ٢ مصدرين، ٣–١٠ مصادر، ١١+ مصدر */
+function srcCount(n) {
+  const a = Number(n) || 0;
+  if (a === 1) return 'مصدر واحد';
+  if (a === 2) return 'مصدرين';
+  if (a >= 3 && a <= 10) return AR(a) + ' مصادر';
+  return AR(a) + ' مصدر';
+}
+
 /* ---------- المكتبة ---------- */
-function libCats() { return (window.CATEGORIES || ['عام']); }
+/* التصنيفات بقت من جدول المنصات. «عام» ثابت وقدّام الكل دايمًا. */
+let CATS = ['عام'];
+async function loadCats() {
+  let names = [];
+  try { names = (await DB.platforms()).map(p => String(p.name || '').trim()).filter(Boolean); } catch (e) { names = []; }
+  CATS = ['عام'];
+  names.forEach(n => { if (n !== 'عام' && !CATS.includes(n)) CATS.push(n); });
+  return CATS;
+}
+function libCats() { return CATS; }
 
 async function pageLibrary() {
   await renderHeader();
@@ -413,6 +495,8 @@ async function pageLibrary() {
       <div style="margin-top:16px"><a class="btn" href="index.html?login=1">دخول</a></div></div>`;
     return;
   }
+
+  await loadCats();
 
   if (!items.length) {
     host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>مفيش مصادر لسه</b>
@@ -644,7 +728,9 @@ async function adminPanel() {
 
   paintStrip(); loadDay();
   renderMembers();
+  await loadCats();
   wireResources();
+  wirePlatforms();
 
   const base = location.origin && location.origin.startsWith('http')
     ? location.origin + location.pathname.replace(/admin\.html$/, '')
@@ -688,6 +774,8 @@ function resRowHtml(it) {
     <button class="btn ghost sm" data-del="${it.id}">حذف</button>
   </div>`;
 }
+
+let refreshResources = async () => {};
 
 async function wireResources() {
   const host = $('#libAdmin'), err = $('#rErr'), kindSel = $('#rKind');
@@ -737,7 +825,7 @@ async function wireResources() {
       const rows = libItems.filter(it => (it.category || 'عام') === c);
       if (!rows.length) return '';
       return `<div class="adm-cat" data-cat="${esc(c)}">
-        <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${rows.length} مصدر</span></h4>
+        <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${srcCount(rows.length)}</span></h4>
         ${rows.map(resRowHtml).join('')}
       </div>`;
     }).join('');
@@ -753,7 +841,6 @@ async function wireResources() {
       $('#rBody').value = it.body || '';
       editingDay = (it.day === undefined ? null : it.day); /* رقم اليوم اتشال من الفورم — بنحافظ على القديم */
       editingTopic = it.topic || null; /* حقل الموضوع اتشال من الفورم — بنحافظ على القديم زي ما هو */
-      $('#rSort').value = it.sort || '';
       if ($('#rCat')) $('#rCat').value = it.category || (libCats()[0] || 'عام');
       editingPath = it.path || null; editingUrl = it.url || null;
       const fi = $('#rFile'); if (fi) fi.value = '';
@@ -794,7 +881,6 @@ async function wireResources() {
       body: $('#rBody').value.trim(),
       topic: editingTopic || null,
       day: editingDay,
-      sort: Number($('#rSort').value) || 0,
       path: editingPath || null
     };
     err.textContent = '';
@@ -831,8 +917,74 @@ async function wireResources() {
     finally { $('#rSave').disabled = false; }
   };
 
+  refreshResources = paint;
   syncKind();
   paint();
+}
+
+/* ---------- المنصات: بقت بيانات بيديرها الأدمن ---------- */
+async function wirePlatforms() {
+  const host = $('#platList');
+  if (!host) return;
+  const err = $('#platErr');
+
+  const paint = async () => {
+    const list = await DB.platforms().catch(() => []);
+    const items = await DB.library().catch(() => []);
+    const count = name => items.filter(it => (it.category || 'عام') === name).length;
+
+    host.innerHTML = `
+      <div class="plat-row fixed">
+        <b>عام</b>
+        <span class="plat-meta">ثابت — مش بيتحذف</span>
+      </div>` +
+      (list.length ? list.map(p => `
+        <div class="plat-row" data-plat="${p.id}">
+          <b>${esc(p.name)}</b>
+          <span class="plat-meta">${count(p.name) ? srcCount(count(p.name)) : 'مفيش مصادر'}</span>
+          <button class="btn ghost sm" data-del-plat="${p.id}" type="button">حذف</button>
+        </div>`).join('')
+        : `<div class="empty" style="padding:16px"><b>مفيش منصات لسه</b><p>ضيف أول منصة من فوق.</p></div>`);
+
+    $$('[data-del-plat]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
+      const r = await DB.admin.deletePlatform(b.dataset.delPlat).catch(() => null);
+      if (r && r.ok) {
+        toast('اتحذفت المنصة');
+        await loadCats(); await paint(); await refreshResources();
+        return;
+      }
+      const e = (r && r.error) || 'failed';
+      err.textContent = e === 'in_use'
+        ? `مش هينفع تحذف «${(r && r.name) || ''}» — المنصة دي عليها ${srcCount(r.count)}. احذفهم الأول أو انقلهم لمنصة تانية.`
+        : e === 'reserved' ? '«عام» ثابت ومش بيتحذف.'
+          : e === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول.'
+            : 'مش اتحذفت، جرّب تاني.';
+    }));
+  };
+
+  $('#platAdd').onclick = async () => {
+    const input = $('#platName');
+    const name = input.value.trim();
+    err.textContent = '';
+    if (!name) { err.textContent = 'اكتب اسم المنصة.'; return; }
+    const r = await DB.admin.addPlatform(name).catch(() => null);
+    if (r && r.ok) {
+      input.value = '';
+      toast('اتضافت «' + r.name + '»');
+      await loadCats(); await paint(); await refreshResources();
+      return;
+    }
+    const e = (r && r.error) || 'failed';
+    err.textContent = e === 'exists' ? 'المنصة دي موجودة بالفعل.'
+      : e === 'reserved' ? '«عام» موجود دايمًا، مش محتاج تضيفه.'
+        : e === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول.'
+          : 'مش اتضافت، جرّب تاني.';
+  };
+  $('#platName').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#platAdd').click(); }
+  });
+
+  await paint();
 }
 
 async function renderMembers() {
