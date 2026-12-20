@@ -646,3 +646,8 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
   .plat-row b{flex:1 1 100%}
   .plat-row .btn{margin-inline-start:auto}
 }
+
+/* سطر «مصادر التعلّم» تحت الهدف — لينك لصفحة المصادر عند نفس الهدف */
+a.gsrc-link{text-decoration:none;cursor:pointer;border-color:rgba(255,255,255,.18)}
+a.gsrc-link:hover{border-color:var(--accent)}
+a.gsrc-link .gsrc-k.link{background:#1c2b3a;color:#9fd2ff}

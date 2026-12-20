@@ -286,7 +286,7 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-          ${EPISODE_PAGES[D] ? `<a class="btn ghost sm" href="${EPISODE_PAGES[D]}">الحلقة الصوتية ومصادرها</a>` : ''}
+          ${EPISODE_PAGES[D] ? `<a class="btn ghost sm" href="${EPISODE_PAGES[D]}">الحلقة الصوتية</a>` : ''}
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
@@ -300,7 +300,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalSource(sources[i])}</div>
+                <div class="t"><b>${esc(g)}</b>${goalSource(sources[i], D, i)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -462,12 +462,18 @@ const SRC_KIND = {
   text:  { t: 'نص',    c: 'txt',   act: 'اقرا النص' },
   link:  { t: 'لينك',  c: 'link',  act: 'افتح اللينك' }
 };
-/* الهدف من غير مصدر ما لوش سطر — البادج بتاع «المصدر بيتجهز» اتشال */
-const SRC_PENDING = '';
+/* الأيام اللي ليها صفحة مصادر تعلّم مربوطة (أول ٣ أيام) — عدد المصادر لكل هدف */
+const STUDY = { 1: [2, 1, 1], 2: [1, 1, 1], 3: [2, 1, 1] };
+const SRC_PENDING = '<div class="gsrc gsrc-pend"><span class="gsrc-k pend">المصدر</span><span class="gsrc-t">المصدر بيتجهز</span></div>';
 function hasSource(s) {
   return !!(s && s.kind && (String(s.url || '').trim() || String(s.body || '').trim()));
 }
-function goalSource(s) {
+function goalSource(s, D, i) {
+  const n = (STUDY[D] && STUDY[D][i]) || 0;
+  if (n) {
+    return `<a class="gsrc gsrc-link" href="sources.html#d${D}-goal${i + 1}">` +
+      `<span class="gsrc-k link">مصادر التعلّم</span><span class="gsrc-t">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'}</span></a>`;
+  }
   if (!hasSource(s)) return SRC_PENDING;
   const k = SRC_KIND[s.kind] || SRC_KIND.link;
   const url = String(s.url || '').trim();
