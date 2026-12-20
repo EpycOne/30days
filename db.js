@@ -107,6 +107,15 @@ window.DB = (() => {
         const d = load().days[`${s.id}:${day}`];
         return { states: (d && d.states) ? d.states.slice() : [] };
       },
+      async allDayStates() {
+        const s = readSession(); if (!s) return {};
+        const db = load(); const out = {};
+        for (let d = 1; d <= 30; d++) {
+          const r = (db.days || {})[`${s.id}:${d}`];
+          out[d] = (r && r.states) ? r.states.slice() : [];
+        }
+        return out;
+      },
       async saveDay(day, states) {
         const s = readSession(); if (!s) return { ok: false };
         const db = load(); const key = `${s.id}:${day}`;
@@ -345,12 +354,32 @@ window.DB = (() => {
         return { goals: [r.main, ...(r.sides || [])].map(x => String(x || '').trim()).filter(Boolean) };
       },
       async dayState(day) {
+        let v2 = null;
         try {
           const r = await rpc('get_day_v2', { p_token: token(), p_day: day });
-          if (r && r.states !== undefined) return { states: r.states || [] };
+          if (r && r.states !== undefined) v2 = (r.states || []).slice();
         } catch (e) { }
-        const r = await rpc('get_day', { p_token: token(), p_day: day });
-        return { states: r ? [r.main || 'todo', ...(r.sides || [])] : [] };
+        if (v2 && v2.some(x => x && x !== 'todo')) return { states: v2 };
+        /* لو العمود الجديد فاضي (يوم اتسجل قبل التحديث)، بنقرا الأعمدة القديمة
+           عشان اليوم ما يظهرش كإنه «لسه» وهو مخلص */
+        try {
+          const o = await rpc('get_day', { p_token: token(), p_day: day });
+          if (o && o.main !== undefined) {
+            let sides = o.sides;
+            if (typeof sides === 'string') { try { sides = JSON.parse(sides); } catch (e) { sides = []; } }
+            const legacy = [o.main || 'todo', ...(Array.isArray(sides) ? sides : [])];
+            if (legacy.some(x => x && x !== 'todo')) return { states: legacy };
+          }
+        } catch (e) { }
+        return { states: v2 || [] };
+      },
+      async allDayStates() {
+        const t = token(); if (!t) return {};
+        const days = []; for (let d = 1; d <= 30; d++) days.push(d);
+        const res = await Promise.all(days.map(d => this.dayState(d).catch(() => null)));
+        const out = {};
+        days.forEach((d, i) => { out[d] = res[i] ? (res[i].states || []) : null; });
+        return out;
       },
       async saveDay(day, states) {
         const st = (states || []).slice();

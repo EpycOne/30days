@@ -177,6 +177,13 @@ async function pageProgress() {
   const finished = doneCount >= DAYS;
   const currentDay = finished ? DAYS : doneCount + 1;
 
+  /* علامة الصح بقت لكل يوم من حالته هو، مش من العدّاد المتصل:
+     يوم خلص بالكامل بيفضل عليه ✓ حتى لو يوم قبله رجع «لسه».
+     dayDone: d -> true / false / null (لسه مش معروف) */
+  const dayDone = {};
+  const isDone = d => dayDone[d] === true || (dayDone[d] == null && d <= doneCount);
+  const dayComplete = arr => (arr && arr.length) ? arr.every(v => v && v !== 'todo') : null;
+
   /* اليوم المفتوح: افتراضيًا اللي العضو واقف عنده، وأي يوم من الشريط */
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
   let openDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : currentDay;
@@ -204,63 +211,87 @@ async function pageProgress() {
     for (let d = 1; d <= DAYS; d++) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pday' + (d <= doneCount ? ' done' : '') +
+      b.className = 'pday' + (isDone(d) ? ' done' : '') +
         (d === currentDay ? ' now' : '') + (d === openDay ? ' on' : '');
       b.innerHTML = `<svg class="pday-chk" viewBox="0 0 60 44" aria-hidden="true" focusable="false"><path d="M6 22 L20 36 L54 2"/></svg>` +
         `<span class="pday-box"><span class="pday-n">${AR(d)}</span></span>`;
       b.setAttribute('aria-current', d === openDay ? 'true' : 'false');
-      if (d <= doneCount) b.setAttribute('title', 'اليوم ' + AR(d) + ' خلص');
+      if (isDone(d)) b.setAttribute('title', 'اليوم ' + AR(d) + ' خلص');
       b.onclick = () => {
         if (d === openDay) return;
         openDay = d;
         if (history.replaceState) history.replaceState(null, '', '#d' + d);
         paintStrip();
         paintEyebrow();
-        loadDay();
+        loadDay(d);
       };
       segs.appendChild(b);
     }
   };
 
+  /* بنقرا حالة كل يوم مرة واحدة بعد ما الصفحة ترسم، وبنعيد رسم الشريط على أساسها */
+  const refreshDone = async () => {
+    try {
+      const map = await DB.allDayStates();
+      for (let d = 1; d <= DAYS; d++) dayDone[d] = dayComplete(map[d]);
+      paintStrip();
+    } catch (e) { }
+  };
+
   const host = $('#taskHost');
 
-  const loadDay = async () => {
+  /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
+     بين يوم ويوم لو اتنقلت بسرعة والرد لسه ما وصلش. */
+  const loadDay = async (day) => {
+    const D = day;
     host.innerHTML = '<p class="loading">بيحمّل…</p>';
-    const task = await DB.task(openDay).catch(() => null);
-    const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
-    if (!goals.length) {
-      host.innerHTML = `<div class="empty"><div class="ico">…</div><b>أهداف اليوم ${AR(openDay)} لسه ما اتكتبتش</b><p>الأهداف بتتكتب من صفحة الإدارة. لما تنزل أهداف اليوم ${AR(openDay)} هتلاقيها هنا على طول.</p></div>`;
-      return;
-    }
+    const [task, st] = await Promise.all([
+      DB.task(D).catch(() => undefined),
+      DB.dayState(D).catch(() => undefined)
+    ]);
+    if (D !== openDay) return;          /* اتنقلت ليوم تاني — الرندر الجديد هو اللي يكمل */
 
-    const st = await DB.dayState(openDay).catch(() => ({ states: [] }));
+    const readOk = !!st;
+    const goals = task ? (task.goals || []).map(x => String(x || '').trim()).filter(Boolean) : [];
     const cur = goals.map((_, i) => (((st && st.states) || [])[i]) || 'todo');
+
+    /* زرار التصفير مالوش علاقة بوجود أهداف: بيظهر لأي يوم ليه حالة عند العضو نفسه
+       (خلص أو شغال عليه)، أو الشريط بيعتبره مخلص. اليوم اللي ملهوش أي حالة ملهوش زرار. */
+    const ownStates = (st && st.states) || [];
+    const hasOwnState = ownStates.some(v => v && v !== 'todo') || D <= doneCount;
+
+    const head = `
+        <div class="taskhead">
+          <span class="tag">أهداف اليوم ${AR(D)}</span>
+          ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
+        </div>
+        ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
+        ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
+
+    const body = !readOk
+      ? `<div class="empty"><div class="ico">!</div><b>مش قادر أقرا حالة اليوم ${AR(D)}</b><p>القراءة فشلت، ومفيش أي حاجة اتغيّرت. حدّث الصفحة وجرّب تاني.</p></div>`
+      : (!goals.length
+        ? `<div class="empty"><div class="ico">…</div><b>أهداف اليوم ${AR(D)} لسه ما اتكتبتش</b><p>الأهداف بتتكتب من صفحة الإدارة. لما تنزل أهداف اليوم ${AR(D)} هتلاقيها هنا على طول.</p></div>`
+        : `<div class="goals" id="goalRows">
+            ${goals.map((g, i) => `
+              <div class="goal-row" data-g="${i}">
+                <span class="gnum">${AR(i + 1)}</span>
+                <div class="t"><b>${esc(g)}</b></div>
+                <div class="pills" data-goal="${i}">
+                  ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
+                </div>
+              </div>`).join('')}
+          </div>`);
 
     host.innerHTML = `
       <div class="task">
-        <div class="taskhead">
-          <span class="tag">أهداف اليوم ${AR(openDay)}</span>
-          ${openDay !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
-        </div>
-        ${openDay !== currentDay ? `<p class="quiet">${openDay < currentDay
-            ? 'انت بتشوف يوم فات'
-            : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
-        ${(finished && openDay === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}
-        <div class="goals" id="goalRows">
-          ${goals.map((g, i) => `
-            <div class="goal-row" data-g="${i}">
-              <span class="gnum">${AR(i + 1)}</span>
-              <div class="t"><b>${esc(g)}</b></div>
-              <div class="pills" data-goal="${i}">
-                ${STATES.map(s => `<button class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
-              </div>
-            </div>`).join('')}
-        </div>
+        ${head}
+        ${body}
         <div class="taskacts">
-          <button class="btn ghost sm" id="resetMyDay" type="button">تصفير اليوم</button>
+          ${hasOwnState ? `<button class="btn ghost sm" id="resetMyDay" type="button">تصفير اليوم</button>` : ''}
         </div>
         <div class="confirm-bar" id="resetBar" hidden>
-          <span>التصفير هيرجّع أهداف اليوم ${AR(openDay)} كلها «لسه» عندك انت بس. أهداف اليوم نفسها بتفضل زي ما هي، وباقي الأعضاء مالهمش دعوة. متأكد؟</span>
+          <span>التصفير هيرجّع ${goals.length ? `أهداف اليوم ${AR(D)} كلها` : `حالة اليوم ${AR(D)}`} «لسه» عندك انت بس.${goals.length ? ' أهداف اليوم نفسها بتفضل زي ما هي،' : ''} وباقي الأعضاء والأيام التانية مالهمش دعوة. متأكد؟</span>
           <span class="cf-acts">
             <button class="btn danger sm" id="resetYes" type="button">أيوه، صفّر اليوم</button>
             <button class="btn ghost sm" id="resetNo" type="button">إلغاء</button>
@@ -269,50 +300,64 @@ async function pageProgress() {
       </div>`;
 
     async function commit() {
+      /* لو قراءة الحالة فشلت مبنكتبش حاجة: ممنوع نكتب «لسه» على يوم ما قارناهوش */
+      if (!readOk) { toast('مش قادر أقرا حالة اليوم، حدّث الصفحة وجرّب تاني'); return; }
       try {
-        const r = await DB.saveDay(openDay, cur);
+        const r = await DB.saveDay(D, cur);
         if (r && r.completed) {
-          toast(openDay === currentDay
-            ? (r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(openDay)}. بكرة نكمّل.`)
-            : `خلصت اليوم ${AR(openDay)}`);
+          toast(D === currentDay
+            ? (r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(D)}. بكرة نكمّل.`)
+            : `خلصت اليوم ${AR(D)}`);
           setTimeout(() => location.reload(), 900);
         } else { toast('اتحفظ'); }
       } catch (e) { toast('مش اتحفظ، جرّب تاني'); }
     }
 
-    $$('.pills', host).forEach(g => {
-      const i = +g.dataset.goal;
-      $$('button', g).forEach(b => b.onclick = () => {
-        cur[i] = b.dataset.v;
-        $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
-        commit();
+    if (readOk) {
+      $$('.pills', host).forEach(g => {
+        const i = +g.dataset.goal;
+        $$('button', g).forEach(b => b.onclick = () => {
+          cur[i] = b.dataset.v;
+          $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
+          dayDone[openDay] = dayComplete(cur);
+          paintStrip();
+          commit();
+        });
       });
-    });
+    }
 
     const back = $('#backToday');
     if (back) back.onclick = () => {
       openDay = currentDay;
       if (history.replaceState) history.replaceState(null, '', '#d' + openDay);
-      paintStrip(); paintEyebrow(); loadDay();
+      paintStrip(); paintEyebrow(); loadDay(openDay);
     };
 
     /* تصفير اليوم: خطوتين — أول ضغطة بتفتح شريط التأكيد، والتنفيذ بعد «أيوه» */
-    const bar = $('#resetBar');
-    $('#resetMyDay').onclick = () => { bar.hidden = false; $('#resetYes').focus(); };
-    $('#resetNo').onclick = () => { bar.hidden = true; };
-    $('#resetYes').onclick = async () => {
-      const r = await DB.resetDay(openDay).catch(() => null);
+    const btn = $('#resetMyDay');
+    if (btn) btn.onclick = () => {
+      const bar = $('#resetBar');
+      if (!bar) return;
+      bar.hidden = false;
+      const yes = $('#resetYes'); if (yes) yes.focus();
+    };
+    const no = $('#resetNo');
+    if (no) no.onclick = () => { const bar = $('#resetBar'); if (bar) bar.hidden = true; };
+    const yes = $('#resetYes');
+    if (yes) yes.onclick = async () => {
+      const r = await DB.resetDay(D).catch(() => null);
       if (!r || !r.ok) {
         toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني');
         return;
       }
-      toast('اليوم ' + AR(openDay) + ' رجع «لسه»');
+      toast('اليوم ' + AR(D) + ' رجع «لسه»');
       setTimeout(() => location.reload(), 800);
     };
   };
 
   paintStrip();
-  loadDay();
+  loadDay(openDay);
+  refreshDone();
 }
 
 /* ---------- group ---------- */
