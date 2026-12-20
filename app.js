@@ -257,6 +257,9 @@ async function pageProgress() {
     return DB.dayState(D);
   };
 
+  /* صفحات الحلقات الصوتية — أول ٣ أيام بس */
+  const EPISODE_PAGES = { 1: 'd1.html', 2: 'd2.html', 3: 'd3.html' };
+
   const host = $('#taskHost');
 
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
@@ -283,6 +286,7 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
+          ${EPISODE_PAGES[D] ? `<a class="btn ghost sm" href="${EPISODE_PAGES[D]}">الحلقة الصوتية ومصادرها</a>` : ''}
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
