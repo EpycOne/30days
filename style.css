@@ -696,9 +696,10 @@ a.pod-link:hover{border-color:var(--warn)}
 .podtop{display:flex;justify-content:flex-start;margin:0 0 8px}
 
 /* ===== إطار أخضر حوالين البلوكات — بنفس أخضر الموقع ===== */
-.goals>.goal-row,.platlist>.plat-row,.adm-cat>.res-row,.acards>.acard,.ep>.ep-card{border-color:var(--accent)}
-.goals-edit>.goal-edit{outline:1px solid var(--accent);outline-offset:-1px}
-body[data-page="admin"] table tbody>tr>td,body[data-page="admin"] table tbody>tr>th{box-shadow:inset 0 0 0 1px var(--accent)}
+.goals>.goal-row,.platlist>.plat-row,.adm-cat>.res-row,.ep>.ep-card{border-color:var(--accent)}
+body[data-page="admin"] .goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.25)}
+body[data-page="admin"] table tbody>tr:nth-child(even)>td,body[data-page="admin"] table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.25)}
+body[data-page="admin"] .acards>.acard:nth-child(even){background:rgba(255,255,255,.25)}
 
 /* المجموعة: تبادل خلفية ٢٥٪ بدل الإطار */
 body[data-page="group"] table tbody>tr:nth-child(even)>td,
