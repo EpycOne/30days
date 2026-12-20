@@ -107,12 +107,21 @@ window.DB = (() => {
         const d = load().days[`${s.id}:${day}`];
         return { states: (d && d.states) ? d.states.slice() : [] };
       },
+      /* نفس شكل السيرفر: { "1": {states, status} } — عشان الديمو يبان زي الحقيقي */
       async allDayStates() {
         const s = readSession(); if (!s) return {};
         const db = load(); const out = {};
         for (let d = 1; d <= 30; d++) {
-          const r = (db.days || {})[`${s.id}:${d}`];
-          out[d] = (r && r.states) ? r.states.slice() : [];
+          const goals = (((db.tasks || {})[d] || {}).goals || []).map(x => String(x || '').trim()).filter(Boolean);
+          const row = (db.days || {})[`${s.id}:${d}`];
+          let st = (row && Array.isArray(row.states)) ? row.states.slice() : [];
+          /* الحالات الناقصة بتتحسب «لسه»، زي السيرفر */
+          if (goals.length > st.length) st = st.concat(new Array(goals.length - st.length).fill('todo'));
+          const touched = st.some(v => v && v !== 'todo');
+          out[d] = {
+            states: touched ? st : [],
+            status: !touched ? 'untouched' : (st.every(v => v === 'done') ? 'complete' : 'partial')
+          };
         }
         return out;
       },
@@ -373,12 +382,25 @@ window.DB = (() => {
         } catch (e) { }
         return { states: v2 || [] };
       },
+      /* الـ٣٠ يوم بنداء واحد: { "1": {states, status} } من get_days_v2 */
       async allDayStates() {
         const t = token(); if (!t) return {};
+        try {
+          const r = await rpc('get_days_v2', { p_token: t });
+          if (r && typeof r === 'object' && !Array.isArray(r)) return r;
+        } catch (e) { }
+        /* احتياطي: لو الدالة لسه ما اتشغّلتش على القاعدة، القراءة الفردية القديمة */
         const days = []; for (let d = 1; d <= 30; d++) days.push(d);
         const res = await Promise.all(days.map(d => this.dayState(d).catch(() => null)));
         const out = {};
-        days.forEach((d, i) => { out[d] = res[i] ? (res[i].states || []) : null; });
+        days.forEach((d, i) => {
+          const st = (res[i] && res[i].states) || [];
+          const touched = st.some(v => v && v !== 'todo');
+          out[d] = {
+            states: touched ? st : [],
+            status: !touched ? 'untouched' : (st.every(v => v === 'done') ? 'complete' : 'partial')
+          };
+        });
         return out;
       },
       async saveDay(day, states) {

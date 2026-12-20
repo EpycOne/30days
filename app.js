@@ -181,8 +181,15 @@ async function pageProgress() {
      يوم خلص بالكامل بيفضل عليه ✓ حتى لو يوم قبله رجع «لسه».
      dayDone: d -> true / false / null (لسه مش معروف) */
   const dayDone = {};
+  /* خريطة الأيام من نداء واحد (get_days_v2): d -> {states, status} */
+  const dayMap = {};
   const isDone = d => dayDone[d] === true || (dayDone[d] == null && d <= doneCount);
-  const dayComplete = arr => (arr && arr.length) ? arr.every(v => v && v !== 'todo') : null;
+  const statusOf = arr => {
+    const st = arr || [];
+    if (!st.some(v => v && v !== 'todo')) return 'untouched';
+    return st.every(v => v === 'done') ? 'complete' : 'partial';
+  };
+  const statusDone = st => st === 'complete' ? true : (st === 'partial' ? false : null);
 
   /* اليوم المفتوح: افتراضيًا اللي العضو واقف عنده، وأي يوم من الشريط */
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
@@ -229,13 +236,24 @@ async function pageProgress() {
     }
   };
 
-  /* بنقرا حالة كل يوم مرة واحدة بعد ما الصفحة ترسم، وبنعيد رسم الشريط على أساسها */
+  /* الشريط كله من نداء واحد: بنقرا الـ٣٠ يوم مرة واحدة وبنرسم على أساسها */
   const refreshDone = async () => {
     try {
       const map = await DB.allDayStates();
-      for (let d = 1; d <= DAYS; d++) dayDone[d] = dayComplete(map[d]);
+      for (let d = 1; d <= DAYS; d++) {
+        const e = map ? map[d] : null;
+        if (e) { dayMap[d] = e; dayDone[d] = statusDone(e.status); }
+        else dayDone[d] = null;
+      }
       paintStrip();
     } catch (e) { }
+  };
+
+  /* حالة اليوم المفتوح من نفس النداء. لو الخريطة ما وصلتش بنرجع للقراءة الفردية */
+  const stateFor = async (D) => {
+    const e = dayMap[D];
+    if (e && Array.isArray(e.states)) return { states: e.states };
+    return DB.dayState(D);
   };
 
   const host = $('#taskHost');
@@ -247,7 +265,7 @@ async function pageProgress() {
     host.innerHTML = '<p class="loading">بيحمّل…</p>';
     const [task, st] = await Promise.all([
       DB.task(D).catch(() => undefined),
-      DB.dayState(D).catch(() => undefined)
+      stateFor(D).catch(() => undefined)
     ]);
     if (D !== openDay) return;          /* اتنقلت ليوم تاني — الرندر الجديد هو اللي يكمل */
 
@@ -319,7 +337,8 @@ async function pageProgress() {
         $$('button', g).forEach(b => b.onclick = () => {
           cur[i] = b.dataset.v;
           $$('button', g).forEach(x => x.setAttribute('aria-pressed', x === b));
-          dayDone[openDay] = dayComplete(cur);
+          dayMap[openDay] = { states: cur.slice(), status: statusOf(cur) };
+          dayDone[openDay] = statusDone(dayMap[openDay].status);
           paintStrip();
           commit();
         });
@@ -356,8 +375,8 @@ async function pageProgress() {
   };
 
   paintStrip();
+  await refreshDone();
   loadDay(openDay);
-  refreshDone();
 }
 
 /* ---------- group ---------- */
