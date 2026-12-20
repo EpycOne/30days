@@ -680,7 +680,7 @@ a.gsrc-link .gsrc-k.link{background:#1c2b3a;color:#9fd2ff}
 .bank-empty{color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
 
 /* كلمة «البودكاست» في بلوك أهداف اليوم — بلون الموقع البرتقالي */
-a.pod-link{color:var(--warn);border-color:#5a4525;background:#2a2318;font-weight:800}
+a.btn.pod-link,a.btn.ghost.pod-link{color:var(--warn);border-color:#5a4525;background:#2a2318;font-weight:800}
 a.pod-link:hover{border-color:var(--warn)}
 .mat-k.img{background:#332a18;color:var(--warn)}
 .mat-img{max-width:100%;border-radius:10px;display:block;margin-top:8px}
