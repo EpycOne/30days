@@ -7,20 +7,16 @@
 <title>مصادر التعلّم · ٣٠ يوم فريلانس</title>
 <link rel="stylesheet" href="style.css?v=14317406">
 <style>
-.podrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface2);margin-bottom:8px}
-.podrow b{font-size:15px;min-width:170px}
-.podrow audio{flex:1;min-width:220px;height:38px}
-.podsoon{color:var(--muted);font-size:13px}
-.dayacc{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:10px;padding:0 14px}
-.dayacc>summary{cursor:pointer;font-weight:800;font-size:17px;padding:14px 0;list-style:none}
-.dayacc>summary::-webkit-details-marker{display:none}
-.dayacc>summary:before{content:'▸ ';color:var(--accent)}
-.dayacc[open]>summary:before{content:'▾ '}
-.dayacc .gblock{border-top:1px solid var(--line);padding:12px 0}
-.dayacc .gblock h4{margin:0 0 8px;font-size:16px;line-height:1.5}
-.dayacc .gblock h4 span{color:var(--accent);margin-inline-end:6px}
-.dayacc .note{color:var(--muted);font-size:13.5px;margin:6px 0 0}
-.mat{margin-top:8px}
+.pool{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.pitem{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.pitem-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pitem-h b{font-size:16px;line-height:1.6;flex:1 1 240px;min-width:0}
+.ptag{font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.ptag.day{color:#9fd2ff}
+.ptag.plat{color:#9fe6c0}
+.pitem-meta{color:var(--muted);font-size:13.5px;margin:6px 0 0}
+.pitem .mat{margin-top:10px}
+.pitem .btn{margin-top:10px}
 </style>
 </head>
 <body data-page="library">
@@ -39,17 +35,24 @@
 
 <main class="wrap">
   <p class="eyebrow">مصادر التعلّم</p>
-  <h1>كل يوم: البودكاست وأهدافه ومصادرها</h1>
+  <h1>كل المواد في مكان واحد</h1>
+  <p class="lead">فلتر باليوم أو النوع أو المنصة، أو دوّر باسم المادة — كل الفلاتر بتشتغل مع بعض.</p>
 
   <div class="bank-tools">
-    <input id="q" type="search" placeholder="ابحث باسم الهدف أو المادة أو الجهة…" aria-label="بحث">
+    <input id="q" type="search" placeholder="ابحث باسم المادة أو الجهة…" aria-label="بحث">
     <select id="fDay" aria-label="اليوم"><option value="">كل الأيام</option></select>
+    <select id="fKind" aria-label="نوع المادة">
+      <option value="">كل الأنواع</option>
+      <option value="text">نص</option>
+      <option value="image">صورة</option>
+      <option value="video">فيديو</option>
+      <option value="audio">صوت</option>
+    </select>
+    <select id="fPlat" aria-label="المنصة"><option value="">كل المنصات</option></select>
   </div>
 
-  <section id="daysBlock">
-    <h2 style="font-size:22px;margin:26px 0 12px">الأيام</h2>
-    <div id="daysList"></div>
-  </section>
+  <p class="note" id="count"></p>
+  <div class="pool" id="pool"></div>
 
   <footer>٣٠ يوم فريلانس</footer>
 </main>
@@ -63,68 +66,125 @@
   'use strict';
   var ARD = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
   var AR = function (n) { return String(n).replace(/[0-9]/g, function (d) { return ARD[+d]; }); };
-  var ORD = { 1: 'الأول', 2: 'التاني', 3: 'التالت', 4: 'الرابع', 5: 'الخامس', 6: 'السادس', 7: 'السابع', 8: 'التامن', 9: 'التاسع', 10: 'العاشر' };
-  var dayName = function (d) { return 'بودكاست اليوم ' + (ORD[d] || AR(d)); };
-  var POD = { 1: 'audio-d1.mp3', 2: 'audio-d2.mp3', 3: 'audio-d3.mp3' };
   var GOALS = window.GOALS30 || {};
   var MATS = window.MATERIALS || [];
-  var KIND = { audio: 'صوت', video: 'فيديو', text: 'نص', image: 'صورة' };
+  var KIND = { audio: 'صوت', video: 'فيديو', text: 'نص', image: 'صورة', file: 'ملف', link: 'لينك' };
 
-  var q = document.getElementById('q'), fd = document.getElementById('fDay');
-  var daysList = document.getElementById('daysList');
+  var q = document.getElementById('q'), fd = document.getElementById('fDay'),
+      fk = document.getElementById('fKind'), fp = document.getElementById('fPlat'),
+      pool = document.getElementById('pool'), countEl = document.getElementById('count');
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  /* فلاتر */
   for (var d = 1; d <= 30; d++) fd.insertAdjacentHTML('beforeend', '<option value="' + d + '">اليوم ' + AR(d) + '</option>');
 
-  function matFor(day, goal) {
-    return MATS.filter(function (m) { return Number(m.day) === day && Number(m.goal) === goal; })[0] || null;
-  }
-  function matHtml(m) {
-    if (!m) return '<p class="note">المادة بتتجهز.</p>';
-    var head = '<div class="mat-h"><span class="mat-k ' + m.kind + '">' + (KIND[m.kind] || '') + '</span>' +
-      (m.title ? '<span class="mat-t">' + esc(m.title) + '</span>' : '') +
-      (m.mins ? '<span class="mat-mins">' + esc(m.mins) + '</span>' : '') + '</div>';
-    if (m.kind === 'image' && m.src) return '<div class="mat">' + head + '<img class="mat-img" src="' + esc(m.src) + '" alt="" loading="lazy"></div>';
-    if (m.kind === 'video' && m.src) return '<div class="mat">' + head + '<video controls preload="metadata" src="' + esc(m.src) + '"></video></div>';
-    var org = esc(m.org || '');
-    var line = '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + org + '</p>';
-    var ps = String(m.text || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
-    return '<div class="mat">' + head + '<details class="mat-det"><summary>النص</summary>' + line + '<div class="mat-body">' + ps + '</div>' + line + '</details></div>';
+  /* المنصات: من قاعدة البيانات، ولو فاضية نستخدم المتاح في المواد */
+  var PLATS = [];
+  function fillPlats() {
+    var seen = {};
+    PLATS.forEach(function (p) {
+      if (seen[p] || !p) return;
+      seen[p] = 1;
+      fp.insertAdjacentHTML('beforeend', '<option value="' + esc(p) + '">' + esc(p) + '</option>');
+    });
   }
 
-  function paintDays() {
-    var term = (q.value || '').trim().toLowerCase();
-    var daySel = fd.value;
-    var html = '';
-    for (var d = 1; d <= 30; d++) {
-      if (daySel && String(d) !== daySel) continue;
-      var gs = GOALS[String(d)] || [];
-      var blocks = '';
-      var any = false;
-      for (var i = 0; i < gs.length; i++) {
-        var m = matFor(d, i + 1);
-        if (term) {
-          var hay = (gs[i] + ' ' + (m ? (m.title || '') + ' ' + (m.text || '') + ' ' + (m.org || '') : '')).toLowerCase();
-          if (hay.indexOf(term) < 0) continue;
-        }
-        any = true;
-        blocks += '<div class="gblock"><h4><span>' + AR(i + 1) + '.</span>' + esc(gs[i]) + '</h4>' +
-          matHtml(m) + '<p class="note">اتعلم أو نفّذ الهدف ده، واتعلم المطلوب منك.</p></div>';
-      }
-      if (!any) continue;
-      var pod = '<div class="podrow"><b>' + dayName(d) + '</b>' +
-        (POD[d] ? '<audio controls preload="metadata" src="' + POD[d] + '"></audio>' : '<span class="podsoon">الحلقة لسه ما نزلتش</span>') +
-        '</div>';
-      html += '<details class="dayacc" id="d' + d + '"><summary>اليوم ' + AR(d) + '</summary>' + pod + blocks + '</details>';
+  function platformOf(text) {
+    var hay = String(text || '').toLowerCase();
+    for (var i = 0; i < PLATS.length; i++) {
+      if (PLATS[i] && hay.indexOf(String(PLATS[i]).toLowerCase()) > -1) return PLATS[i];
     }
-    daysList.innerHTML = html || '<p class="note">مفيش حاجة مطابقة للفلتر ده.</p>';
+    return '';
   }
 
-  function paint() { paintDays(); }
-  [q, fd].forEach(function (el) { el.addEventListener('input', paint); el.addEventListener('change', paint); });
-  paint();
+  /* كل المواد: المواد المنسوبة لأهداف + أي مصادر مرفوعة في المكتبة */
+  var ITEMS = MATS.map(function (m) {
+    return {
+      day: Number(m.day) || 0, goal: Number(m.goal) || 0, kind: m.kind || 'text',
+      title: m.title || '', body: m.text || '', org: m.org || '', src: m.src || '', url: m.url || '',
+      meta: m.mins || ''
+    };
+  });
+
+  function itemHtml(it) {
+    var tags = '';
+    if (it.day) tags += '<span class="ptag day">اليوم ' + AR(it.day) + '</span>';
+    tags += '<span class="mat-k ' + esc(it.kind) + '">' + (KIND[it.kind] || '') + '</span>';
+    if (it.plat) tags += '<span class="ptag plat">' + esc(it.plat) + '</span>';
+
+    var head = '<div class="pitem-h"><b>' + esc(it.title || 'مادة') + '</b>' + tags + '</div>';
+    var meta = [];
+    if (it.goal) meta.push('الهدف ' + AR(it.goal));
+    if (it.org) meta.push('الجهة: ' + it.org);
+    if (it.meta) meta.push(it.meta);
+    var metaHtml = meta.length ? '<p class="pitem-meta">' + esc(meta.join(' · ')) + '</p>' : '';
+
+    var inner = '';
+    if (it.kind === 'image' && (it.src || it.url)) {
+      inner = '<img class="mat-img" src="' + esc(it.src || it.url) + '" alt="" loading="lazy">';
+    } else if (it.kind === 'video' && (it.src || it.url)) {
+      inner = '<video controls preload="metadata" src="' + esc(it.src || it.url) + '"></video>';
+    } else if (it.kind === 'audio' && (it.src || it.url)) {
+      inner = '<audio controls preload="metadata" src="' + esc(it.src || it.url) + '"></audio>';
+    } else if (it.kind === 'link' && it.url) {
+      inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">افتح المادة</a>';
+    } else if (it.body) {
+      var line = it.org ? '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + esc(it.org) + '</p>' : '';
+      var ps = String(it.body).split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+      inner = '<div class="mat"><details class="mat-det"><summary>النص</summary>' + line + '<div class="mat-body">' + ps + '</div>' + line + '</details></div>';
+    } else if (it.url) {
+      inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">افتح المادة</a>';
+    } else {
+      inner = '<p class="pitem-meta">المادة بتتجهز.</p>';
+    }
+    return '<article class="pitem">' + head + metaHtml + inner + '</article>';
+  }
+
+  function paint() {
+    var term = (q.value || '').trim().toLowerCase();
+    var daySel = fd.value, kindSel = fk.value, platSel = fp.value;
+    var shown = 0, html = '';
+    ITEMS.forEach(function (it) {
+      if (daySel && String(it.day) !== daySel) return;
+      if (kindSel && it.kind !== kindSel) return;
+      if (platSel && it.plat !== platSel) return;
+      if (term) {
+        var hay = [it.title, it.body, it.org, it.meta, it.plat, (it.day ? 'اليوم ' + AR(it.day) + ' ' + it.day : '')].join(' ').toLowerCase();
+        if (hay.indexOf(term) < 0) return;
+      }
+      shown++;
+      html += itemHtml(it);
+    });
+    pool.innerHTML = html || '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
+    countEl.textContent = shown ? (AR(shown) + ' مادة من ' + AR(ITEMS.length)) : '';
+  }
+
+  [q, fd, fk, fp].forEach(function (el) { el.addEventListener('input', paint); el.addEventListener('change', paint); });
+
+  /* نجيب المنصات وبعدين نرمّز المواد ونرسم */
+  (async function boot() {
+    try {
+      var list = await DB.platforms();
+      PLATS = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
+    } catch (e) { PLATS = []; }
+    if (!PLATS.length) PLATS = ['Appen', 'Outlier'];
+    fillPlats();
+    ITEMS.forEach(function (it) { it.plat = platformOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta); });
+    try {
+      var res = await DB.resources();
+      (res || []).forEach(function (r) {
+        ITEMS.push({
+          day: Number(r.day) || 0, goal: 0, kind: r.kind || 'link', title: r.title || '',
+          body: r.body || '', org: '', src: r.path || '', url: r.url || '', meta: r.meta || ''
+        });
+      });
+    } catch (e) {}
+    ITEMS.forEach(function (it) {
+      if (it.plat === undefined) it.plat = platformOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
+    });
+    ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
+    paint();
+  })();
 })();
 </script>
 </body>
