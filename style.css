@@ -696,12 +696,13 @@ a.pod-link:hover{border-color:var(--warn)}
 .podtop{display:flex;justify-content:flex-start;margin:0 0 8px}
 
 /* ===== تلوين متبادل للخلفيات (زي جداول الإكسيل) — لون الخلفية بس ===== */
-.steps>.step:nth-child(even){background:rgba(255,255,255,.04)}
-.ep>.ep-card:nth-child(even){background:var(--surface2)}
-.goals>.goal-row:nth-child(even){background:#212b35}
-.platlist>.plat-row:nth-child(even){background:#212b35}
-.goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.04)}
-.gcards>.gcard:nth-child(even){background:var(--surface2)}
-.acards>.acard:nth-child(even){background:var(--surface2)}
-.adm-cat>.res-row:nth-child(even){background:var(--surface2)}
-table tbody>tr:nth-child(even)>td,table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.04)}
+:root{--zebra:#26313d}
+.steps>.step:nth-child(even){background:rgba(255,255,255,.10)}
+.ep>.ep-card:nth-child(even){background:var(--zebra)}
+.goals>.goal-row:nth-child(even){background:#2a3542}
+.platlist>.plat-row:nth-child(even){background:#2a3542}
+.goals-edit>.goal-edit:nth-child(even){background:rgba(255,255,255,.10)}
+.gcards>.gcard:nth-child(even){background:var(--zebra)}
+.acards>.acard:nth-child(even){background:var(--zebra)}
+.adm-cat>.res-row:nth-child(even){background:var(--zebra)}
+table tbody>tr:nth-child(even)>td,table tbody>tr:nth-child(even)>th{background:rgba(255,255,255,.10)}
