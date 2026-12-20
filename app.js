@@ -504,19 +504,25 @@ function goalMaterial(D, g) {
   if (!m) return SRC_PENDING;
   const title = m.title ? `<span class="mat-t">${esc(m.title)}</span>` : '';
   const mins = m.mins ? `<span class="mat-mins">${esc(m.mins)}</span>` : '';
+  let head, player = '';
   if (m.kind === 'audio') {
-    return `<div class="mat"><div class="mat-h"><span class="mat-k audio">صوت</span>${title}${mins}</div>` +
-      `<audio controls preload="metadata" src="${esc(m.src || '')}"></audio></div>`;
+    head = `<span class="mat-k audio">صوت</span>`;
+    player = `<audio controls preload="metadata" src="${esc(m.src || '')}"></audio>`;
+  } else if (m.kind === 'video') {
+    head = `<span class="mat-k vid">فيديو</span>`;
+    player = `<video controls preload="metadata" src="${esc(m.src || '')}"></video>`;
+  } else {
+    head = `<span class="mat-k txt">نص</span>`;
   }
-  if (m.kind === 'video') {
-    return `<div class="mat"><div class="mat-h"><span class="mat-k vid">فيديو</span>${title}${mins}</div>` +
-      `<video controls preload="metadata" src="${esc(m.src || '')}"></video></div>`;
+  /* النص المختصر تحت كل مادة: accordion، وفوقه وتحتيه سطر الجهة */
+  let textBlock = '';
+  if (String(m.text || '').trim()) {
+    const org = esc(m.org || '');
+    const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${org}</p>`;
+    const body = String(m.text).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
+    textBlock = `<details class="mat-det"><summary>النص</summary>${line}<div class="mat-body">${body}</div>${line}</details>`;
   }
-  const org = esc(m.org || '');
-  const body = String(m.text || '').split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
-  const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${org}</p>`;
-  return `<div class="mat"><div class="mat-h"><span class="mat-k txt">نص</span>${title}${mins}</div>` +
-    `<details class="mat-det"><summary>اقرا النص</summary>${line}<div class="mat-body">${body}</div>${line}</details></div>`;
+  return `<div class="mat"><div class="mat-h">${head}${title}${mins}</div>${player}${textBlock}</div>`;
 }
 
 function ytId(u) {
