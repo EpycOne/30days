@@ -688,3 +688,7 @@ a.pod-link:hover{border-color:var(--warn)}
 /* تكبير خط بادج «أهداف اليوم» وبادج نوع المادة ليطابق خط «النص» (15px) */
 .taskhead .tag{font-size:15px}
 .mat-k{font-size:15px}
+
+/* صندوق البودكاست جوه صفحة اليوم — على اليمين بعد بلوك أهداف اليوم */
+.podbox{margin:6px 0 16px;display:flex;justify-content:flex-start}
+.podbox audio{width:100%;max-width:560px;height:44px;border-radius:12px;background:var(--surface2)}

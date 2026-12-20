@@ -286,11 +286,15 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-          ${EPISODES[D] ? `<a class="btn ghost sm pod-link" href="${EPISODES[D]}">البودكاست</a>` : ''}
+          ${EPISODES[D] ? `<button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>` : ''}
           ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
+
+    const podHost = EPISODES[D]
+      ? `<div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>`
+      : '';
 
     const body = !readOk
       ? `<div class="empty"><div class="ico">!</div><b>مش قادر أقرا حالة اليوم ${AR(D)}</b><p>القراءة فشلت، ومفيش أي حاجة اتغيّرت. حدّث الصفحة وجرّب تاني.</p></div>`
@@ -310,6 +314,7 @@ async function pageProgress() {
     host.innerHTML = `
       <div class="task">
         ${head}
+      ${podHost}
         ${body}
         <div class="taskacts">
           ${hasOwnState ? `<button class="btn ghost sm" id="resetMyDay" type="button">تصفير اليوم</button>` : ''}
@@ -360,6 +365,21 @@ async function pageProgress() {
       b.textContent = box.hidden ? 'اقرا النص' : 'اقفل النص';
       b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true');
     });
+
+    /* البودكاست: بيشتغل في نفس الصفحة — مفيش أي انتقال لصفحة تانية */
+    const podBtn = $('#podBtn'), podBox = $('#podHost');
+    if (podBtn && podBox) {
+      const player = podBox.querySelector('audio');
+      podBtn.onclick = () => {
+        podBox.hidden = false;
+        if (player) {
+          if (player.paused) { const p = player.play(); if (p && p.catch) p.catch(() => { }); }
+          else player.pause();
+        }
+      };
+      if (player) player.addEventListener('play', () => { podBtn.textContent = 'إيقاف البودكاست'; });
+      if (player) player.addEventListener('pause', () => { podBtn.textContent = 'البودكاست'; });
+    }
 
     const back = $('#backToday');
     if (back) back.onclick = () => {
@@ -640,7 +660,7 @@ async function pageLibrary() {
 
   if (!me) {
     host.innerHTML = `<div class="empty"><div class="ico">◫</div><b>سجّل دخولك الأول</b>
-      <p>المكتبة لأعضاء المجموعة. ادخل باسمك ورقمك السري وهتلاقي كل المصادر هنا.</p>
+      <p>المكتبة لأعضاء المجموعة. ادخل باسمك ورقمك السري وهتلاقي كل مصادر التعلّم هنا.</p>
       <div style="margin-top:16px"><a class="btn" href="index.html?login=1">دخول</a></div></div>`;
     return;
   }
@@ -1309,4 +1329,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (h) h.innerHTML = `<div class="empty"><b>حصلت مشكلة في تحميل البيانات</b><p>جرّب تحدّث الصفحة.</p></div>`;
   }
 });
+})();
+
+/* مستوى الصوت جلوبال: أي تغيير في أي مشغل بيتحفظ وبيتطبّق على كل المشغلات */
+(function globalVolume() {
+  var KEY = 'f30vol';
+  function stored() {
+    var v = parseFloat(localStorage.getItem(KEY));
+    return (v >= 0 && v <= 1) ? v : 1;
+  }
+  var applying = false;
+  function applyAll(v) {
+    applying = true;
+    document.querySelectorAll('audio,video').forEach(function (m) {
+      try { if (Math.abs(m.volume - v) > 0.001) m.volume = v; } catch (e) { }
+    });
+    applying = false;
+  }
+  document.addEventListener('volumechange', function (e) {
+    var t = e.target;
+    if (!t || (t.tagName !== 'AUDIO' && t.tagName !== 'VIDEO')) return;
+    if (applying) return;
+    try { localStorage.setItem(KEY, String(t.volume)); } catch (err) { }
+    applyAll(t.volume);
+  }, true);
+  function scan() { applyAll(stored()); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan);
+  else scan();
+  setInterval(scan, 1500);
+  window.__applyVolume = scan;
 })();
