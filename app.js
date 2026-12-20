@@ -195,21 +195,22 @@ async function pageProgress() {
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
   let openDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : currentDay;
 
-  /* التقدم الكلي بقى بالأهداف: اللي خلص من إجمالي أهداف الأيام */
+  /* التقدم بالأيام: اليوم بيتقفل لما كل أهدافه تبقى «خلصته».
+     الرقم بييجي من progress_totals_v2 في القاعدة، ومفيش حساب محلي بديل. */
   const totals = await DB.goalTotals().catch(() => null);
-  const totalGoals = totals ? (totals.totalGoals || 0) : 0;
-  const doneGoals = totals ? (totals.doneGoals || 0) : 0;
+  const daysDone = totals && typeof totals.daysDone === 'number' ? totals.daysDone : null;
+  const daysTotal = (totals && typeof totals.daysTotal === 'number' && totals.daysTotal) ? totals.daysTotal : DAYS;
 
   $('#greet').textContent = 'أهلاً ' + me.name;
   /* العنوان بيتبع اليوم المفتوح، وبرقم اليوم بس */
   const paintEyebrow = () => { $('#eyebrow').textContent = `اليوم ${AR(openDay)}`; };
   paintEyebrow();
-  if (totalGoals) {
-    $('#doneLabel').textContent = `${AR(doneGoals)} من ${AR(totalGoals)} هدف خلصته`;
-    $('#pct').textContent = `٪${AR(Math.round(doneGoals / totalGoals * 100))} من الأهداف`;
+  if (daysDone === null) {
+    $('#doneLabel').textContent = `— يوم خلصته من ${AR(daysTotal)}`;
+    $('#pct').textContent = 'العدد مش متاح دلوقتي';
   } else {
-    $('#doneLabel').textContent = `${AR(doneCount)} ${doneCount === 1 ? 'يوم خلصته' : 'أيام خلصتها'} من ${AR(DAYS)}`;
-    $('#pct').textContent = `٪${AR(Math.round(doneCount / DAYS * 100))} من الطريق`;
+    $('#doneLabel').textContent = `${AR(daysDone)} يوم خلصته من ${AR(daysTotal)}`;
+    $('#pct').textContent = `٪${AR(Math.round(daysDone / daysTotal * 100))} من الطريق`;
   }
 
   const segs = $('#segs');

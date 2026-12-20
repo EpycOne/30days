@@ -160,9 +160,9 @@ window.DB = (() => {
         save(db);
         return { ok: true, day: day, doneCount: m.doneCount };
       },
-      /* إجمالي الأهداف وكم واحد خلصه العضو — بيغذّي شريط التقدم */
+      /* التقدم بالأيام: كام يوم كل أهدافه خلصت، من ٣٠ */
       async goalTotals() {
-        const s = readSession(); if (!s) return { totalGoals: 0, doneGoals: 0, daysComplete: 0, doneCount: 0 };
+        const s = readSession(); if (!s) return { daysDone: 0, daysTotal: DAYS, totalGoals: 0, doneGoals: 0 };
         const db = load();
         let total = 0, done = 0, days = 0;
         Object.keys(db.tasks || {}).forEach(k => {
@@ -174,8 +174,7 @@ window.DB = (() => {
           goals.forEach((_, i) => { if (st[i] === 'done') done++; else all = false; });
           if (all) days++;
         });
-        const m = db.members.find(x => x.id === s.id);
-        return { totalGoals: total, doneGoals: done, daysComplete: days, doneCount: m ? (m.doneCount || 0) : 0 };
+        return { daysDone: days, daysTotal: DAYS, totalGoals: total, doneGoals: done };
       },
       async members() {
         return load().members.map(pub).sort((a, b) => b.doneCount - a.doneCount);
@@ -447,12 +446,13 @@ window.DB = (() => {
         try { return await rpc('reset_day_v2', { p_token: token(), p_day: day }); }
         catch (e) { return { ok: false, error: 'needs_sql' }; }
       },
+      /* التقدم بالأيام من الدالة نفسها — مفيش حساب محلي بديل */
       async goalTotals() {
         try {
           const r = await rpc('progress_totals_v2', { p_token: token() });
-          if (r && r.totalGoals !== undefined) return r;
-        } catch (e) { }
-        return null;
+          if (r && typeof r.daysDone === 'number') return r;
+          return null;
+        } catch (e) { return null; }
       },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
