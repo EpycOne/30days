@@ -189,30 +189,47 @@
 
   q.addEventListener('input', paint);
 
-  /* نجيب المنصات وبعدين نرمّز المواد ونرسم */
+  /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
+  function tagAndSort() {
+    ITEMS.forEach(function (it) {
+      it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
+    });
+    ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
+  }
+
+  PLATS = ['Appen', 'Outlier'];
+  buildChips();
+  syncChips();
+  tagAndSort();
+  paint();
+
   (async function boot() {
     try {
       var list = await DB.platforms();
-      PLATS = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
-    } catch (e) { PLATS = []; }
-    if (!PLATS.length) PLATS = ['Appen', 'Outlier'];
-    buildChips();
-    syncChips();
-    ITEMS.forEach(function (it) { it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta); });
+      var names = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
+      if (names.length) {
+        var merged = names.slice();
+        PLATS.forEach(function (p) { if (merged.indexOf(p) < 0) merged.push(p); });
+        PLATS = merged;
+        buildChips();
+        syncChips();
+        tagAndSort();
+        paint();
+      }
+    } catch (e) {}
     try {
       var res = await DB.resources();
-      (res || []).forEach(function (r) {
-        ITEMS.push({
-          day: Number(r.day) || 0, goal: 0, kind: r.kind || 'link', title: r.title || '',
-          body: r.body || '', org: '', src: r.path || '', url: r.url || '', meta: r.meta || ''
+      if (res && res.length) {
+        res.forEach(function (r) {
+          ITEMS.push({
+            day: Number(r.day) || 0, goal: 0, kind: r.kind || 'link', title: r.title || '',
+            body: r.body || '', org: '', src: r.path || '', url: r.url || '', meta: r.meta || ''
+          });
         });
-      });
+        tagAndSort();
+        paint();
+      }
     } catch (e) {}
-    ITEMS.forEach(function (it) {
-      if (!it.plats) it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
-    });
-    ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
-    paint();
   })();
 })();
 </script>
