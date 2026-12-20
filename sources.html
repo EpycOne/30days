@@ -17,6 +17,10 @@
 .pitem-meta{color:var(--muted);font-size:13.5px;margin:6px 0 0}
 .pitem .mat{margin-top:10px}
 .pitem .btn{margin-top:10px}
+.chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.chips-row .lbl{color:var(--muted);font-size:13px;font-weight:800;align-self:center;min-width:52px}
+.chip{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 13px;font-size:14px;font-family:inherit;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}
 </style>
 </head>
 <body data-page="library">
@@ -40,16 +44,11 @@
 
   <div class="bank-tools">
     <input id="q" type="search" placeholder="ابحث باسم المادة أو الجهة…" aria-label="بحث">
-    <select id="fDay" aria-label="اليوم"><option value="">كل الأيام</option></select>
-    <select id="fKind" aria-label="نوع المادة">
-      <option value="">كل الأنواع</option>
-      <option value="text">نص</option>
-      <option value="image">صورة</option>
-      <option value="video">فيديو</option>
-      <option value="audio">صوت</option>
-    </select>
-    <select id="fPlat" aria-label="المنصة"><option value="">كل المنصات</option></select>
   </div>
+
+  <div class="chips-row" id="dayChips"><span class="lbl">اليوم</span></div>
+  <div class="chips-row" id="kindChips"><span class="lbl">النوع</span></div>
+  <div class="chips-row" id="platChips"><span class="lbl">المنصة</span></div>
 
   <p class="note" id="count"></p>
   <div class="pool" id="pool"></div>
@@ -70,24 +69,48 @@
   var MATS = window.MATERIALS || [];
   var KIND = { audio: 'صوت', video: 'فيديو', text: 'نص', image: 'صورة', file: 'ملف', link: 'لينك' };
 
-  var q = document.getElementById('q'), fd = document.getElementById('fDay'),
-      fk = document.getElementById('fKind'), fp = document.getElementById('fPlat'),
-      pool = document.getElementById('pool'), countEl = document.getElementById('count');
+  var q = document.getElementById('q'), pool = document.getElementById('pool'), countEl = document.getElementById('count');
+  var dayChips = document.getElementById('dayChips'), kindChips = document.getElementById('kindChips'), platChips = document.getElementById('platChips');
+  var SEL = { day: {}, kind: {}, plat: {} };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  for (var d = 1; d <= 30; d++) fd.insertAdjacentHTML('beforeend', '<option value="' + d + '">اليوم ' + AR(d) + '</option>');
+  function chip(label, key, val) {
+    return '<button type="button" class="chip" data-key="' + key + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
+  }
+  function buildChips() {
+    var html = '<span class="lbl">اليوم</span>' + '<button type="button" class="chip on" data-key="day" data-val="">كل الأيام</button>';
+    for (var d = 1; d <= 30; d++) html += chip(AR(d), 'day', d);
+    dayChips.innerHTML = html;
+
+    var kh = '<span class="lbl">النوع</span>' + '<button type="button" class="chip on" data-key="kind" data-val="">كل الأنواع</button>';
+    [['text', 'نص'], ['image', 'صورة'], ['video', 'فيديو']].forEach(function (k) { kh += chip(k[1], 'kind', k[0]); });
+    kindChips.innerHTML = kh;
+
+    var ph = '<span class="lbl">المنصة</span>' + '<button type="button" class="chip on" data-key="plat" data-val="">كل المنصات</button>';
+    PLATS.forEach(function (p) { ph += chip(p, 'plat', p); });
+    platChips.innerHTML = ph;
+
+    document.querySelectorAll('.chips-row .chip').forEach(function (b) {
+      b.addEventListener('click', function () { toggle(b.dataset.key, b.dataset.val); });
+    });
+  }
+  function toggle(key, val) {
+    if (val === '') { SEL[key] = {}; }
+    else { if (SEL[key][val]) delete SEL[key][val]; else SEL[key][val] = 1; }
+    syncChips();
+    paint();
+  }
+  function syncChips() {
+    document.querySelectorAll('.chips-row .chip').forEach(function (b) {
+      var k = b.dataset.key, v = b.dataset.val;
+      var on = v === '' ? Object.keys(SEL[k]).length === 0 : !!SEL[k][v];
+      b.classList.toggle('on', on);
+    });
+  }
 
   /* المنصات: من قاعدة البيانات، ولو فاضية نستخدم المتاح في المواد */
   var PLATS = [];
-  function fillPlats() {
-    var seen = {};
-    PLATS.forEach(function (p) {
-      if (seen[p] || !p) return;
-      seen[p] = 1;
-      fp.insertAdjacentHTML('beforeend', '<option value="' + esc(p) + '">' + esc(p) + '</option>');
-    });
-  }
 
   function platsOf(text) {
     var hay = String(text || '').toLowerCase();
@@ -139,12 +162,15 @@
 
   function paint() {
     var term = (q.value || '').trim().toLowerCase();
-    var daySel = fd.value, kindSel = fk.value, platSel = fp.value;
+    var days = Object.keys(SEL.day), kinds = Object.keys(SEL.kind), plats = Object.keys(SEL.plat);
     var shown = 0, html = '';
     ITEMS.forEach(function (it) {
-      if (daySel && String(it.day) !== daySel) return;
-      if (kindSel && it.kind !== kindSel) return;
-      if (platSel && (it.plats || []).indexOf(platSel) < 0) return;
+      if (days.length && days.indexOf(String(it.day)) < 0) return;
+      if (kinds.length && kinds.indexOf(it.kind) < 0) return;
+      if (plats.length) {
+        var hit = (it.plats || []).some(function (p) { return plats.indexOf(p) > -1; });
+        if (!hit) return;
+      }
       if (term) {
         var hay = [it.title, it.body, it.org, it.meta, (it.plats || []).join(' '), (it.day ? 'اليوم ' + AR(it.day) + ' ' + it.day : '')].join(' ').toLowerCase();
         if (hay.indexOf(term) < 0) return;
@@ -153,15 +179,15 @@
       html += itemHtml(it);
     });
     if (!html) {
-      html = daySel && !kindSel && !platSel && !term
-        ? '<p class="note">مفيش مواد لليوم ' + AR(daySel) + ' لسه.</p>'
+      html = (days.length === 1 && !kinds.length && !plats.length && !term)
+        ? '<p class="note">مفيش مواد لليوم ' + AR(days[0]) + ' لسه.</p>'
         : '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
     }
     pool.innerHTML = html;
     countEl.textContent = shown ? (AR(shown) + ' مادة من ' + AR(ITEMS.length)) : '';
   }
 
-  [q, fd, fk, fp].forEach(function (el) { el.addEventListener('input', paint); el.addEventListener('change', paint); });
+  q.addEventListener('input', paint);
 
   /* نجيب المنصات وبعدين نرمّز المواد ونرسم */
   (async function boot() {
@@ -170,7 +196,8 @@
       PLATS = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
     } catch (e) { PLATS = []; }
     if (!PLATS.length) PLATS = ['Appen', 'Outlier'];
-    fillPlats();
+    buildChips();
+    syncChips();
     ITEMS.forEach(function (it) { it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta); });
     try {
       var res = await DB.resources();
