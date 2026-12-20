@@ -40,7 +40,7 @@
 
 <main class="wrap">
   <p class="eyebrow">مصادر التعلّم</p>
-  <h1>البودكاست والأيام في مكان واحد</h1>
+  <h1>كل يوم: البودكاست وأهدافه ومصادرها</h1>
 
   <div class="bank-tools">
     <input id="q" type="search" placeholder="ابحث باسم الهدف أو المادة أو الجهة…" aria-label="بحث">
@@ -52,11 +52,6 @@
     </select>
     <select id="fDay" aria-label="اليوم"><option value="">كل الأيام</option></select>
   </div>
-
-  <section id="podBlock">
-    <h2 style="font-size:22px;margin:22px 0 12px">البودكاست</h2>
-    <div id="podList"></div>
-  </section>
 
   <section id="daysBlock">
     <h2 style="font-size:22px;margin:26px 0 12px">الأيام</h2>
@@ -83,7 +78,7 @@
   var KIND = { audio: 'صوت', video: 'فيديو', text: 'نص', image: 'صورة' };
 
   var q = document.getElementById('q'), fk = document.getElementById('fKind'), fd = document.getElementById('fDay');
-  var podList = document.getElementById('podList'), daysList = document.getElementById('daysList');
+  var daysList = document.getElementById('daysList');
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
@@ -104,20 +99,6 @@
     var line = '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + org + '</p>';
     var ps = String(m.text || '').split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
     return '<div class="mat">' + head + '<details class="mat-det"><summary>النص</summary>' + line + '<div class="mat-body">' + ps + '</div>' + line + '</details></div>';
-  }
-
-  function paintPod() {
-    var term = (q.value || '').trim().toLowerCase();
-    var daySel = fd.value;
-    var html = '';
-    for (var d = 1; d <= 30; d++) {
-      if (daySel && String(d) !== daySel) continue;
-      if (term && dayName(d).toLowerCase().indexOf(term) < 0) continue;
-      html += '<div class="podrow"><b>' + dayName(d) + '</b>' +
-        (POD[d] ? '<audio controls preload="metadata" src="' + POD[d] + '"></audio>' : '<span class="podsoon">الحلقة لسه ما نزلتش</span>') +
-        '</div>';
-    }
-    podList.innerHTML = html || '<p class="note">مفيش حلقة مطابقة.</p>';
   }
 
   function paintDays() {
@@ -141,12 +122,15 @@
           matHtml(m) + '<p class="note">اتعلم أو نفّذ الهدف ده، واتعلم المطلوب منك.</p></div>';
       }
       if (!any) continue;
-      html += '<details class="dayacc" id="d' + d + '"><summary>اليوم ' + AR(d) + '</summary>' + blocks + '</details>';
+      var pod = '<div class="podrow"><b>' + dayName(d) + '</b>' +
+        (POD[d] ? '<audio controls preload="metadata" src="' + POD[d] + '"></audio>' : '<span class="podsoon">الحلقة لسه ما نزلتش</span>') +
+        '</div>';
+      html += '<details class="dayacc" id="d' + d + '"><summary>اليوم ' + AR(d) + '</summary>' + pod + blocks + '</details>';
     }
     daysList.innerHTML = html || '<p class="note">مفيش حاجة مطابقة للفلتر ده.</p>';
   }
 
-  function paint() { paintPod(); paintDays(); }
+  function paint() { paintDays(); }
   [q, fk, fd].forEach(function (el) { el.addEventListener('input', paint); el.addEventListener('change', paint); });
   paint();
 })();
