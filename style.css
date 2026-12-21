@@ -277,9 +277,9 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 }
 @media (min-width:768px){ .atable-wrap{display:block} .acards{display:none} }
 /* group name sub-label */
-tbody th small{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
+tbody th small,tbody th small.ok{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
 tbody th small.late{color:var(--warn)}
-tbody th small.ok{color:var(--accent)}
+tbody th small.ok{color:var(--muted)}
 .gcard-foot{margin-top:10px;font-size:12px;color:var(--muted)}
 .gcard-foot .late{color:var(--warn)}
 .gcard-foot .ok{color:var(--accent)}
