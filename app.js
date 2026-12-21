@@ -1187,7 +1187,9 @@ async function adminPanel() {
     $$('.goal-edit', $('#goalsEdit')).forEach(row => {
       const goal = String((row.querySelector('[data-goal]') || {}).value || '').trim();
       const src = rowSource(row);
-      const ok = hasSource(src) || !goal;      /* الصف الفاضي مش هدف */
+      /* مصدر متجهّز في الصف (لسه ما اتحفظش) كفاية عشان الصف ما يبقاش «ناقص» */
+      const staged = row.querySelectorAll('.ge-new').length > 0;
+      const ok = hasSource(src) || staged || !goal;
       row.classList.toggle('miss', !ok);
       const chip = row.querySelector('[data-miss]');
       if (chip) chip.hidden = ok;
