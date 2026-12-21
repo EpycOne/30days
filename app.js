@@ -1100,6 +1100,15 @@ async function adminPanel() {
     if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
     const btn = box.querySelector('[data-stage-save]');
     if (btn) btn.disabled = true;
+    /* الهدف الجديد نفسه لازم يتحفظ الأول، وإلا المصدر يبقى مربوط بهدف مش موجود */
+    const goals = readGoals();
+    const savedTask = await DB.admin.saveTask(day, goals, goals.map(() => null)).catch(() => null);
+    if (!savedTask || savedTask.ok === false) {
+      if (btn) btn.disabled = false;
+      toast('مش اتحفظ الهدف، جرّب تاني');
+      return;
+    }
+    tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null) });
     const mode = (box.querySelector('[data-n-mode]') || {}).value || 'new';
     let res = null;
     if (mode === 'lib') {
