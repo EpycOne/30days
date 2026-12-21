@@ -244,6 +244,15 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .inp{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:16px;width:100%;resize:vertical;line-height:1.7}
 .inp::placeholder{color:#5f6f7c}
 .daypick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+/* بلوك «الرحلة» في الصفحة الرئيسية — فوق «انضم للمجموعة» */
+.journey{margin:26px 0}
+.journey-card{background:linear-gradient(180deg,#12202a,#0f1720);border:1px solid #1f3b45;border-radius:18px;padding:22px}
+.journey-title{font-size:clamp(26px,4vw,38px);margin:6px 0 10px;line-height:1.25}
+.journey-sub{color:#c7d3de;font-size:clamp(15px,2vw,18px);line-height:1.9;margin:0 0 16px}
+#journeyAudio{width:100%;height:48px;border-radius:12px;background:var(--surface2)}
+.journey-acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.journey-len{color:var(--muted);font-size:14px}
+@media (max-width:767px){ .journey-card{padding:18px} #journeyAudio{height:52px} .journey-acts .btn{width:100%} }
 .savebar{display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
 .savebar[hidden]{display:none}
 .savebar .btn{flex:1 1 0;min-width:0;padding:12px 10px;font-size:15px;white-space:nowrap}
