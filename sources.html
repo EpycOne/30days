@@ -20,6 +20,7 @@
 .chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .chips-row .lbl{color:var(--muted);font-size:13px;font-weight:800;align-self:center;min-width:52px}
 .chip{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 13px;font-size:14px;font-family:inherit;cursor:pointer}
+.chip.d{padding:3px 7px;font-size:12.5px;min-width:30px;display:inline-flex;align-items:center;justify-content:center;line-height:1.5}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}
 </style>
 </head>
@@ -76,12 +77,12 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  function chip(label, key, val) {
-    return '<button type="button" class="chip" data-key="' + key + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
+  function chip(label, key, val, extra) {
+    return '<button type="button" class="chip' + (extra ? ' ' + extra : '') + '" data-key="' + key + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
   }
   function buildChips() {
     var html = '<span class="lbl">اليوم</span>' + '<button type="button" class="chip on" data-key="day" data-val="">كل الأيام</button>';
-    for (var d = 1; d <= 30; d++) html += chip(AR(d), 'day', d);
+    for (var d = 1; d <= 30; d++) html += chip(AR(d), 'day', d, 'd');
     dayChips.innerHTML = html;
 
     var kh = '<span class="lbl">النوع</span>' + '<button type="button" class="chip on" data-key="kind" data-val="">كل الأنواع</button>';
@@ -123,7 +124,7 @@
     return {
       day: Number(v.day) || 0, goal: Number(v.goal) || 0, kind: 'video',
       title: v.title || '', body: '', org: v.channel || '', src: '', url: v.url || '',
-      meta: (v.from ? 'من ' + v.from + (v.to ? ' لـ ' + v.to : '') : ''), plats: ['YouTube']
+      meta: (v.from ? 'من ' + v.from + (v.to ? ' لـ ' + v.to : '') : ''), plats: []
     };
   });
 
@@ -142,6 +143,7 @@
     if (it.day) tags += '<span class="ptag day">اليوم ' + AR(it.day) + '</span>';
     tags += '<span class="mat-k ' + esc(it.kind) + '">' + (KIND[it.kind] || '') + '</span>';
     (it.plats || []).forEach(function (p) { tags += '<span class="ptag plat">' + esc(p) + '</span>'; });
+    if (it.kind === 'video' && it.url && /youtu/.test(it.url)) tags += '<span class="ptag src">YouTube</span>';
 
     var head = '<div class="pitem-h"><b>' + esc(it.title || 'مادة') + '</b>' + tags + '</div>';
     var meta = [];
@@ -205,13 +207,13 @@
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
   function tagAndSort() {
     ITEMS.forEach(function (it) {
-      if (it.kind === 'video' && it.url && /youtu/.test(it.url)) { it.plats = ['YouTube']; return; }
+      if (it.kind === 'video' && it.url && /youtu/.test(it.url)) { it.plats = []; return; }
       it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
     });
     ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
   }
 
-  PLATS = ['YouTube', 'Appen', 'Outlier'];
+  PLATS = [];
   buildChips();
   syncChips();
   tagAndSort();
