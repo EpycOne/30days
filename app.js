@@ -53,7 +53,11 @@ async function renderHeader() {
   try { me = await DB.me(); } catch (e) { me = null; }
   if (me) {
     slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="logoutBtn">خروج</button></div>`;
-    $('#logoutBtn').onclick = async () => { await DB.logout(); location.href = 'index.html'; };
+    $('#logoutBtn').onclick = () => askConfirm({
+      title: 'تأكيد الخروج',
+      detail: 'هتخرج من حسابك. تقدر تدخل تاني بنفس الاسم والرقم السري.',
+      onOk: async () => { await DB.logout(); location.href = 'index.html'; }
+    });
     // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
     const nav = $('.nav');
     const onAdminPage = document.body.dataset.page === 'admin';
