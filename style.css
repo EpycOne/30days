@@ -287,7 +287,9 @@ tbody th small.ok{color:var(--accent)}
 a.btn{text-decoration:none}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .member-chip{display:flex;align-items:center;gap:8px}
-.member-chip .out{font-size:12px;color:var(--muted);background:none;border:0;font-family:inherit;cursor:pointer;padding:4px 6px}
+.member-chip .out{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--text);background:none;border:0;font-family:inherit;cursor:pointer;padding:4px 6px;white-space:nowrap}
+.member-chip .out .bi{width:1.2em;height:1.2em}
+@media (max-width:640px){.member-chip .out{font-size:14.5px;gap:5px}}
 .member-chip .out:hover{color:var(--text)}
 .overlay{position:fixed;inset:0;background:rgba(4,6,9,.72);display:grid;place-items:center;padding:18px;z-index:80;backdrop-filter:blur(3px)}
 .overlay[hidden]{display:none}
