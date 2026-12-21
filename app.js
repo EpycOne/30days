@@ -291,11 +291,6 @@ async function pageProgress() {
           <span class="taskhead-acts">
             ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
             <button class="btn danger sm" id="resetMyDay" type="button">تصفير اليوم</button>
-            <span class="confirm-inline" id="resetBar" hidden>
-              <span class="ci-txt">هيرجّع أهداف اليوم «لسه» عندك انت بس. متأكد؟</span>
-              <button class="btn danger sm" id="resetYes" type="button">تأكيد</button>
-              <button class="btn ghost sm" id="resetNo" type="button">إلغاء</button>
-            </span>
           </span>
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
@@ -391,26 +386,21 @@ async function pageProgress() {
       paintStrip(); paintEyebrow(); loadDay(openDay);
     };
 
-    /* تصفير اليوم: خطوتين — أول ضغطة بتفتح شريط التأكيد، والتنفيذ بعد «أيوه» */
+    /* تصفير اليوم: نافذة تأكيد واحدة */
     const btn = $('#resetMyDay');
-    if (btn) btn.onclick = () => {
-      const bar = $('#resetBar');
-      if (!bar) return;
-      bar.hidden = false;
-      const yes = $('#resetYes'); if (yes) yes.focus();
-    };
-    const no = $('#resetNo');
-    if (no) no.onclick = () => { const bar = $('#resetBar'); if (bar) bar.hidden = true; };
-    const yes = $('#resetYes');
-    if (yes) yes.onclick = async () => {
-      const r = await DB.resetDay(D).catch(() => null);
-      if (!r || !r.ok) {
-        toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني');
-        return;
+    if (btn) btn.onclick = () => askConfirm({
+      title: 'تأكيد تصفير اليوم',
+      detail: 'حالة اليوم هترجع «لسه» عندك انت بس',
+      onOk: async () => {
+        const r = await DB.resetDay(D).catch(() => null);
+        if (!r || !r.ok) {
+          toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني');
+          return;
+        }
+        toast('اليوم ' + AR(D) + ' رجع «لسه»');
+        setTimeout(() => location.reload(), 800);
       }
-      toast('اليوم ' + AR(D) + ' رجع «لسه»');
-      setTimeout(() => location.reload(), 800);
-    };
+    });
   };
 
   paintStrip();
@@ -1151,7 +1141,7 @@ async function adminPanel() {
       const what = tied.length
         ? `هيتحذف معاه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} من المكتبة`
         : 'مفيش مصادر مربوطة بالهدف ده';
-      askDelete(b, () => removeGoal(idx), what + ' — مفيش رجوع');
+      askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: what + ' — مفيش رجوع' });
     });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
@@ -1161,7 +1151,7 @@ async function adminPanel() {
       const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
       if (r && r.ok) { toast('اتحذف المصدر'); await loadLib(); paintGoals(readGoals(), []); }
       else toast('مش اتحذف، جرّب تاني');
-    }));
+    }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
     refreshRowState();
   };
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
@@ -1274,7 +1264,6 @@ async function adminPanel() {
   };
   /* الحفظ مسموح دايمًا. لو فيه هدف من غير مصدر بنسأل مرة واحدة بس،
      وبعد الحفظ التحذير الأحمر والعدّاد بيفضلوا زي ما هم. */
-  const srcConfirm = $('#srcConfirm');
   const doSave = async () => {
     const rows = readRows();
     const goals = rows.map(r => r.goal), sources = rows.map(r => r.src);
@@ -1334,15 +1323,15 @@ async function adminPanel() {
     const missing = readRows().filter(r => !hasSource(r.src) && !r.staged).length;
     if (missing) {
       refreshRowState();
-      if (srcConfirm) { srcConfirm.hidden = false; const y = $('#srcYes'); if (y) y.focus(); }
+      askConfirm({
+        title: 'تأكيد الحفظ',
+        detail: `فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر — تحب تحفظ برضه؟`,
+        onOk: () => { doSave(); }
+      });
       return false;
     }
     return doSave();
   };
-  if (srcConfirm) {
-    $('#srcYes').onclick = async () => { srcConfirm.hidden = true; await doSave(); };
-    $('#srcNo').onclick = () => { srcConfirm.hidden = true; };
-  }
   /* التنقل بين الأيام مفتوح دايمًا: اللي في الشاشة بيتحفظ كمسودة في الذاكرة
      (من غير كتابة في القاعدة) لحد ما الأدمن يحفظ بنفسه. */
   const stashDay = () => {
@@ -1391,21 +1380,59 @@ async function adminPanel() {
 
 /* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
 /* تأكيد الحذف بخطوتين على الزرار نفسه — أوضح من نافذة confirm وبتشتغل على الموبايل */
-function askDelete(btn, run, text) {
-  /* تأكيد + إلغاء جنب بعض، والإلغاء بيرجّع الزرار لحاله */
-  if (!btn.isConnected) return;
-  if (btn.parentElement && btn.parentElement.querySelector('.delbar')) return;
-  btn.dataset.armed = '1';
-  const bar = document.createElement('span');
-  bar.className = 'delbar';
-  bar.innerHTML = '<span class="delbar-t">' + esc(text || 'متأكد؟') + '</span>' +
-    '<button type="button" class="btn danger sm" data-del-ok>تأكيد الحذف</button>' +
-    '<button type="button" class="btn ghost sm" data-del-no>إلغاء</button>';
-  btn.after(bar);
-  const close = () => { if (bar.isConnected) bar.remove(); btn.dataset.armed = ''; };
-  bar.querySelector('[data-del-ok]').onclick = () => { close(); run(); };
-  bar.querySelector('[data-del-no]').onclick = close;
-  setTimeout(close, 9000);
+/* ---------- نافذة تأكيد واحدة لكل الموقع ---------- */
+let cfRun = null;
+function cfEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); cfClose(); } }
+function cfClose() {
+  const back = document.getElementById('cfBack');
+  if (back) back.hidden = true;
+  cfRun = null;
+  document.removeEventListener('keydown', cfEsc, true);
+  document.body.classList.remove('cf-open');
+}
+function cfHost() {
+  let back = document.getElementById('cfBack');
+  if (back) return back;
+  back = document.createElement('div');
+  back.id = 'cfBack';
+  back.className = 'cf-back';
+  back.hidden = true;
+  back.innerHTML = '<div class="cf-card" role="dialog" aria-modal="true" aria-labelledby="cfTitle">' +
+    '<div class="cf-t" id="cfTitle"></div>' +
+    '<div class="cf-d" id="cfDetail"></div>' +
+    '<div class="cf-btns">' +
+      '<button type="button" class="btn danger" id="cfOk">تأكيد</button>' +
+      '<button type="button" class="btn ghost" id="cfNo">إلغاء</button>' +
+    '</div></div>';
+  document.body.appendChild(back);
+  back.addEventListener('click', e => { if (e.target === back) cfClose(); });
+  back.querySelector('#cfNo').onclick = cfClose;
+  back.querySelector('#cfOk').onclick = () => {
+    const run = cfRun;
+    cfClose();
+    if (run) run();
+  };
+  return back;
+}
+/* askConfirm({title, detail, onOk}) — العنوان بيوصف الفعل، والتفصيل سطر تحت */
+function askConfirm(opts) {
+  const o = opts || {};
+  const back = cfHost();
+  document.getElementById('cfTitle').textContent = o.title || 'تأكيد';
+  const d = document.getElementById('cfDetail');
+  d.textContent = o.detail || '';
+  d.hidden = !o.detail;
+  cfRun = o.onOk || null;
+  back.hidden = false;
+  document.body.classList.add('cf-open');
+  document.addEventListener('keydown', cfEsc, true);
+  const ok = document.getElementById('cfOk');
+  if (ok) setTimeout(() => ok.focus(), 30);
+}
+/* توافق مع النداءات القديمة: askDelete(زر, تنفيذ, نص أو {title, detail}) */
+function askDelete(btn, run, opts) {
+  const o = typeof opts === 'string' ? { detail: opts } : (opts || {});
+  askConfirm(Object.assign({ title: 'تأكيد الحذف', onOk: run }, o));
 }
 
 let editingRes = null, editingPath = null, editingUrl = null, editingTopic = null, editingDay = null, libItems = [];
@@ -1597,7 +1624,7 @@ async function wireResources() {
       const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
       if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
       else toast('مش اتحذف، جرّب تاني');
-    }));
+    }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
   };
 
   $('#rFileBtn').onclick = () => $('#rFile').click();
@@ -1719,7 +1746,7 @@ async function wirePlatforms() {
         : e === 'reserved' ? '«عام» ثابت ومش بيتحذف.'
           : e === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول.'
             : 'مش اتحذفت، جرّب تاني.';
-    }));
+    }, { title: 'تأكيد حذف المنصة', detail: 'المنصة هتتشال من القايمة' }));
   };
 
   $('#platAdd').onclick = async () => {
@@ -1818,7 +1845,10 @@ async function renderMembers() {
     : e === 'needs_sql' ? 'محتاج تشغّل سكريبت الداتابيز (upgrade-members.sql) الأول.'
       : e === 'not_found' ? 'العضو مش موجود — حدّث الصفحة.'
         : 'مش حصل، جرّب تاني.';
-  $$('[data-toggle]').forEach(b => b.onclick = () => askDelete(b, async () => {
+  $$('[data-toggle]').forEach(b => b.onclick = () => {
+    const mm = members.find(x => x.id === b.dataset.toggle);
+    const willOff = !(mm && mm.disabled);
+    askDelete(b, async () => {
     const id = b.dataset.toggle;
     const m = members.find(x => x.id === id);
     const off = !(m && m.disabled);
@@ -1827,7 +1857,9 @@ async function renderMembers() {
     b.disabled = false;
     if (r && r.ok) { toast(off ? 'اتعطّل الحساب' : 'رجع الحساب يشتغل'); await adminPanel(); }
     else toast('مش حصل: ' + errMsg(r && r.error));
-  }));
+    }, { title: willOff ? 'تأكيد التعطيل' : 'تأكيد التنشيط',
+         detail: willOff ? 'الحساب مش هيعرف يدخل لحد ما ترجّعه' : 'الحساب هيرجع يدخل عادي' });
+  });
   $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.del;
     const m = members.find(x => x.id === id);
@@ -1836,12 +1868,12 @@ async function renderMembers() {
     b.disabled = false;
     if (r && r.ok) { toast('اتحذف ' + (m ? m.name : '')); await adminPanel(); }
     else toast('مش حصل: ' + errMsg(r && r.error));
-  }));
+  }, { title: 'تأكيد حذف العضو', detail: 'سجل العضو وتقدّمه هيتشالوا نهائي' }));
   $$('[data-reset]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.reset;
     try { await DB.admin.resetPin(id); toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.'); }
     catch (e) { toast('مش حصل، جرّب تاني'); }
-  }));
+  }, { title: 'تأكيد تصفير الرقم السري', detail: 'هيختار رقم جديد أول ما يدخل' }));
 }
 
 /* ---------- boot ---------- */

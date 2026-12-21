@@ -571,16 +571,7 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
 }
 
 /* شريط تأكيد التصفير: بيبان جوه الكارت بعد أول ضغطة على «تصفير اليوم» */
-.confirm-bar{
-  display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
-  margin-top:14px;padding:12px 14px;border-radius:14px;
-  background:#2a1519;border:1px solid #6b2b33;color:#f0c9c9;font-size:14.5px;line-height:1.6
-}
-.confirm-bar[hidden]{display:none}
-.confirm-bar .cf-acts{display:flex;gap:8px;flex:0 0 auto}
 @media (max-width:767px){
-  .confirm-bar{flex-direction:column;align-items:stretch}
-  .confirm-bar .cf-acts{justify-content:flex-end}
 }
 
 /* شريط أيام صفحة العضو: أرقام قابلة للضغط، بيفتح أي يوم */
@@ -756,7 +747,6 @@ a.pod-link:hover{border-color:var(--warn)}
   #toTop svg{width:24px;height:24px}}
 
 /* تأكيد التصفير جوه الهيدر جنب الزرار */
-.confirm-inline{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid #5a2723;border-radius:12px;background:#241417}
 .ci-txt{font-size:12.5px;color:#ffb3ae;line-height:1.5;max-width:260px}
 
 /* جدول الأعضاء: الرؤوس والمحتوى في النص */
@@ -820,3 +810,20 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .btn.xs{padding:4px 9px;font-size:12px;border-radius:9px}
 .renbar{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .renbar .inp{width:150px;padding:7px 10px;font-size:13.5px}
+
+/* ===== نافذة تأكيد واحدة لكل الموقع ===== */
+.cf-back{position:fixed;inset:0;background:rgba(4,6,9,.72);display:grid;place-items:center;padding:18px;z-index:120;backdrop-filter:blur(3px)}
+.cf-back[hidden]{display:none}
+.cf-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px 22px 20px;width:100%;max-width:400px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.cf-t{font-size:21px;font-weight:900;line-height:1.4;margin-bottom:8px}
+.cf-d{font-size:15px;line-height:1.8;color:var(--muted);margin-bottom:18px}
+.cf-d[hidden]{display:none}
+.cf-btns{display:flex;gap:10px;justify-content:center}
+.cf-btns .btn{flex:1 1 0;min-width:0}
+body.cf-open{overflow:hidden}
+@media (max-width:430px){
+  .cf-card{padding:20px 16px 16px;border-radius:18px}
+  .cf-t{font-size:19px}
+  .cf-btns{flex-direction:column-reverse}
+  .cf-btns .btn{width:100%}
+}
