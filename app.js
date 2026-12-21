@@ -1144,11 +1144,15 @@ async function adminPanel() {
         <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
       </div>`;
     }).join('');
-    $$('[data-del-goal]', box).forEach(b => b.onclick = () => askDelete(b, () => {
-      const rows = readRows();
-      rows.splice(+b.closest('.goal-edit').dataset.i, 1);
-      paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
-    }));
+    /* حذف الهدف بيتشال من الداتابيز: الهدف نفسه، ومصادره، وأرقام اللي بعده بتترتب */
+    $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
+      const idx = Number(b.closest('.goal-edit').dataset.i);
+      const tied = libFor(day, idx + 1);
+      const what = tied.length
+        ? `هيتحذف معاه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} من المكتبة`
+        : 'مفيش مصادر مربوطة بالهدف ده';
+      askDelete(b, () => removeGoal(idx), what + ' — مفيش رجوع');
+    });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
       if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
@@ -1170,6 +1174,39 @@ async function adminPanel() {
   }).filter(r => r.goal);
   const readGoals = () => readRows().map(r => r.goal);
   const readSources = () => readRows().map(r => r.src);
+
+  /* حذف هدف: بنشيل مصادره من المكتبة، بنحفظ الأهداف الجديدة، وبعدين بنعيد ترقيم
+     مصادر الأهداف اللي بعده عشان ما يبقوش مربوطين بأرقام قديمة (أيتام). */
+  const removeGoal = async (idx) => {
+    const goals = readGoals();
+    if (idx < 0 || idx >= goals.length) return;
+    const tied = libFor(day, idx + 1).slice();
+    let failed = 0;
+    for (const r of tied) {
+      const res = await DB.admin.deleteResource(r.id).catch(() => null);
+      if (!(res && res.ok)) failed++;
+    }
+    goals.splice(idx, 1);
+    const saved = await DB.admin.saveTask(day, goals, goals.map(() => null)).catch(() => null);
+    if (!saved || saved.ok === false) { toast('مش اتحذف، جرّب تاني'); return; }
+    /* الأهداف اللي بعد المحذوف نزلت رقم واحد — ننقل مصادرها معاها */
+    const shifted = LIB.filter(r => Number(r.day) === Number(day))
+      .filter(r => /^g\d+$/.test(String(r.topic || '')))
+      .filter(r => Number(String(r.topic).slice(1)) > idx + 1);
+    for (const r of shifted) {
+      const n = Number(String(r.topic).slice(1)) - 1;
+      const res = await DB.admin.saveResource(Object.assign({}, r, { topic: 'g' + n })).catch(() => null);
+      if (!(res && res.ok)) failed++;
+    }
+    await loadLib();
+    tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null) });
+    paintGoals(goals, []);
+    paintStrip();
+    $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
+    toast(failed
+      ? `اتحذف الهدف — بس ${AR(failed)} مصدر مش اتحذف`
+      : (tied.length ? `اتحذف الهدف و${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} من المكتبة` : 'اتحذف الهدف'));
+  };
 
 
   /* المصدر بقى إلزامي: الصف الناقص بيبان أحمر، وفوق الشاشة عدّادين —
@@ -1354,14 +1391,14 @@ async function adminPanel() {
 
 /* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
 /* تأكيد الحذف بخطوتين على الزرار نفسه — أوضح من نافذة confirm وبتشتغل على الموبايل */
-function askDelete(btn, run) {
+function askDelete(btn, run, text) {
   /* تأكيد + إلغاء جنب بعض، والإلغاء بيرجّع الزرار لحاله */
   if (!btn.isConnected) return;
   if (btn.parentElement && btn.parentElement.querySelector('.delbar')) return;
   btn.dataset.armed = '1';
   const bar = document.createElement('span');
   bar.className = 'delbar';
-  bar.innerHTML = '<span class="delbar-t">متأكد؟</span>' +
+  bar.innerHTML = '<span class="delbar-t">' + esc(text || 'متأكد؟') + '</span>' +
     '<button type="button" class="btn danger sm" data-del-ok>تأكيد الحذف</button>' +
     '<button type="button" class="btn ghost sm" data-del-no>إلغاء</button>';
   btn.after(bar);
