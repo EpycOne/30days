@@ -800,3 +800,18 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .libp-adm .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
 .libp-adm .pgbtn svg{display:block}
 .libp-adm .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}
+
+/* مصادر الهدف من داخل صف الهدف في اللوحة */
+.ge-srcadd{margin-top:8px}
+.ge-staged{display:grid;gap:8px;margin-top:8px}
+.ge-new{border:1px dashed #2c4a3a;border-radius:12px;padding:10px 12px;background:#121b20}
+.ge-new-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ge-new-h b{font-size:13.5px;color:var(--accent)}
+.ge-new .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ge-new .field{margin-bottom:8px}
+.ge-new label{font-size:12px;color:var(--muted)}
+.srcdel{background:none;border:0;color:#e2685c;font-size:16px;font-weight:900;cursor:pointer;padding:0 4px;line-height:1}
+.ge-src-list li{display:flex;align-items:center;gap:6px}
+.linkhint{margin-top:8px;font-size:13px;color:var(--muted);line-height:1.8}
+.linkhint-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.linkhint-btns .btn.on{outline:2px solid var(--accent)}

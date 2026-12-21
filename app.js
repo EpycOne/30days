@@ -987,6 +987,113 @@ async function adminPanel() {
      كل هدف ليه مصدر اختياري (نوعه ولينكه أو نصه) بيتخزن في مصفوفة موازية
      للأهداف، فالربط بينهم بالترتيب مش بالكود. */
   const SRC_KINDS = [['', 'بدون مصدر'], ['video', 'فيديو'], ['audio', 'صوت'], ['text', 'نص'], ['image', 'صورة'], ['link', 'لينك']];
+  const SRC_CATS = () => (typeof libCats === 'function' ? libCats() : ['عام']);
+  /* مصدر جديد لسه ما اتحفظش: بيتسجل في المكتبة وقت حفظ اليوم، مربوط بالهدف ده */
+  const addStaged = (row) => {
+    const host = row.querySelector('[data-staged]');
+    if (!host) return;
+    const box = document.createElement('div');
+    box.className = 'ge-new';
+    box.innerHTML = `
+      <div class="ge-new-h"><b>إضافة مصدر للهدف</b><button type="button" class="srcdel" data-drop-src title="شيله">×</button></div>
+      <div class="field"><label>المصدر</label>
+        <select class="inp" data-n-mode>
+          <option value="new">مصدر جديد أكتبه هنا</option>
+          <option value="lib">مصدر موجود في المكتبة</option>
+        </select>
+      </div>
+      <div class="field" data-n-pickwrap hidden><label>اختار من المكتبة</label>
+        <select class="inp" data-n-pick></select>
+        <div class="linkhint" data-n-hint hidden></div>
+      </div>
+      <div class="rgrid">
+        <div class="field"><label>عنوان المصدر</label><input class="inp" data-n-title placeholder="اسم المصدر"></div>
+        <div class="field"><label>النوع</label>
+          <select class="inp" data-n-kind>
+            <option value="text">نص</option>
+            <option value="video">فيديو</option>
+            <option value="image">صورة</option>
+          </select>
+        </div>
+        <div class="field"><label>التصنيف</label><select class="inp" data-n-cat>${SRC_CATS().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
+      </div>
+      <div class="field" data-n-urlwrap><label>الرابط</label><input class="inp" data-n-url dir="ltr" placeholder="https://..."></div>
+      <div class="field" data-n-bodywrap hidden><label>النص</label><textarea class="inp" data-n-body rows="4" placeholder="اكتب النص هنا…"></textarea></div>`;
+    host.appendChild(box);
+    const kind = box.querySelector('[data-n-kind]');
+    const sync = () => {
+      const k = kind.value;
+      box.querySelector('[data-n-urlwrap]').hidden = k === 'text';
+      box.querySelector('[data-n-bodywrap]').hidden = k !== 'text';
+    };
+    kind.onchange = sync; sync();
+
+    /* الاختيار من المكتبة: لو المصدر مربوط بيوم/هدف تاني بنسأل: تنقله ولا تنسخه؟ */
+    const mode = box.querySelector('[data-n-mode]');
+    const pickWrap = box.querySelector('[data-n-pickwrap]');
+    const pick = box.querySelector('[data-n-pick]');
+    const hint = box.querySelector('[data-n-hint]');
+    const newWrap = box.querySelector('[data-n-newwrap]');
+    const fillPick = () => {
+      const rows = (libItems || []).map(it => {
+        const g = String(it.topic || '').replace(/^g/, '');
+        const where = it.day ? `اليوم ${AR(it.day)}${g ? ' · هدف ' + AR(g) : ''}` : 'مش مربوط بيوم';
+        return `<option value="${esc(it.id)}">${esc(it.title || it.kind)} — ${where}</option>`;
+      }).join('');
+      pick.innerHTML = rows || '<option value="">المكتبة فاضية</option>';
+    };
+    const syncPick = () => {
+      const it = (libItems || []).find(x => x.id === pick.value);
+      box.dataset.act = '';
+      hint.hidden = false;
+      if (!it) { hint.textContent = 'المكتبة فاضية — ضيف مصدر جديد بدل كده.'; return; }
+      const g = String(it.topic || '').replace(/^g/, '');
+      const sameDay = Number(it.day) === Number(day);
+      const targetIdx = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
+      const sameGoal = g && Number(g) === targetIdx;
+      if (sameDay && sameGoal) {
+        hint.innerHTML = `المصدر ده مربوط بالهدف ده بالفعل — مفيش حاجة تتعمل.`;
+        return;
+      }
+      const where = it.day ? `اليوم ${AR(it.day)}${g ? ' هدف ' + AR(g) : ''}` : 'مش مربوط بأي يوم';
+      hint.innerHTML = `مربوط بالفعل بـ${where} — تحب تنقله هنا ولا تنسخه؟` +
+        `<div class="linkhint-btns"><button type="button" class="btn sm" data-act="move">انقله هنا</button>` +
+        `<button type="button" class="btn ghost sm" data-act="copy">انسخه هنا</button></div>`;
+      hint.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+        box.dataset.act = b.dataset.act;
+        hint.querySelectorAll('[data-act]').forEach(x => x.classList.toggle('on', x === b));
+      });
+    };
+    mode.onchange = () => {
+      const fromLib = mode.value === 'lib';
+      pickWrap.hidden = !fromLib;
+      box.querySelectorAll('[data-n-title]').forEach(e => e.closest('.field').hidden = fromLib);
+      box.querySelectorAll('[data-n-kind]').forEach(e => e.closest('.field').hidden = fromLib);
+      box.querySelectorAll('[data-n-cat]').forEach(e => e.closest('.field').hidden = fromLib);
+      box.querySelector('[data-n-urlwrap]').hidden = fromLib || kind.value === 'text';
+      box.querySelector('[data-n-bodywrap]').hidden = fromLib || kind.value !== 'text';
+      if (fromLib) { fillPick(); syncPick(); }
+    };
+    pick.onchange = syncPick;
+    box.querySelector('[data-drop-src]').onclick = () => box.remove();
+  };
+
+  const stagedOf = (row) => [...row.querySelectorAll('.ge-new')].map(box => {
+    const mode = (box.querySelector('[data-n-mode]') || {}).value || 'new';
+    if (mode === 'lib') {
+      const it = (libItems || []).find(x => x.id === (box.querySelector('[data-n-pick]') || {}).value);
+      return it ? { mode: 'lib', id: it.id, act: box.dataset.act || '', item: it } : null;
+    }
+    return {
+      mode: 'new',
+      title: String((box.querySelector('[data-n-title]') || {}).value || '').trim(),
+      kind: (box.querySelector('[data-n-kind]') || {}).value || 'text',
+      cat: (box.querySelector('[data-n-cat]') || {}).value || 'عام',
+      url: String((box.querySelector('[data-n-url]') || {}).value || '').trim(),
+      body: String((box.querySelector('[data-n-body]') || {}).value || '').trim()
+    };
+  }).filter(x => x && (x.mode === 'lib' || x.title));
+
   const paintGoals = (goals, sources) => {
     const box = $('#goalsEdit');
     if (!box) return;
@@ -999,7 +1106,7 @@ async function adminPanel() {
       const names = ordered.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
         ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
-          `<ol class="ge-src-list">${names.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`
+          `<ol class="ge-src-list">${ordered.map(r => `<li>${esc(r.title || r.kind)}<button type="button" class="srcdel" data-del-lib="${esc(r.id)}" title="احذف المصدر">×</button></li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
       <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
@@ -1010,15 +1117,25 @@ async function adminPanel() {
             <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
           </div>
           <div class="ge-src ge-src-lib">${srcLine}</div>
+          <div class="ge-staged" data-staged></div>
+          <div class="ge-srcadd">
+            <button class="btn ghost sm" type="button" data-add-src>+ ضيف مصدر للهدف ده</button>
+          </div>
         </div>
         <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
       </div>`;
     }).join('');
-    $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
+    $$('[data-del-goal]', box).forEach(b => b.onclick = () => askDelete(b, () => {
       const rows = readRows();
       rows.splice(+b.closest('.goal-edit').dataset.i, 1);
       paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
-    });
+    }));
+    $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
+    $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
+      const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
+      if (r && r.ok) { toast('اتحذف المصدر'); await loadLib(); paintGoals(readGoals(), []); }
+      else toast('مش اتحذف، جرّب تاني');
+    }));
     refreshRowState();
   };
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
@@ -1104,13 +1221,51 @@ async function adminPanel() {
     let r = null;
     try { r = await DB.admin.saveTask(day, goals, sources); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
     if (r && r.ok === false) { refreshRowState(); toast('مش اتحفظ، جرّب تاني'); return false; }
+    /* المصادر اللي اتضافت من صفوف الأهداف: بتتسجل في المكتبة مربوطة باليوم ورقم الهدف.
+       الصفوف الفاضية أو اللي اتشالت قبل الحفظ مش بتسجّل حاجة. */
+    let added = 0, failed = 0;
+    let gi = 0;
+    for (const row of $$('.goal-edit', $('#goalsEdit'))) {
+      const goalTxt = String((row.querySelector('[data-goal]') || {}).value || '').trim();
+      if (!goalTxt) continue;
+      gi++;
+      for (const st of stagedOf(row)) {
+        if (st.mode === 'lib') {
+          /* مصدر موجود: بننفّذ قراره بس (نقل أو نسخ). من غير قرار مفيش تغيير */
+          if (!st.act) continue;
+          const it = st.item;
+          const base = {
+            category: it.category || 'عام', kind: it.kind || 'text', title: it.title || '',
+            url: it.url || '', meta: it.meta || '', body: it.body || '', path: it.path || null,
+            day: day, topic: 'g' + gi
+          };
+          const res = await DB.admin.saveResource(st.act === 'move'
+            ? Object.assign({ id: it.id }, base)
+            : Object.assign({ id: null }, base)).catch(() => null);
+          if (res && res.ok) added++; else failed++;
+          continue;
+        }
+        const res = await DB.admin.saveResource({
+          id: null, category: st.cat, kind: st.kind, title: st.title,
+          url: st.kind === 'text' ? '' : st.url, meta: '', body: st.kind === 'text' ? st.body : '',
+          day: day, topic: 'g' + gi, path: null
+        }).catch(() => null);
+        if (res && res.ok) added++; else failed++;
+      }
+    }
+    if (added) {
+      await loadLib();
+      paintGoals(goals, []);
+    }
     tasks[day] = data;
     paintStrip();
     $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(data.updatedAt);
     refreshRowState();
-    toast(missing
-      ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
-      : 'اتحفظ اليوم ' + AR(day));
+    toast(added
+      ? `اتحفظ اليوم ${AR(day)} + ${AR(added)} ${added === 1 ? 'مصدر جديد' : 'مصادر جديدة'}${failed ? ` (${AR(failed)} فشل)` : ''}`
+      : (missing
+        ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
+        : 'اتحفظ اليوم ' + AR(day)));
     return true;
   };
   const saveCurrent = async () => {
