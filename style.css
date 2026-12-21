@@ -897,3 +897,6 @@ body.modal-open{overflow:hidden}
   .ge-src-list li .li-t{flex:1 1 100%;min-width:0;word-break:break-word}
   .ge-src-list li .li-acts{flex:0 0 auto;margin-inline-start:auto}
 }
+
+/* اسم العضو في بطاقة الترحيب: لون الأكسنت */
+.who-name{color:var(--accent)}
