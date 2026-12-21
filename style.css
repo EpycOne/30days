@@ -248,8 +248,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .goal-acts{display:inline-flex;gap:6px;flex-wrap:wrap}
 .goal-edit.editing{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ge-goal .inp[readonly]{background:transparent;border-color:transparent;padding-inline-start:0}
-.add-src-big{font-size:21px;padding:14px 20px;border-radius:14px}
-@media (max-width:767px){ .add-src-big{font-size:19px;padding:13px 16px;width:100%} }
+.add-src-big{font-size:17.5px;padding:11px 17px;border-radius:13px}
+@media (max-width:767px){ .add-src-big{font-size:17px;padding:11px 16px;width:100%} }
 /* فورم تعديل المصدر: بيفتح تحت المصدر نفسه */
 .src-edit{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);display:grid;gap:10px}
 .src-edit .field{margin:0}
