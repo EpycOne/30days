@@ -94,7 +94,7 @@ function openAuth(mode = 'join') {
     <div class="field"><label>الرقم السري (٦ أرقام)</label>
       <div class="pinwrap">
         <input class="inp pin" id="jPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
-        <button type="button" class="pinclear" id="jPinClear" aria-label="مسح الرقم">×</button>
+        <button type="button" class="pinclear" id="jPinClear" aria-label="مسح الرقم">مسح${BICON.clear}</button>
       </div></div>
     <div class="err" id="jErr"></div>
     <div class="actions">
@@ -513,6 +513,14 @@ async function loadLib() {
      عشان المصدر الجديد أو المنسوخ يبان فيها على طول من غير reload */
   try { libItems = LIB.slice(); window.__libItems = libItems; } catch (e) {}
 }
+/* بعد أي تعديل/حذف: نقرأ المكتبة من الداتابيز تاني ونرسم المكتبة وصفوف الأهداف
+   من البيانات الجديدة — من غير كده الشاشة كانت تفضل على القيم القديمة */
+async function reloadLibViews() {
+  await loadLib();
+  try { libItems = LIB.slice(); window.__libItems = libItems; } catch (e) {}
+  if (typeof window.__libPaint === 'function') window.__libPaint();
+  if (typeof window.__goalsRepaint === 'function') window.__goalsRepaint();
+}
 function libFor(D, g) {
   const key = 'g' + g;
   return LIB.filter(r => Number(r.day) === Number(D) && String(r.topic || '') === key);
@@ -543,7 +551,7 @@ function goalVideos(D, g, startN) {
       <p class="vid-meta">${meta}</p>
       <p class="vid-why">ليه: ${esc(v.why || '')}</p>
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب${ICON_YT}</a>
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -590,7 +598,7 @@ function videoCardHtml(r, n) {
       <p class="vid-meta">${meta}</p>
       <p class="vid-why">ليه: ${esc(v.why || '')}</p>
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب${ICON_YT}</a>
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -1004,7 +1012,7 @@ async function adminPanel() {
     const box = document.createElement('div');
     box.className = 'ge-new';
     box.innerHTML = `
-      <div class="ge-new-h"><b>إضافة مصدر للهدف</b><button type="button" class="srcdel" data-drop-src title="شيله">×</button></div>
+      <div class="ge-new-h"><b>إضافة مصدر للهدف</b></div>
       <div class="field"><label>المصدر</label>
         <select class="inp" data-n-mode>
           <option value="new">مصدر جديد أكتبه هنا</option>
@@ -1088,7 +1096,6 @@ async function adminPanel() {
       if (fromLib) { fillPick(); syncPick(); }
     };
     pick.onchange = syncPick;
-    box.querySelector('[data-drop-src]').onclick = () => box.remove();
     box.querySelector('[data-stage-cancel]').onclick = () => box.remove();
     box.querySelector('[data-stage-save]').onclick = () => saveStage(box, row);
   };
@@ -1173,7 +1180,7 @@ async function adminPanel() {
       const names = ordered.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
         ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
-          `<ol class="ge-src-list">${ordered.map(r => `<li><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="srcdel" data-del-lib="${esc(r.id)}" title="احذف المصدر">×</button></span></li>`).join('')}</ol>`
+          `<ol class="ge-src-list">${ordered.map(r => `<li><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="btn ghost sm xs" data-del-lib="${esc(r.id)}" title="احذف المصدر">حذف</button></span></li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
       <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
@@ -1207,7 +1214,7 @@ async function adminPanel() {
     });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
-      if (r && r.ok) { toast('اتحذف المصدر'); await loadLib(); paintGoals(readGoals(), []); }
+      if (r && r.ok) { toast('اتحذف المصدر'); await reloadLibViews(); }
       else toast('مش اتحذف، جرّب تاني');
     }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
     refreshRowState();
@@ -1220,6 +1227,7 @@ async function adminPanel() {
     const staged = row.querySelectorAll('.ge-new').length > 0;
     return { goal: val('[data-goal]'), src, staged };
   }).filter(r => r.goal);
+  window.__goalsRepaint = () => paintGoals(readGoals(), []);
   const readGoals = () => readRows().map(r => r.goal);
   const readSources = () => readRows().map(r => r.src);
 
@@ -1760,7 +1768,7 @@ async function wireResources() {
 
     $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
-      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); paint(); }
+      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); await reloadLibViews(); }
       else toast('مش اتحذف، جرّب تاني');
     }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
   };
@@ -1823,13 +1831,19 @@ async function wireResources() {
       if (!fileKind && kind !== 'text') { r.path = null; }
       err.textContent = '';
       const res = await DB.admin.saveResource(r).catch(() => null);
-      if (res && res.ok) { toast(editingRes ? 'اتحفظ التعديل' : 'اتضاف المصدر'); reset(true); paint(); }
+      if (res && res.ok) {
+        const wasEdit = !!editingRes;
+        toast(wasEdit ? 'اتحفظ التعديل' : 'اتضاف المصدر');
+        reset(true);
+        await reloadLibViews();
+      }
       else err.textContent = res && res.error === 'forbidden' ? 'مش عندك صلاحية.' : 'مش اتحفظ، جرّب تاني.';
     } catch (e) { err.textContent = 'مش اتحفظ، جرّب تاني.'; }
     finally { $('#rSave').disabled = false; }
   };
 
   refreshResources = paint;
+  window.__libPaint = paint;
   syncKind();
   paint();
 }
@@ -2080,7 +2094,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     b.id = 'toTop';
     b.type = 'button';
     b.setAttribute('aria-label', 'ارجع لفوق');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
+    b.innerHTML = '<span>لفوق</span>' + BICON.up;
     b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     document.body.appendChild(b);
     /* يظهر مع أي سكرول ولو بسيط، ويختفي بس عند أول الصفحة تماماً */
