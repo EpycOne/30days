@@ -1700,7 +1700,8 @@ async function renderMembers() {
   const where = m => (m.doneCount || 0) >= DAYS ? 'خلص الـ٣٠ يوم' : `اليوم ${AR((m.doneCount || 0) + 1)}`;
 
   const rows = members.map(m => `<tr${m.disabled ? ' class="is-off"' : ''}>
-      <td><b>${esc(m.name)}</b>${m.disabled ? ' <span class="badge-s off">معطّل</span>' : ''}${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
+      <td><b>${esc(m.name)}</b>${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
+      <td>${m.disabled ? '<span class="badge-s off">معطّل</span>' : '<span class="badge-s ok">نشط</span>'}</td>
       <td>${fmtDate(m.createdAt)}</td>
       <td>${where(m)}</td>
       <td>${fmtWhen(m.lastActive)}</td>
@@ -1713,13 +1714,16 @@ async function renderMembers() {
     </tr>`).join('');
 
   const cards = members.map(m => `<div class="acard">
-      <div class="acard-top"><b>${esc(m.name)}</b><span class="badge-s ok">${where(m)}</span></div>
+      <div class="acard-top"><b>${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
-      <div style="margin-top:10px"><button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
+        <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
+      </div>
     </div>`).join('');
 
   host.innerHTML = `<div class="atable-wrap"><table class="atable">
-      <thead><tr><th>العضو</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
+      <thead><tr><th>العضو</th><th>حالة الحساب</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
       <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>`;
 
   $$('[data-rename]').forEach(b => b.onclick = async () => {
@@ -1731,31 +1735,34 @@ async function renderMembers() {
     if (r && r.ok) { toast('اتغيّر الاسم'); adminPanel(); }
     else toast(r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'مش حصل، جرّب تاني');
   });
-  $$('[data-toggle]').forEach(b => b.onclick = async () => {
+  const errMsg = e => e === 'forbidden' ? 'مش عندك صلاحية.'
+    : e === 'needs_sql' ? 'محتاج تشغّل سكريبت الداتابيز (upgrade-members.sql) الأول.'
+      : e === 'not_found' ? 'العضو مش موجود — حدّث الصفحة.'
+        : 'مش حصل، جرّب تاني.';
+  $$('[data-toggle]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.toggle;
     const m = members.find(x => x.id === id);
     const off = !(m && m.disabled);
-    if (off && !confirm(`تعطيل ${m ? m.name : 'العضو'}؟ مش هيقدر يدخل، وبياناته هتفضل زي ما هي.`)) return;
-    const r = await DB.admin.setMemberDisabled(id, off);
-    if (r && r.ok) { toast(off ? 'اتعطّل' : 'رجع يشتغل'); adminPanel(); }
-    else toast('مش حصل، جرّب تاني');
-  });
-  $$('[data-del]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await DB.admin.setMemberDisabled(id, off).catch(() => null);
+    b.disabled = false;
+    if (r && r.ok) { toast(off ? 'اتعطّل الحساب' : 'رجع الحساب يشتغل'); await adminPanel(); }
+    else toast('مش حصل: ' + errMsg(r && r.error));
+  }));
+  $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.del;
     const m = members.find(x => x.id === id);
-    if (!confirm(`حذف ${m ? m.name : 'العضو'} نهائي؟ بياناته وتقدّمه هيتمسحوا ومش هيرجعوا.`)) return;
-    if (!confirm('أكّد تاني: الحذف نهائي ومفيش رجوع.')) return;
-    const r = await DB.admin.deleteMember(id);
-    if (r && r.ok) { toast('اتحذف'); adminPanel(); }
-    else toast('مش حصل، جرّب تاني');
-  });
-  $$('[data-reset]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const r = await DB.admin.deleteMember(id).catch(() => null);
+    b.disabled = false;
+    if (r && r.ok) { toast('اتحذف ' + (m ? m.name : '')); await adminPanel(); }
+    else toast('مش حصل: ' + errMsg(r && r.error));
+  }));
+  $$('[data-reset]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.reset;
-    const m = members.find(x => x.id === id);
-    if (!confirm(`تصفير الرقم السري لـ ${m ? m.name : ''}؟ هيقدر يدخل بنفس الاسم ويختار رقم جديد.`)) return;
     try { await DB.admin.resetPin(id); toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.'); }
     catch (e) { toast('مش حصل، جرّب تاني'); }
-  });
+  }));
 }
 
 /* ---------- boot ---------- */
