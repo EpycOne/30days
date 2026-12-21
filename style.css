@@ -829,9 +829,13 @@ body.cf-open{overflow:hidden}
 }
 
 /* ===== أيقونات جوه الزراير (كلمة + رمز) ===== */
-.btn .bi{width:1em;height:1em;flex:0 0 auto;display:inline-block;vertical-align:-.12em}
+.btn .bi{width:1.12em;height:1.12em;flex:0 0 auto;display:inline-block;vertical-align:-.14em}
 .btn .bi-del{color:#ef6b62}
 .btn.ghost .bi{opacity:.95}
 
 /* أزرار بلوك إضافة المصدر */
 .ge-new-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* أيقونات نافذة التأكيد: أوضح شوية وأكبر من نص الزرار */
+.cf-btns .btn .bi{width:1.2em;height:1.2em}
+.cf-btns .btn{padding:13px 20px}

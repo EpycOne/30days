@@ -1452,7 +1452,7 @@ const BICON = {
   edit: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.4 6.4l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   add: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   save: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  cancel: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>',
+  cancel: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
   reset: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   on: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
   off: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -1476,7 +1476,7 @@ function btnIconFor(txt) {
   if (/^تصفير/.test(t)) return BICON.reset;
   if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
   if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
-  if (/^(حفظ|احفظ|أيوه، احفظ)/.test(t)) return BICON.save;
+  if (/^(حفظ|احفظ|أيوه، احفظ|تأكيد|أكد|موافق)/.test(t)) return BICON.save;
   if (/^(ضيف|إضافة|اضافة|\+)/.test(t)) return BICON.add;
   if (/^(إلغاء|الغاء)/.test(t)) return BICON.cancel;
   if (/^مسح/.test(t)) return BICON.clear;
