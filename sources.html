@@ -59,7 +59,7 @@
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=96382b5d"></script>
 <script src="goals30.js?v=b86773ef"></script>
-<script src="app.js?v=69844c78"></script>
+<script src="app.js?v=eb1caa69"></script>
 <script>
 (function () {
   'use strict';
@@ -130,6 +130,24 @@
     });
   }
 
+  /* بعض السجلات اتخزن فيها الوصف مرتين (نفس النص متكرر) — بنعرضه مرة واحدة */
+  function dedupeMeta(v) {
+    var t = String(v || '').trim();
+    if (!t) return '';
+    var parts = t.split('\s*·\s*').filter(function (x) { return x.trim(); });
+    var half = Math.floor(parts.length / 2);
+    if (parts.length > 1 && parts.length % 2 === 0) {
+      var a = parts.slice(0, half).join(' · '), b = parts.slice(half).join(' · ');
+      if (a === b) return a;
+    }
+    var out = [];
+    parts.forEach(function (x) {
+      if (/^الجهة:?$/.test(x.trim())) return;          /* وسم «الجهة» الفاضي */
+      if (out.indexOf(x) < 0) out.push(x);
+    });
+    return out.join(' · ');
+  }
+
   function itemHtml(it) {
     var tags = '';
     if (it.day) tags += '<span class="ptag day">اليوم ' + AR(it.day) + '</span>';
@@ -140,8 +158,14 @@
     var head = '<div class="pitem-h"><b>' + esc(it.title || 'مادة') + '</b>' + tags + '</div>';
     var meta = [];
     if (it.goal) meta.push('الهدف ' + AR(it.goal));
-    if (it.org) meta.push('الجهة: ' + it.org);
-    if (it.meta) meta.push(it.meta);
+    var raw = dedupeMeta(it.meta || '');
+    /* لو الوصف أصلاً فيه الجهة مش بنكررها */
+    if (raw && it.org && raw.indexOf(it.org) > -1) {
+      meta.push(/^الجهة:/.test(raw) ? raw : 'الجهة: ' + raw);
+    } else {
+      if (it.org) meta.push('الجهة: ' + it.org);
+      if (raw) meta.push(raw);
+    }
     var metaHtml = meta.length ? '<p class="pitem-meta">' + esc(meta.join(' · ')) + '</p>' : '';
 
     var inner = '';

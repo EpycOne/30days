@@ -544,7 +544,7 @@ function goalVideos(D, g, startN) {
   const list = videosFor(D, g);
   if (!list.length) return '';
   const cards = list.map((v, i) => {
-    const meta = esc(v.meta || v.channel || '');
+    const meta = esc(dedupeMeta(v.meta) || v.channel || '');
     return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR((startN || 2) + i)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
@@ -569,6 +569,21 @@ function goalSources(D, g) {
     if (r.kind === 'image') return imageCardHtml(r, n);
     return textCardHtml(r, n);
   }).join('');
+}
+
+/* الوصف المخزّن فيه سجلات متكررة — بنعرضه مرة واحدة */
+function dedupeMeta(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  const parts = t.split(/\s*·\s*/).filter(x => x.trim());
+  const half = Math.floor(parts.length / 2);
+  if (parts.length > 1 && parts.length % 2 === 0) {
+    const a = parts.slice(0, half).join(' · '), b = parts.slice(half).join(' · ');
+    if (a === b) return a;
+  }
+  const out = [];
+  parts.forEach(x => { if (/^الجهة:?$/.test(x.trim())) return; if (!out.includes(x)) out.push(x); });
+  return out.join(' · ');
 }
 
 function videoCardHtml(r, n) {
