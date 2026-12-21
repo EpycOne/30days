@@ -28,7 +28,7 @@ function pinWire(inputSel, clearSel) {
 /* ---------- ui ---------- */
 function toast(msg) {
   let t = $('#toast');
-  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.innerHTML = '<span></span>'; document.body.appendChild(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.setAttribute('aria-atomic', 'true'); t.innerHTML = '<span></span>'; document.body.appendChild(t); }
   const s = t.firstChild;
   s.textContent = msg; s.classList.add('on');
   clearTimeout(t._h); t._h = setTimeout(() => s.classList.remove('on'), 2400);
@@ -46,11 +46,13 @@ function fmtWhen(ts) {
 }
 
 /* ---------- header ---------- */
+/* العضو بيتقرا مرة واحدة في الصفحة — كل نداء زيادة بياخد نص ثانية */
+let ME_CACHE = null;
 async function renderHeader() {
   const slot = $('#userSlot');
   if (!slot) return;
-  let me = null;
-  try { me = await DB.me(); } catch (e) { me = null; }
+  let me = ME_CACHE;
+  if (!me) { try { me = await DB.me(); } catch (e) { me = null; } if (me) ME_CACHE = me; }
   if (me) {
     slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="logoutBtn">خروج</button></div>`;
     $('#logoutBtn').onclick = () => askConfirm({
@@ -81,16 +83,31 @@ async function renderHeader() {
 function modal(html) {
   let ov = $('#overlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'overlay'; ov.className = 'overlay'; document.body.appendChild(ov); }
-  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  ov.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button type="button" class="sheet-x" id="mClose" aria-label="اقفل">✕</button>${html}</div>`;
   ov.hidden = false;
+  document.body.classList.add('modal-open');
+  /* قفل النافذة بـEsc، وبالضغط على الخلفية، وبزرار ✕ — والتمرير وراها بيقف */
+  const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } };
+  const onBack = e => { if (e.target === ov) closeModal(); };
+  document.addEventListener('keydown', onKey, true);
+  ov.addEventListener('click', onBack);
+  const x = $('#mClose'); if (x) x.onclick = closeModal;
+  ov._clean = () => {
+    document.removeEventListener('keydown', onKey, true);
+    ov.removeEventListener('click', onBack);
+  };
   return ov;
 }
-const closeModal = () => { const ov = $('#overlay'); if (ov) ov.hidden = true; };
+const closeModal = () => {
+  const ov = $('#overlay');
+  if (ov) { ov.hidden = true; if (ov._clean) ov._clean(); }
+  document.body.classList.remove('modal-open');
+};
 
 function openAuth(mode = 'join') {
   const isJoin = mode === 'join';
   modal(`
-    <h3>${isJoin ? 'انضم للمجموعة' : 'ادخل على حسابك'}</h3>
+    <h3 id="mTitle">${isJoin ? 'انضم للمجموعة' : 'ادخل على حسابك'}</h3>
     <p class="sub">${isJoin
       ? 'اكتب اسمك واختار رقم سري من ٦ أرقام. الرقم ده بيفتح تقدمك من أي جهاز، فمتنساه.'
       : 'اكتب نفس الاسم والرقم السري اللي اخترتهم أول مرة.'}</p>
@@ -174,9 +191,16 @@ async function pageIndex() {
 
 /* ---------- progress ---------- */
 async function pageProgress() {
+  const fromHash = (location.hash || '').match(/^#d(\d+)$/);
+  const wantDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : null;
+  /* نداء واحد بيجيب العضو وأيامه وعدّاد التقدم وهدف اليوم، والمكتبة بتتحمّل معاه بالتوازي */
+  const [boot] = await Promise.all([
+    DB.progressPage(wantDay).catch(() => null),
+    loadLib()
+  ]);
+  if (boot && boot.me) ME_CACHE = boot.me;
   await renderHeader();
-  await loadLib();
-  const me = await DB.me().catch(() => null);
+  const me = (boot && boot.me) || await DB.me().catch(() => null);
   if (!me) { location.href = 'index.html?join=1'; return; }
 
   const doneCount = Math.min(me.doneCount || 0, DAYS);
@@ -198,12 +222,11 @@ async function pageProgress() {
   const statusDone = st => st === 'complete' ? true : (st === 'partial' ? false : null);
 
   /* اليوم المفتوح: افتراضيًا اللي العضو واقف عنده، وأي يوم من الشريط */
-  const fromHash = (location.hash || '').match(/^#d(\d+)$/);
-  let openDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : currentDay;
+  let openDay = wantDay || currentDay;
 
   /* التقدم بالأيام: اليوم بيتقفل لما كل أهدافه تبقى «خلصته».
      الرقم بييجي من progress_totals_v2 في القاعدة، ومفيش حساب محلي بديل. */
-  const totals = await DB.goalTotals().catch(() => null);
+  const totals = (boot && boot.totals) || await DB.goalTotals().catch(() => null);
   const daysDone = totals && typeof totals.daysDone === 'number' ? totals.daysDone : null;
   const daysTotal = (totals && typeof totals.daysTotal === 'number' && totals.daysTotal) ? totals.daysTotal : DAYS;
 
@@ -216,7 +239,7 @@ async function pageProgress() {
     $('#pct').textContent = 'العدد مش متاح دلوقتي';
   } else {
     $('#doneLabel').textContent = `${AR(daysDone)} يوم خلصته من ${AR(daysTotal)}`;
-    $('#pct').textContent = `٪${AR(Math.round(daysDone / daysTotal * 100))} من الطريق`;
+    $('#pct').textContent = `${AR(Math.round(daysDone / daysTotal * 100))}٪ من الطريق`;
   }
 
   const segs = $('#segs');
@@ -230,6 +253,7 @@ async function pageProgress() {
       b.innerHTML = `<svg class="pday-chk" viewBox="0 0 60 44" aria-hidden="true" focusable="false"><path d="M6 22 L20 36 L54 2"/></svg>` +
         `<span class="pday-box"><span class="pday-n">${AR(d)}</span></span>`;
       b.setAttribute('aria-current', d === openDay ? 'true' : 'false');
+      b.setAttribute('aria-label', 'اليوم ' + AR(d) + (isDone(d) ? ' — خلص' : ''));
       if (isDone(d)) b.setAttribute('title', 'اليوم ' + AR(d) + ' خلص');
       b.onclick = () => {
         if (d === openDay) return;
@@ -246,7 +270,7 @@ async function pageProgress() {
   /* الشريط كله من نداء واحد: بنقرا الـ٣٠ يوم مرة واحدة وبنرسم على أساسها */
   const refreshDone = async () => {
     try {
-      const map = await DB.allDayStates();
+      const map = (boot && boot.days) || await DB.allDayStates();
       for (let d = 1; d <= DAYS; d++) {
         const e = map ? map[d] : null;
         if (e) { dayMap[d] = e; dayDone[d] = statusDone(e.status); }
@@ -268,13 +292,24 @@ async function pageProgress() {
 
   const host = $('#taskHost');
 
+  /* نفس شكل DB.task بالظبط، عشان نداء الصفحة الأول يمشي على نفس المسار */
+  const normTask = t => {
+    if (!t) return null;
+    const out = { goals: [], sources: [] };
+    (t.goals || []).forEach((g, i) => {
+      const v = String(g || '').trim();
+      if (v) { out.goals.push(v); out.sources.push((Array.isArray(t.sources) && t.sources[i]) || null); }
+    });
+    return out;
+  };
+
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
      بين يوم ويوم لو اتنقلت بسرعة والرد لسه ما وصلش. */
   const loadDay = async (day) => {
     const D = day;
     host.innerHTML = '<p class="loading">بيحمّل…</p>';
     const [task, st] = await Promise.all([
-      DB.task(D).catch(() => undefined),
+      (boot && boot.day === D && boot.task) ? Promise.resolve(normTask(boot.task)) : DB.task(D).catch(() => undefined),
       stateFor(D).catch(() => undefined)
     ]);
     if (D !== openDay) return;          /* اتنقلت ليوم تاني — الرندر الجديد هو اللي يكمل */
@@ -303,7 +338,7 @@ async function pageProgress() {
     const podHost = EPISODES[D]
       ? `<div class="podline">
            <button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>
-           <div class="podbox" id="podHost"><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
+           <div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
          </div>`
       : '';
 
@@ -575,6 +610,9 @@ function goalSources(D, g) {
     const n = i + 1;
     if (r.kind === 'video') return videoCardHtml(r, n);
     if (r.kind === 'image') return imageCardHtml(r, n);
+    if (r.kind === 'audio') return audioCardHtml(r, n);
+    if (r.kind === 'file') return fileCardHtml(r, n);
+    if (r.kind === 'link') return linkCardHtml(r, n);
     return textCardHtml(r, n);
   }).join('');
 }
@@ -587,11 +625,20 @@ function dedupeMeta(v) {
   const half = Math.floor(parts.length / 2);
   if (parts.length > 1 && parts.length % 2 === 0) {
     const a = parts.slice(0, half).join(' · '), b = parts.slice(half).join(' · ');
-    if (a === b) return a;
+    if (a === b) return AR(a);
   }
   const out = [];
   parts.forEach(x => { if (/^الجهة:?$/.test(x.trim())) return; if (!out.includes(x)) out.push(x); });
-  return out.join(' · ');
+  /* أرقام الوصف كلها عربية-هندية زي باقي الموقع (توقيتات الفيديوهات مثلًا) */
+  return AR(out.join(' · '));
+}
+
+/* رابط المادة: الرابط المباشر لو موجود، وإلا رابط الملف العام في الستوريج */
+function mediaUrl(r) {
+  const u = String((r && r.url) || '').trim();
+  if (u) return u;
+  const p = String((r && r.path) || '').trim();
+  return p ? DB.publicUrl(p) : '';
 }
 
 function videoCardHtml(r, n) {
@@ -612,10 +659,34 @@ function videoCardHtml(r, n) {
 }
 
 function imageCardHtml(r, n) {
-  const src = r.url || r.path || '';
+  const src = mediaUrl(r);
   return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k img">صورة</span><span class="mat-t">${esc(r.title || '')}</span></div>
       ${src ? `<img class="mat-img" src="${esc(src)}" alt="${esc(r.title || '')}" loading="lazy">` : ''}
+    </div>`;
+}
+
+/* صوت/ملف/لينك مرفوعين أو مربوطين — كل واحد له شكله وزراره */
+function audioCardHtml(r, n) {
+  const src = mediaUrl(r);
+  return `<div class="mat">
+      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k audio">صوت</span><span class="mat-t">${esc(r.title || '')}</span></div>
+      ${src ? `<audio controls preload="metadata" src="${esc(src)}" style="width:100%;margin-top:8px"></audio>` : ''}
+    </div>`;
+}
+function fileCardHtml(r, n) {
+  const src = mediaUrl(r);
+  const pdf = /\.pdf(\?|$)/i.test(src);
+  return `<div class="mat">
+      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k pdf">ملف</span><span class="mat-t">${esc(r.title || '')}</span></div>
+      ${src ? `<div class="vid-act"><a class="btn sm" href="${esc(src)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a><a class="btn ghost sm" href="${esc(src)}" download>تحميل</a></div>` : ''}
+    </div>`;
+}
+function linkCardHtml(r, n) {
+  const u = String(r.url || '').trim();
+  return `<div class="mat">
+      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k link">لينك</span><span class="mat-t">${esc(r.title || '')}</span></div>
+      ${u ? `<div class="vid-act"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">افتح اللينك</a></div>` : ''}
     </div>`;
 }
 
@@ -626,7 +697,7 @@ function textCardHtml(r, n) {
   if (String(r.body || '').trim()) {
     const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${esc(org)}</p>`;
     const body = String(r.body).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
-    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div>${line}</div>`;
+    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div></div>`;
   }
   return `<div class="mat"><div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k txt">نص</span>${title}</div>${textBlock}</div>`;
 }
@@ -649,7 +720,7 @@ function goalMaterial(D, g, n) {
     const org = esc(m.org || '');
     const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${org}</p>`;
     const body = String(m.text).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
-    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div>${line}</div>`;
+    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div></div>`;
   }
   const num = n ? `<span class="mat-n">${AR(n)}</span>` : '';
   return `<div class="mat"><div class="mat-h">${num}${head}${title}${mins}</div>${media}${textBlock}</div>`;
@@ -701,21 +772,23 @@ function libCard(it) {
       <div class="res-body">${body}</div></article>`;
   }
   if (it.kind === 'image') {
+    const u = mediaUrl(it);
     return `<article class="res-text full">
       <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
         <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
-      <a class="res-img" href="${esc(it.url)}" target="_blank" rel="noopener">
-        <img src="${esc(it.url)}" alt="${esc(it.title)}" loading="lazy"></a></article>`;
+      <a class="res-img" href="${esc(u)}" target="_blank" rel="noopener">
+        <img src="${esc(u)}" alt="${esc(it.title)}" loading="lazy"></a></article>`;
   }
   if (it.kind === 'file') {
-    const pdf = isExt(it.url, /\.pdf$/);
+    const u = mediaUrl(it);
+    const pdf = isExt(u, /\.pdf$/);
     return `<article class="res-text full">
       <div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
         <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
       <div class="file-actions">
-        <a class="btn sm" href="${esc(it.url)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a>
-        <a class="btn ghost sm" href="${esc(it.url)}" download>تحميل</a>
-        ${pdf ? `<button class="btn ghost sm" data-pdf="${esc(it.url)}">اعرض جوه الصفحة</button>` : ''}
+        <a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a>
+        <a class="btn ghost sm" href="${esc(u)}" download>تحميل</a>
+        ${pdf ? `<button class="btn ghost sm" data-pdf="${esc(u)}">اعرض جوه الصفحة</button>` : ''}
       </div>
       <div class="pdf-slot"></div></article>`;
   }
@@ -731,11 +804,12 @@ function libCard(it) {
     return `<article class="video"><video controls preload="metadata" src="${esc(it.url)}"></video>
       <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}</div></article>`;
   }
-  if (it.kind === 'audio' && isExt(it.url, /\.(mp3|m4a|aac|ogg|wav|opus)$/)) {
+  if (it.kind === 'audio' && isExt(mediaUrl(it), /\.(mp3|m4a|aac|ogg|wav|opus)$/)) {
+    const u = mediaUrl(it);
     return `<article class="res-text"><div class="res-text-head"><div class="res-ico ${k.c}">${k.t}</div>
         <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</div></div>
-      <audio controls preload="none" src="${esc(it.url)}" style="width:100%;margin-top:10px"></audio>
-      <div style="margin-top:8px"><a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح في تاب جديد</a></div></article>`;
+      <audio controls preload="none" src="${esc(u)}" style="width:100%;margin-top:10px"></audio>
+      <div style="margin-top:8px"><a class="go" href="${esc(u)}" target="_blank" rel="noopener">افتح في تاب جديد</a></div></article>`;
   }
   return `<a class="res-row" href="${esc(it.url)}" target="_blank" rel="noopener">
     <div class="res-ico ${k.c}">${k.t}</div>
@@ -2159,7 +2233,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     b.id = 'toTop';
     b.type = 'button';
     b.setAttribute('aria-label', 'ارجع لفوق');
-    b.innerHTML = '<span>لفوق</span>' + BICON.up;
+    b.innerHTML = '<span>لفوق</span>' +
+      '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     document.body.appendChild(b);
     /* يظهر مع أي سكرول ولو بسيط، ويختفي بس عند أول الصفحة تماماً */
