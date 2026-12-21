@@ -1147,7 +1147,8 @@ async function adminPanel() {
     const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
     /* المصادر بقت في المكتبة بس — مفيش تعديل مصدر من هنا */
     const src = null;
-    return { goal: val('[data-goal]'), src };
+    const staged = row.querySelectorAll('.ge-new').length > 0;
+    return { goal: val('[data-goal]'), src, staged };
   }).filter(r => r.goal);
   const readGoals = () => readRows().map(r => r.goal);
   const readSources = () => readRows().map(r => r.src);
@@ -1222,7 +1223,7 @@ async function adminPanel() {
   const doSave = async () => {
     const rows = readRows();
     const goals = rows.map(r => r.goal), sources = rows.map(r => r.src);
-    const missing = rows.filter(r => !hasSource(r.src)).length;
+    const missing = rows.filter(r => !hasSource(r.src) && !r.staged).length;
     const data = { goals, sources, updatedAt: Date.now() };
     let r = null;
     try { r = await DB.admin.saveTask(day, goals, sources); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
@@ -1275,7 +1276,7 @@ async function adminPanel() {
     return true;
   };
   const saveCurrent = async () => {
-    const missing = readRows().filter(r => !hasSource(r.src)).length;
+    const missing = readRows().filter(r => !hasSource(r.src) && !r.staged).length;
     if (missing) {
       refreshRowState();
       if (srcConfirm) { srcConfirm.hidden = false; const y = $('#srcYes'); if (y) y.focus(); }
