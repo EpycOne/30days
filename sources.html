@@ -243,6 +243,7 @@
     var start = (PAGE - 1) * PER;
     var slice = list.slice(start, start + PER);
 
+    USED_IDS = {};   /* كل رندر بيبدأ من صفحة نضيفة — مفيش id مكرر ومفيش id ناقص */
     var html = slice.map(itemHtml).join('');
     if (!html) {
       html = (f.days.length === 1 && !f.kinds.length && !f.plats.length && !f.term)
