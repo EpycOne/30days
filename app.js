@@ -230,7 +230,7 @@ async function pageProgress() {
   const daysDone = totals && typeof totals.daysDone === 'number' ? totals.daysDone : null;
   const daysTotal = (totals && typeof totals.daysTotal === 'number' && totals.daysTotal) ? totals.daysTotal : DAYS;
 
-  $('#greet').textContent = 'أهلاً ' + me.name;
+  $('#greet').innerHTML = 'أهلاً <span class="who-name">' + esc(me.name) + '</span>';
   /* العنوان بيتبع اليوم المفتوح، وبرقم اليوم بس */
   const paintEyebrow = () => { $('#eyebrow').textContent = `اليوم ${AR(openDay)}`; };
   paintEyebrow();
@@ -479,7 +479,7 @@ async function pageGroup() {
       const c = d <= done ? 'done' : (d === cur && cur <= DAYS ? 'now' : '');
       cells += `<td><span class="dot ${c}"></span></td>`;
     }
-    return `<tr><th>${esc(m.name)}<small class="ok">بدأ ${fmtDate(m.createdAt)}</small></th>${cells}</tr>`;
+    return `<tr><th><span class="who-name">${esc(m.name)}</span><small class="ok">بدأ ${fmtDate(m.createdAt)}</small></th>${cells}</tr>`;
   }).join('');
 
   const cards = members.map(m => {
@@ -490,7 +490,7 @@ async function pageGroup() {
       strip += `<i class="${c}"></i>`;
     }
     const where = done >= DAYS ? 'خلص الـ٣٠ يوم' : `واقف عند اليوم ${AR(cur)}`;
-    return `<div class="gcard"><div class="gcard-top"><b>${esc(m.name)}</b><span>${AR(done)} من ${AR(DAYS)}</span></div>
+    return `<div class="gcard"><div class="gcard-top"><b class="who-name">${esc(m.name)}</b><span>${AR(done)} من ${AR(DAYS)}</span></div>
       <div class="strip">${strip}</div><div class="gcard-foot">${where} · بدأ ${fmtDate(m.createdAt)}</div></div>`;
   }).join('');
 
@@ -2077,7 +2077,7 @@ async function renderMembers() {
   const where = m => (m.doneCount || 0) >= DAYS ? 'خلص الـ٣٠ يوم' : `اليوم ${AR((m.doneCount || 0) + 1)}`;
 
   const rows = members.map(m => `<tr${m.disabled ? ' class="is-off"' : ''}>
-      <td><b>${esc(m.name)}</b>${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
+      <td><b class="who-name">${esc(m.name)}</b>${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
       <td>${m.disabled ? '<span class="badge-s off">معطّل</span>' : '<span class="badge-s ok">نشط</span>'}</td>
       <td>${fmtDate(m.createdAt)}</td>
       <td>${where(m)}</td>
@@ -2091,7 +2091,7 @@ async function renderMembers() {
     </tr>`).join('');
 
   const cards = members.map(m => `<div class="acard">
-      <div class="acard-top"><b>${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
+      <div class="acard-top"><b class="who-name">${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
