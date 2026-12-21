@@ -98,6 +98,21 @@ function modal(html) {
   };
   return ov;
 }
+/* حفظ موضع السكرول: بنسجّل المكان قبل أي حفظ أو نافذة تأكيد، وبنرجّعه بعد
+   إعادة رسم الكروت — على الموبايل الصفحة كانت بتنزل تحت بعد التعديل. */
+let __scrollY = null;
+function rememberScroll() { __scrollY = window.scrollY; }
+function restoreScroll() {
+  const y = __scrollY; __scrollY = null;
+  if (y == null) return;
+  const go = () => {
+    const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    window.scrollTo(0, Math.min(y, max));
+  };
+  requestAnimationFrame(go);
+  setTimeout(go, 80);
+  setTimeout(go, 300);
+}
 const closeModal = () => {
   const ov = $('#overlay');
   if (ov) { ov.hidden = true; if (ov._clean) ov._clean(); }
@@ -1204,6 +1219,7 @@ async function adminPanel() {
   /* حفظ المصدر من جوّه البلوك: بيتسجّل في المكتبة مربوط بالهدف على طول،
      من غير ما يستنى «حفظ اليوم». */
   const saveStage = async (box, row) => {
+    rememberScroll();
     const gi = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
     if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
     const btn = box.querySelector('[data-stage-save]');
@@ -1269,7 +1285,7 @@ async function adminPanel() {
     };
   }).filter(x => x && (x.mode === 'lib' || x.title));
 
-  const paintGoals = (goals, sources) => {
+  const paintGoalsRaw = (goals, sources) => {
     const box = $('#goalsEdit');
     if (!box) return;
     const rows = (goals && goals.length) ? goals : [''];
@@ -1316,12 +1332,14 @@ async function adminPanel() {
       if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
     });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
+      rememberScroll();
       const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
       if (r && r.ok) { toast('اتحذف المصدر'); await reloadLibViews(); }
       else toast('مش اتحذف، جرّب تاني');
     }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
     refreshRowState();
   };
+  const paintGoals = (goals, sources) => { paintGoalsRaw(goals, sources); restoreScroll(); };
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
   const readRows = () => $$('.goal-edit', $('#goalsEdit')).map(row => {
     const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
@@ -1337,6 +1355,7 @@ async function adminPanel() {
   /* حذف هدف: الأهداف بتتحفظ الأول، وبعدها المصادر بتترقّم من جديد — في نداء واحد
      على السيرفر (ترانزاكشن واحدة). لو النداء فشل مفيش حاجة بتتغيّر ومبنقولش «خلص». */
   const removeGoal = async (idx) => {
+    rememberScroll();
     /* الصفوف في الشاشة هي المرجع — لو فيه صف فاضي القايمة المفلترة كانت بتزحلق الأرقام
        والزرار مايعملش حاجة */
     const allRows = $$('.goal-edit', $('#goalsEdit'));
@@ -1514,6 +1533,7 @@ async function adminPanel() {
     return true;
   };
   const saveCurrent = async () => {
+    rememberScroll();
     const missing = missingCount();
     if (missing) {
       refreshRowState();
@@ -1556,6 +1576,7 @@ async function adminPanel() {
   };
   if ($('#addGoalCancel')) $('#addGoalCancel').onclick = closeAddGoal;
   if ($('#addGoalSave')) $('#addGoalSave').onclick = async () => {
+    rememberScroll();
     const name = String((addGoalName || {}).value || '').trim();
     if (!name) { if (addGoalName) addGoalName.focus(); return; }
     /* لو فيه مصدر متجهّز في صف لسه ما اتحفظش، الحفظ هنا هيرسم الصفوف من جديد ويضيعه */
@@ -1699,6 +1720,7 @@ function cfClose() {
   cfRun = null;
   document.removeEventListener('keydown', cfTrap, true);
   document.removeEventListener('keydown', cfEsc, true);
+  restoreScroll();
   document.body.classList.remove('cf-open');
 }
 function cfHost() {
@@ -1734,6 +1756,7 @@ function askConfirm(opts) {
   d.textContent = o.detail || '';
   d.hidden = !o.detail;
   cfRun = o.onOk || null;
+  rememberScroll();
   back.hidden = false;
   document.body.classList.add('cf-open');
   document.addEventListener('keydown', cfTrap, true);
