@@ -898,9 +898,10 @@ async function adminPanel() {
     box.innerHTML = rows.map((g, i) => {
       const lib = libFor(day, i + 1);
       const n = lib.length;
-      const names = lib.map(r => r.title || r.kind).filter(Boolean).slice(0, 3).join(' · ');
+      const names = lib.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
-        ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة${names ? ': ' + esc(names) + (n > 3 ? ' …' : '') : ''}</span>`
+        ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة</span>` +
+          `<ol class="ge-src-list">${names.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
       <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
@@ -1144,6 +1145,7 @@ async function wireResources() {
       if (!cat.value && cat.options.length) cat.value = cat.options[0].value;
     }
 
+    window.__libItems = libItems;
     platCountsFrom(libItems);
 
     if (!libItems.length) {
@@ -1315,9 +1317,14 @@ async function wirePlatforms() {
 
   const paint = async () => {
     const list = await DB.platforms().catch(() => []);
-    let items = await DB.library().catch(() => null);
-    if (!Array.isArray(items)) items = await DB.library().catch(() => null);
-    const loaded = Array.isArray(items);
+    /* نفس القايمة اللي المكتبة قرأتها. لو لسه ما وصلتش بنستنى ونقرا تاني
+       عشان العدّاد ما يطلعش صفر وهو فيه مصادر */
+    let items = Array.isArray(window.__libItems) ? window.__libItems : await DB.library().catch(() => null);
+    if (!Array.isArray(items) || !items.length) {
+      await new Promise(r => setTimeout(r, 1200));
+      items = Array.isArray(window.__libItems) ? window.__libItems : await DB.library().catch(() => []);
+    }
+    const loaded = Array.isArray(items) && items.length > 0;
     if (loaded) platCountsFrom(items);
     const count = name => (loaded ? items.filter(it => (it.category || 'عام') === name).length : null);
 

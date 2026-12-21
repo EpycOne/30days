@@ -764,6 +764,11 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 
 /* مصادر الهدف في اللوحة: من المكتبة (قراءة بس) */
 .ge-src-lib{display:block;padding:2px 0}
+.ge-src-lib .ge-src-ok{display:block;margin-bottom:4px}
+.ge-src-list{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:gsrc}
+.ge-src-list li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:var(--muted);min-width:0}
+.ge-src-list li::before{counter-increment:gsrc;content:counter(gsrc,arabic-indic) '.';flex:0 0 auto;color:var(--accent);font-weight:800}
+.ge-src-list li{word-break:break-word}
 .ge-src-ok{font-size:12.5px;color:var(--accent);line-height:1.7}
 
 /* فلاتر وتنقّل المكتبة المحفوظة في اللوحة */
