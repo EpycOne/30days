@@ -807,6 +807,10 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .ge-srcadd{margin-top:8px}
 .ge-staged{display:grid;gap:8px;margin-top:8px}
 .ge-new{border:1px dashed #2c4a3a;border-radius:12px;padding:10px 12px;background:#121b20}
+/* بانل «ضيف هدف»: حقل الاسم + حفظ/إلغاء */
+.goal-add{display:grid;gap:8px;margin-top:10px}
+.goal-add .inp{width:100%}
+.goal-add-acts{display:flex;gap:8px;flex-wrap:wrap}
 .ge-new-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .ge-new-h b{font-size:13.5px;color:var(--accent)}
 .ge-new .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
