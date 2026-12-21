@@ -350,9 +350,12 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalSources(D, i + 1, g)}</div>
-                <div class="pills" data-goal="${i}">
-                  ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
+                <div class="t">
+                  <b>${esc(g)}</b>
+                  <div class="pills" data-goal="${i}">
+                    ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
+                  </div>
+                  ${goalSources(D, i + 1, g)}
                 </div>
               </div>`).join('')}
           </div>`);
