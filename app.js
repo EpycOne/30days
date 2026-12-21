@@ -1509,6 +1509,13 @@ function btnIconFor(txt) {
   if (/^(تغيير الاسم|غيّر)/.test(t)) return BICON.edit;
   return '';
 }
+/* بيغيّر كلام الزرار وبيرجّع أيقونته — textContent لوحده بيمسح الأيقونة */
+function setBtnLabel(el, txt) {
+  if (!el) return;
+  el.textContent = txt;
+  delete el.dataset.iconized;
+  decorateBtn(el);
+}
 function decorateBtn(el) {
   if (!el || el.dataset.iconized === '1') return;
   if (el.querySelector('svg')) { el.dataset.iconized = '1'; return; }
@@ -1658,7 +1665,7 @@ async function wireResources() {
     if (cat && !keepCat) cat.value = cat.options[0] ? cat.options[0].value : '';
     kindSel.value = 'text'; syncKind();
     if (daySel) { daySel.value = '1'; fillGoals(1, null); }
-    $('#rSave').textContent = 'إضافة المصدر';
+    setBtnLabel($('#rSave'), 'إضافة المصدر');
     const head = $('#resFormHead'); if (head) head.textContent = 'إضافة مصدر';
     const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
     err.textContent = '';
@@ -1759,7 +1766,7 @@ async function wireResources() {
       const fi = $('#rFile'); if (fi) fi.value = '';
       const fn = $('#rFileName'); if (fn) { fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : 'مفيش ملف مختار'; fn.classList.toggle('has', !!it.path); }
       syncKind();
-      $('#rSave').textContent = 'حفظ التعديل';
+      setBtnLabel($('#rSave'), 'حفظ التعديل');
       const head = $('#resFormHead'); if (head) head.textContent = 'تعديل مصدر محفوظ';
       const bar = $('#editBar');
       if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل: <b>${esc(it.title || '')}</b> — الحفظ بيحدّث نفس المصدر.`; }
