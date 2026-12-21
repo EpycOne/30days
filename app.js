@@ -1124,7 +1124,6 @@ async function adminPanel() {
   const SRC_CATS = () => (typeof libCats === 'function' ? libCats() : ['عام']);
   /* مصدر جديد لسه ما اتحفظش: بيتسجل في المكتبة وقت حفظ اليوم، مربوط بالهدف ده */
   const addStaged = (row) => {
-    markDirty();
     const host = row.querySelector('[data-staged]');
     if (!host) return;
     const box = document.createElement('div');
@@ -1222,7 +1221,6 @@ async function adminPanel() {
      من غير ما يستنى «حفظ اليوم». */
   const saveStage = async (box, row) => {
     rememberScroll();
-    markDirty();
     const gi = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
     if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
     const btn = box.querySelector('[data-stage-save]');
@@ -1297,31 +1295,85 @@ async function adminPanel() {
       const n = lib.length;
       /* نفس ترتيب صفحة العضو: النص الأول وبعده الفيديوهات، وكل نوع بترتيب المكتبة */
       const ordered = lib.filter(r => r.kind === 'text').concat(lib.filter(r => r.kind !== 'text'));
-      const names = ordered.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
         ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
-          `<ol class="ge-src-list">${ordered.map(r => `<li><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="btn ghost sm xs" data-del-lib="${esc(r.id)}" title="احذف المصدر">حذف</button></span></li>`).join('')}</ol>`
+          `<ol class="ge-src-list">${ordered.map(r => `<li data-lib="${esc(r.id)}"><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="btn ghost sm xs" data-del-lib="${esc(r.id)}" title="احذف المصدر">حذف</button></span></li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
       <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
         <span class="gnum">${AR(i + 1)}</span>
         <div class="ge-main">
           <div class="ge-goal">
-            <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off">
+            <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off" readonly>
             <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
           </div>
           <div class="ge-src ge-src-lib">${srcLine}</div>
           <div class="ge-staged" data-staged></div>
           <div class="ge-srcadd">
-            <button class="btn ghost sm" type="button" data-add-src>+ ضيف مصدر للهدف ده</button>
+            <button class="btn ghost add-src-big" type="button" data-add-src>+ ضيف مصدر للهدف ده</button>
           </div>
         </div>
-        <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
-        <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
+        <span class="goal-acts" data-acts>
+          <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
+          <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
+        </span>
+        <span class="goal-acts" data-acts-edit hidden>
+          <button class="btn sm" type="button" data-save-goal>تأكيد</button>
+          <button class="btn ghost sm" type="button" data-cancel-goal>إلغاء</button>
+        </span>
       </div>`;
     }).join('');
-    /* حذف الهدف بيتشال من الداتابيز: الهدف نفسه، ومصادره، وأرقام اللي بعده بتترتب */
-    /* قاعدة الحذف: هدف عليه مصادر مايتحذفش — لازم مصادره تتشال الأول */
+
+    /* ---------- الهدف: تعديل في مكانه، وتأكيد أو إلغاء، وحذف ---------- */
+    const savedGoals = () => ((tasks[day] || {}).goals || []).slice();
+    const setEditMode = (row, on) => {
+      if (!row) return;
+      const inp = row.querySelector('[data-goal]');
+      const acts = row.querySelector('[data-acts]');
+      const actsEdit = row.querySelector('[data-acts-edit]');
+      if (inp) inp.readOnly = !on;
+      if (acts) acts.hidden = on;
+      if (actsEdit) actsEdit.hidden = !on;
+      row.classList.toggle('editing', on);
+    };
+    $$('[data-edit-goal]', box).forEach(b => b.onclick = () => {
+      const row = b.closest('.goal-edit');
+      const inp = row ? row.querySelector('[data-goal]') : null;
+      if (!inp) return;
+      rememberScroll();
+      setEditMode(row, true);
+      inp.focus();
+      try { inp.select(); } catch (e) {}
+    });
+    $$('[data-cancel-goal]', box).forEach(b => b.onclick = () => {
+      const row = b.closest('.goal-edit');
+      const inp = row ? row.querySelector('[data-goal]') : null;
+      const i = Number(row.dataset.i);
+      if (inp) inp.value = savedGoals()[i] || '';
+      setEditMode(row, false);
+      restoreScroll();
+    });
+    $$('[data-save-goal]', box).forEach(b => b.onclick = async () => {
+      const row = b.closest('.goal-edit');
+      const inp = row ? row.querySelector('[data-goal]') : null;
+      const i = Number(row.dataset.i);
+      if (!row || !inp) return;
+      const val = String(inp.value || '').trim();
+      if (!val) { inp.focus(); toast('اكتب نص الهدف الأول'); return; }
+      const goals = savedGoals();
+      if (val === (goals[i] || '')) { setEditMode(row, false); return; }
+      b.disabled = true;
+      rememberScroll();
+      const next = goals.slice();
+      next[i] = val;
+      const r = await DB.admin.saveTask(day, next, null).catch(() => null);
+      b.disabled = false;
+      if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
+      tasks[day] = Object.assign({}, tasks[day] || {}, { goals: next, updatedAt: Date.now() });
+      toast('اتحفظ الهدف');
+      paintGoals(next, (tasks[day].sources || []).slice());
+    });
+    /* حذف الهدف: هدف عليه مصادر مايتحذفش — لازم مصادره تتشال الأول */
     $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
       const idx = Number(b.closest('.goal-edit').dataset.i);
       const tied = libFor(day, idx + 1);
@@ -1331,20 +1383,61 @@ async function adminPanel() {
       }
       askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: 'الهدف ملهوش مصادر — مفيش رجوع بعد الحذف' });
     });
-    $$('[data-edit-goal]', box).forEach(b => b.onclick = () => {
-      const row = b.closest('.goal-edit');
-      const inp = row ? row.querySelector('[data-goal]') : null;
-      if (!inp) return;
-      rememberScroll();
-      inp.focus();
-      try { inp.select(); } catch (e) {}
-      markDirty();
-      inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      toast('عدّل الهدف وبعدها «حفظ اليوم»');
-    });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
+
+    /* ---------- المصدر: تعديل بفورم تحت المصدر، وتأكيد أو إلغاء، وحذف ---------- */
+    const KIND_OPTS = [['video', 'فيديو'], ['text', 'نص'], ['audio', 'صوت'], ['link', 'لينك'], ['image', 'صورة'], ['file', 'ملف']];
+    const openSrcEditor = (li, it) => {
+      if (!li || !it || li.querySelector('.src-edit')) return;
+      const isText = (it.kind || 'text') === 'text';
+      const opts = KIND_OPTS.map(k => `<option value="${k[0]}"${(it.kind || '') === k[0] ? ' selected' : ''}>${k[1]}</option>`).join('');
+      const box2 = document.createElement('div');
+      box2.className = 'src-edit';
+      box2.innerHTML = `
+        <div class="field"><label>اسم المصدر</label><input class="inp" data-s-title value="${esc(it.title || '')}"></div>
+        <div class="field"><label>النوع</label><select class="inp" data-s-kind>${opts}</select></div>
+        <div class="field" data-s-urlwrap ${isText ? 'hidden' : ''}><label>الرابط</label><input class="inp" data-s-url dir="ltr" value="${esc(it.url || '')}"></div>
+        <div class="field" data-s-bodywrap ${isText ? '' : 'hidden'}><label>النص</label><textarea class="inp" rows="4" data-s-body>${esc(it.body || '')}</textarea></div>
+        <div class="field"><label>الوصف (اختياري)</label><input class="inp" data-s-meta value="${esc(it.meta || '')}"></div>
+        <div class="goal-acts"><button class="btn sm" type="button" data-s-save>تأكيد</button><button class="btn ghost sm" type="button" data-s-cancel>إلغاء</button></div>`;
+      li.appendChild(box2);
+      const kindEl = box2.querySelector('[data-s-kind]');
+      kindEl.onchange = () => {
+        const t = kindEl.value === 'text';
+        box2.querySelector('[data-s-urlwrap]').hidden = t;
+        box2.querySelector('[data-s-bodywrap]').hidden = !t;
+      };
+      box2.querySelector('[data-s-cancel]').onclick = () => box2.remove();
+      box2.querySelector('[data-s-save]').onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        const kind = kindEl.value;
+        const title = String(box2.querySelector('[data-s-title]').value || '').trim();
+        const url = String(box2.querySelector('[data-s-url]').value || '').trim();
+        const body = String(box2.querySelector('[data-s-body]').value || '').trim();
+        const meta = String(box2.querySelector('[data-s-meta]').value || '').trim();
+        if (!title) { toast('اكتب اسم المصدر'); return; }
+        if (kind !== 'text' && !url) { toast('حط رابط المصدر'); return; }
+        if (kind === 'text' && !body) { toast('اكتب نص المصدر'); return; }
+        btn.disabled = true;
+        rememberScroll();
+        const res = await DB.admin.saveResource({
+          id: it.id, category: it.category || 'عام', kind, title,
+          url: kind === 'text' ? '' : url, meta, body: kind === 'text' ? body : '',
+          day: it.day, topic: it.topic, path: it.path || null
+        }).catch(() => null);
+        btn.disabled = false;
+        if (!(res && res.ok)) { toast('مش اتحفظ، جرّب تاني'); return; }
+        toast('اتحفظ المصدر');
+        await loadLib();
+        paintGoals(savedGoals(), []);
+      };
+      box2.querySelector('[data-s-title]').focus();
+    };
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
-      if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
+      const li = b.closest('li');
+      const it = (window.__libItems || []).find(x => x.id === b.dataset.editLib);
+      if (!it) { toast('المصدر مش موجود — حدّث الصفحة'); return; }
+      openSrcEditor(li, it);
     });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
       rememberScroll();
@@ -1355,12 +1448,6 @@ async function adminPanel() {
     refreshRowState();
   };
   const paintGoals = (goals, sources) => { paintGoalsRaw(goals, sources); restoreScroll(); };
-  /* «حفظ اليوم» و«مسح الحقول» بيظهروا بس لما يكون فيه تعديل فعلي */
-  const saveBarEl = $('#saveBar');
-  const markDirty = () => { if (saveBarEl) saveBarEl.hidden = false; };
-  const clearDirty = () => { if (saveBarEl) saveBarEl.hidden = true; };
-  const goalsHostEl = $('#goalsEdit');
-  if (goalsHostEl) { goalsHostEl.addEventListener('input', markDirty); goalsHostEl.addEventListener('change', markDirty); }
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
   const readRows = () => $$('.goal-edit', $('#goalsEdit')).map(row => {
     const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
@@ -1377,7 +1464,6 @@ async function adminPanel() {
      على السيرفر (ترانزاكشن واحدة). لو النداء فشل مفيش حاجة بتتغيّر ومبنقولش «خلص». */
   const removeGoal = async (idx) => {
     rememberScroll();
-    markDirty();
     /* الصفوف في الشاشة هي المرجع — لو فيه صف فاضي القايمة المفلترة كانت بتزحلق الأرقام
        والزرار مايعملش حاجة */
     const allRows = $$('.goal-edit', $('#goalsEdit'));
@@ -1552,7 +1638,6 @@ async function adminPanel() {
       : (missing
         ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
         : 'اتحفظ اليوم ' + AR(day)));
-    clearDirty();
     return true;
   };
   const saveCurrent = async () => {
@@ -1579,19 +1664,10 @@ async function adminPanel() {
   const goDay = (d) => {
     if (!d || d === day || d < 1 || d > DAYS) return;
     stashDay();
-    day = d; loadDay(); paintStrip(); clearDirty();
+    day = d; loadDay();
   };
 
   ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
-  /* Enter في أي حقل نص جوه «أهداف اليوم» = حفظ اليوم. الـtextarea مستثناة عشان تكتب سطر جديد. */
-  $('#goalsEdit').addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || e.shiftKey) return;
-    const t = e.target;
-    if (!t || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'BUTTON') return;
-    e.preventDefault();
-    const btn = $('#saveDay');
-    if (btn && !btn.hidden) btn.click();
-  });
 
   /* «ضيف هدف» بقى بانل مستقل زي بلوك المصدر: حقل واحد + حفظ + إلغاء.
      الحفظ بيكتب الهدف في القاعدة على طول، والإلغاء بيقفل من غير أي كتابة. */
@@ -1625,8 +1701,7 @@ async function adminPanel() {
       tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null), updatedAt: Date.now() });
       closeAddGoal();
       paintGoals(goals, goals.map(() => null));
-      markDirty();
-      paintStrip();
+        paintStrip();
       $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
       refreshRowState();
       toast('اتضاف الهدف ' + AR(goals.length));
@@ -1635,18 +1710,6 @@ async function adminPanel() {
 
   $('#prevDay').onclick = () => goDay(day - 1);
   $('#nextDay').onclick = () => goDay(day + 1);
-  $('#saveDay').onclick = () => saveCurrent();
-  $('#clearDay').onclick = () => {
-    /* بيمسح اللي انت كتبته في الشاشة بس (صفوف المصادر الجديدة والحقول المعدّلة)،
-       وبيرجّع أهداف اليوم المحفوظة زي ما هي — مفيش أي حفظ أو حذف في القاعدة. */
-    const t = tasks[day] || {};
-    const saved = (t.goals || []).slice();
-    paintGoals(saved.length ? saved : [''], (t.sources || []).slice());
-    if (addGoalName) addGoalName.value = '';
-    const addBox = $('#addGoalBox'); if (addBox) addBox.hidden = true;
-    clearDirty();
-    toast('اتمسحت الحقول اللي بتكتب فيها — المحفوظ زي ما هو');
-  };
 
   paintStrip(); loadDay();
   renderMembers();
