@@ -818,3 +818,5 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .ge-src-list li .li-t{flex:1 1 auto;min-width:0}
 .ge-src-list li .li-acts{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
 .btn.xs{padding:4px 9px;font-size:12px;border-radius:9px}
+.renbar{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.renbar .inp{width:150px;padding:7px 10px;font-size:13.5px}

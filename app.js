@@ -1726,14 +1726,34 @@ async function renderMembers() {
       <thead><tr><th>العضو</th><th>حالة الحساب</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
       <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>`;
 
-  $$('[data-rename]').forEach(b => b.onclick = async () => {
+  /* تغيير الاسم بحقل جوه الصف نفسه — من غير نوافذ المتصفح */
+  $$('[data-rename]').forEach(b => b.onclick = () => {
     const id = b.dataset.rename;
     const m = members.find(x => x.id === id);
-    const nm = prompt('الاسم الجديد للعضو:', m ? m.name : '');
-    if (!nm || !nm.trim() || (m && nm.trim() === m.name)) return;
-    const r = await DB.admin.renameMember(id, nm.trim());
-    if (r && r.ok) { toast('اتغيّر الاسم'); adminPanel(); }
-    else toast(r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'مش حصل، جرّب تاني');
+    const td = b.closest('td');
+    if (!td || td.querySelector('.renbar')) return;
+    const bar = document.createElement('span');
+    bar.className = 'renbar';
+    bar.innerHTML = `<input class="inp" data-rename-in value="${esc(m ? m.name : '')}" placeholder="الاسم الجديد">
+      <button type="button" class="btn sm" data-rename-ok>حفظ</button>
+      <button type="button" class="btn ghost sm" data-rename-no>إلغاء</button>`;
+    td.appendChild(bar);
+    const inp = bar.querySelector('[data-rename-in]');
+    if (inp) inp.focus();
+    const close = () => { if (bar.isConnected) bar.remove(); };
+    bar.querySelector('[data-rename-no]').onclick = close;
+    const submit = async () => {
+      const nm = String(inp.value || '').trim();
+      if (!nm || (m && nm === m.name)) { close(); return; }
+      const ok = bar.querySelector('[data-rename-ok]');
+      ok.disabled = true;
+      const r = await DB.admin.renameMember(id, nm).catch(() => null);
+      ok.disabled = false;
+      if (r && r.ok) { toast('اتغيّر الاسم'); close(); await adminPanel(); }
+      else toast('مش حصل: ' + (r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'جرّب تاني'));
+    };
+    bar.querySelector('[data-rename-ok]').onclick = submit;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') close(); });
   });
   const errMsg = e => e === 'forbidden' ? 'مش عندك صلاحية.'
     : e === 'needs_sql' ? 'محتاج تشغّل سكريبت الداتابيز (upgrade-members.sql) الأول.'
