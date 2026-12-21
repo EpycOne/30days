@@ -869,7 +869,6 @@ function wireAdminSectionNav() {
 
 async function adminPanel() {
   await loadLib();
-  const libF = { cat: '', kind: '', page: 1 };
   const tasks = await DB.admin.tasks().catch(() => ({}));
   let day = 1;
   const strip = $('#dayStrip');
@@ -1075,6 +1074,7 @@ function askDelete(btn, run) {
 }
 
 let editingRes = null, editingPath = null, editingUrl = null, editingTopic = null, editingDay = null, libItems = [];
+const libF = { cat: '', kind: '', page: 1 };
 
 function catOptions(selected) {
   return libCats().map(c =>
