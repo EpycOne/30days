@@ -1123,6 +1123,7 @@ async function adminPanel() {
   const SRC_CATS = () => (typeof libCats === 'function' ? libCats() : ['عام']);
   /* مصدر جديد لسه ما اتحفظش: بيتسجل في المكتبة وقت حفظ اليوم، مربوط بالهدف ده */
   const addStaged = (row) => {
+    markDirty();
     const host = row.querySelector('[data-staged]');
     if (!host) return;
     const box = document.createElement('div');
@@ -1220,6 +1221,7 @@ async function adminPanel() {
      من غير ما يستنى «حفظ اليوم». */
   const saveStage = async (box, row) => {
     rememberScroll();
+    markDirty();
     const gi = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
     if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
     const btn = box.querySelector('[data-stage-save]');
@@ -1340,6 +1342,12 @@ async function adminPanel() {
     refreshRowState();
   };
   const paintGoals = (goals, sources) => { paintGoalsRaw(goals, sources); restoreScroll(); };
+  /* «حفظ اليوم» و«مسح الحقول» بيظهروا بس لما يكون فيه تعديل فعلي */
+  const saveBarEl = $('#saveBar');
+  const markDirty = () => { if (saveBarEl) saveBarEl.hidden = false; };
+  const clearDirty = () => { if (saveBarEl) saveBarEl.hidden = true; };
+  const goalsHostEl = $('#goalsEdit');
+  if (goalsHostEl) { goalsHostEl.addEventListener('input', markDirty); goalsHostEl.addEventListener('change', markDirty); }
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
   const readRows = () => $$('.goal-edit', $('#goalsEdit')).map(row => {
     const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
@@ -1356,6 +1364,7 @@ async function adminPanel() {
      على السيرفر (ترانزاكشن واحدة). لو النداء فشل مفيش حاجة بتتغيّر ومبنقولش «خلص». */
   const removeGoal = async (idx) => {
     rememberScroll();
+    markDirty();
     /* الصفوف في الشاشة هي المرجع — لو فيه صف فاضي القايمة المفلترة كانت بتزحلق الأرقام
        والزرار مايعملش حاجة */
     const allRows = $$('.goal-edit', $('#goalsEdit'));
@@ -1530,6 +1539,7 @@ async function adminPanel() {
       : (missing
         ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
         : 'اتحفظ اليوم ' + AR(day)));
+    clearDirty();
     return true;
   };
   const saveCurrent = async () => {
@@ -1556,7 +1566,7 @@ async function adminPanel() {
   const goDay = (d) => {
     if (!d || d === day || d < 1 || d > DAYS) return;
     stashDay();
-    day = d; loadDay(); paintStrip();
+    day = d; loadDay(); paintStrip(); clearDirty();
   };
 
   ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
@@ -1589,6 +1599,7 @@ async function adminPanel() {
       tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null), updatedAt: Date.now() });
       closeAddGoal();
       paintGoals(goals, goals.map(() => null));
+      markDirty();
       paintStrip();
       $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
       refreshRowState();
@@ -1599,7 +1610,17 @@ async function adminPanel() {
   $('#prevDay').onclick = () => goDay(day - 1);
   $('#nextDay').onclick = () => goDay(day + 1);
   $('#saveDay').onclick = () => saveCurrent();
-  $('#clearDay').onclick = () => paintGoals([''], []);
+  $('#clearDay').onclick = () => {
+    /* بيمسح اللي انت كتبته في الشاشة بس (صفوف المصادر الجديدة والحقول المعدّلة)،
+       وبيرجّع أهداف اليوم المحفوظة زي ما هي — مفيش أي حفظ أو حذف في القاعدة. */
+    const t = tasks[day] || {};
+    const saved = (t.goals || []).slice();
+    paintGoals(saved.length ? saved : [''], (t.sources || []).slice());
+    if (addGoalName) addGoalName.value = '';
+    const addBox = $('#addGoalBox'); if (addBox) addBox.hidden = true;
+    clearDirty();
+    toast('اتمسحت الحقول اللي بتكتب فيها — المحفوظ زي ما هو');
+  };
 
   paintStrip(); loadDay();
   renderMembers();

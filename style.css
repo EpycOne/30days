@@ -244,6 +244,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .inp{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--text);font-family:inherit;font-size:16px;width:100%;resize:vertical;line-height:1.7}
 .inp::placeholder{color:#5f6f7c}
 .daypick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.savebar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.savebar[hidden]{display:none}
 .daynow{display:flex;align-items:baseline;gap:8px;background:#132a24;border:1px solid #2a6b53;border-radius:16px;padding:10px 18px}
 .daynow span{font-size:18px;line-height:1;color:var(--accent)}
 .daynow b{font-size:28px;line-height:1.1;font-weight:800;color:var(--accent)}
