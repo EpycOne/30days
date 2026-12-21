@@ -1207,6 +1207,13 @@ async function adminPanel() {
     const lib = libFor(day, i);
     return lib.length ? { kind: 'library', count: lib.length } : null;
   };
+  /* عدد الأهداف الناقصة مصدر: بنقراه من الصفوف نفسها (rowSource) مش من readRows
+     لأن readRows مابترجّعش مصدر — كان بيعدّ كل الأهداف ناقصة */
+  const missingCount = () => $$('.goal-edit', $('#goalsEdit')).filter(row => {
+    const goal = String((row.querySelector('[data-goal]') || {}).value || '').trim();
+    if (!goal) return false;
+    return !hasSource(rowSource(row)) && row.querySelectorAll('.ge-new').length === 0;
+  }).length;
   const paintBar = (rows) => {
     const list = rows || readRows();
     const miss = list.filter(r => !hasSource(r.src)).length;
@@ -1267,7 +1274,7 @@ async function adminPanel() {
   const doSave = async () => {
     const rows = readRows();
     const goals = rows.map(r => r.goal), sources = rows.map(r => r.src);
-    const missing = rows.filter(r => !hasSource(r.src) && !r.staged).length;
+    const missing = missingCount();
     const data = { goals, sources, updatedAt: Date.now() };
     let r = null;
     try { r = await DB.admin.saveTask(day, goals, sources); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
@@ -1320,7 +1327,7 @@ async function adminPanel() {
     return true;
   };
   const saveCurrent = async () => {
-    const missing = readRows().filter(r => !hasSource(r.src) && !r.staged).length;
+    const missing = missingCount();
     if (missing) {
       refreshRowState();
       askConfirm({
