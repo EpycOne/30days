@@ -1027,7 +1027,11 @@ async function adminPanel() {
         <div class="field"><label>التصنيف</label><select class="inp" data-n-cat>${SRC_CATS().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></div>
       </div>
       <div class="field" data-n-urlwrap><label>الرابط</label><input class="inp" data-n-url dir="ltr" placeholder="https://..."></div>
-      <div class="field" data-n-bodywrap hidden><label>النص</label><textarea class="inp" data-n-body rows="4" placeholder="اكتب النص هنا…"></textarea></div>`;
+      <div class="field" data-n-bodywrap hidden><label>النص</label><textarea class="inp" data-n-body rows="4" placeholder="اكتب النص هنا…"></textarea></div>
+      <div class="ge-new-acts">
+        <button type="button" class="btn sm" data-stage-save>حفظ المصدر</button>
+        <button type="button" class="btn ghost sm" data-stage-cancel>إلغاء</button>
+      </div>`;
     host.appendChild(box);
     const kind = box.querySelector('[data-n-kind]');
     const sync = () => {
@@ -1085,6 +1089,51 @@ async function adminPanel() {
     };
     pick.onchange = syncPick;
     box.querySelector('[data-drop-src]').onclick = () => box.remove();
+    box.querySelector('[data-stage-cancel]').onclick = () => box.remove();
+    box.querySelector('[data-stage-save]').onclick = () => saveStage(box, row);
+  };
+
+  /* حفظ المصدر من جوّه البلوك: بيتسجّل في المكتبة مربوط بالهدف على طول،
+     من غير ما يستنى «حفظ اليوم». */
+  const saveStage = async (box, row) => {
+    const gi = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
+    if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
+    const btn = box.querySelector('[data-stage-save]');
+    if (btn) btn.disabled = true;
+    const mode = (box.querySelector('[data-n-mode]') || {}).value || 'new';
+    let res = null;
+    if (mode === 'lib') {
+      const it = (libItems || []).find(x => x.id === (box.querySelector('[data-n-pick]') || {}).value);
+      if (!it) { if (btn) btn.disabled = false; toast('اختار مصدر من المكتبة الأول'); return; }
+      if (!box.dataset.act) { if (btn) btn.disabled = false; toast('قول تنقله هنا ولا تنسخه'); return; }
+      const base = {
+        category: it.category || 'عام', kind: it.kind || 'text', title: it.title || '',
+        url: it.url || '', meta: it.meta || '', body: it.body || '', path: it.path || null,
+        day: day, topic: 'g' + gi
+      };
+      res = await DB.admin.saveResource(box.dataset.act === 'move'
+        ? Object.assign({ id: it.id }, base)
+        : Object.assign({ id: null }, base)).catch(() => null);
+    } else {
+      const title = String((box.querySelector('[data-n-title]') || {}).value || '').trim();
+      const kind = (box.querySelector('[data-n-kind]') || {}).value || 'text';
+      const cat = (box.querySelector('[data-n-cat]') || {}).value || 'عام';
+      const url = String((box.querySelector('[data-n-url]') || {}).value || '').trim();
+      const body = String((box.querySelector('[data-n-body]') || {}).value || '').trim();
+      if (!title) { if (btn) btn.disabled = false; toast('اكتب اسم المصدر'); return; }
+      if (kind !== 'text' && !url) { if (btn) btn.disabled = false; toast('حط رابط المصدر'); return; }
+      if (kind === 'text' && !body) { if (btn) btn.disabled = false; toast('اكتب نص المصدر'); return; }
+      res = await DB.admin.saveResource({
+        id: null, category: cat, kind, title,
+        url: kind === 'text' ? '' : url, meta: '', body: kind === 'text' ? body : '',
+        day: day, topic: 'g' + gi, path: null
+      }).catch(() => null);
+    }
+    if (btn) btn.disabled = false;
+    if (!(res && res.ok)) { toast('مش اتحفظ، جرّب تاني'); return; }
+    await loadLib();
+    paintGoals(readGoals(), []);
+    toast('اتحفظ المصدر');
   };
 
   const stagedOf = (row) => [...row.querySelectorAll('.ge-new')].map(box => {
