@@ -297,7 +297,7 @@ async function pageProgress() {
     const podHost = EPISODES[D]
       ? `<div class="podline">
            <button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>
-           <div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
+           <div class="podbox" id="podHost"><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
          </div>`
       : '';
 
@@ -309,7 +309,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1)}${goalVideos(D, i + 1)}</div>
+                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1, 1)}${goalVideos(D, i + 1, materialFor(D, i + 1) ? 2 : 1)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -522,13 +522,13 @@ function materialFor(D, g) {
   }
   return null;
 }
-function goalVideos(D, g) {
+function goalVideos(D, g, startN) {
   const list = (window.VIDEOS || []).filter(v => Number(v.day) === Number(D) && Number(v.goal) === Number(g));
   if (!list.length) return '';
-  const cards = list.map(v => {
+  const cards = list.map((v, i) => {
     const meta = `${esc(v.channel)}${v.from ? ' · من ' + esc(v.from) + (v.to ? ' لـ ' + esc(v.to) : '') : ''}`;
     return `<div class="mat">
-      <div class="mat-h"><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
+      <div class="mat-h"><span class="mat-n">${AR((startN || 2) + i)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
       <p class="vid-why">ليه: ${esc(v.why || '')}</p>
       <div class="vid-act">
@@ -540,7 +540,7 @@ function goalVideos(D, g) {
   return `<div class="vids">${cards}</div>`;
 }
 
-function goalMaterial(D, g) {
+function goalMaterial(D, g, n) {
   const m = materialFor(D, g);
   if (!m) return SRC_PENDING;
   const title = m.title ? `<span class="mat-t">${esc(m.title)}</span>` : '';
@@ -558,9 +558,10 @@ function goalMaterial(D, g) {
     const org = esc(m.org || '');
     const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${org}</p>`;
     const body = String(m.text).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
-    textBlock = `<details class="mat-det"><summary>النص</summary>${line}<div class="mat-body">${body}</div>${line}</details>`;
+    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div>${line}</div>`;
   }
-  return `<div class="mat"><div class="mat-h">${head}${title}${mins}</div>${media}${textBlock}</div>`;
+  const num = n ? `<span class="mat-n">${AR(n)}</span>` : '';
+  return `<div class="mat"><div class="mat-h">${num}${head}${title}${mins}</div>${media}${textBlock}</div>`;
 }
 
 function ytId(u) {

@@ -727,3 +727,7 @@ a.pod-link:hover{border-color:var(--warn)}
 .taskhead-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* زراير الحالة فوق زي رقم الهدف */
 .goal-row .pills{align-self:flex-start;margin-top:3px}
+
+/* ترقيم المواد تحت الهدف + النص مفتوح دايماً */
+.mat-n{flex:0 0 auto;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--accent);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.mat-open{margin-top:6px}
