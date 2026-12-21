@@ -350,7 +350,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalSources(D, i + 1)}</div>
+                <div class="t"><b>${esc(g)}</b>${goalSources(D, i + 1, g)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -602,7 +602,7 @@ function goalVideos(D, g, startN) {
 }
 
 /* كل مصادر الهدف زي ما هي مسجلة في المكتبة: النص الأول وبعده الفيديوهات/الصور */
-function goalSources(D, g) {
+function goalSources(D, g, goalTitle) {
   const list = libFor(D, g);
   if (!list.length) return SRC_PENDING;
   const ordered = list.filter(r => r.kind === 'text').concat(list.filter(r => r.kind !== 'text'));
@@ -613,7 +613,7 @@ function goalSources(D, g) {
     if (r.kind === 'audio') return audioCardHtml(r, n);
     if (r.kind === 'file') return fileCardHtml(r, n);
     if (r.kind === 'link') return linkCardHtml(r, n);
-    return textCardHtml(r, n);
+    return textCardHtml(r, n, goalTitle);
   }).join('');
 }
 
@@ -652,7 +652,8 @@ function videoCardHtml(r, n) {
     title: r.title || '', url: r.url || '',
     channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || ''
   };
-  const meta = esc(v.meta || v.channel || '');
+  /* الوصف بيتعدّي على dedupeMeta عشان أرقام المدة تطلع عربية-هندية زي صفحة المصادر */
+  const meta = esc(dedupeMeta(v.meta) || v.channel || '');
   return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
@@ -696,9 +697,14 @@ function linkCardHtml(r, n) {
     </div>`;
 }
 
-function textCardHtml(r, n) {
+function textCardHtml(r, n, goalTitle) {
   const org = String(r.meta || '').replace(/^الجهة:\s*/, '');
-  const title = r.title ? `<span class="mat-t">${esc(r.title)}</span>` : '';
+  /* لو عنوان المادة هو نفسه عنوان الهدف (اللي مكتوب فوق الكارت)، منكرّرش السطر
+     ونعرض الجهة/المصدر مكانه */
+  const norm = x => String(x || '').replace(/\s+/g, ' ').trim();
+  const dup = !!goalTitle && norm(r.title) === norm(goalTitle);
+  const shown = dup ? String(org.split(' · ')[0] || '').trim() : String(r.title || '');
+  const title = shown ? `<span class="mat-t">${esc(shown)}</span>` : '';
   let textBlock = '';
   if (String(r.body || '').trim()) {
     const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${esc(org)}</p>`;
