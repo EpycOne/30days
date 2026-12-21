@@ -1319,61 +1319,46 @@ async function adminPanel() {
           <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
           <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
         </span>
-        <span class="goal-acts" data-acts-edit hidden>
-          <button class="btn sm" type="button" data-save-goal>تأكيد</button>
-          <button class="btn ghost sm" type="button" data-cancel-goal>إلغاء</button>
-        </span>
       </div>`;
     }).join('');
 
-    /* ---------- الهدف: تعديل في مكانه، وتأكيد أو إلغاء، وحذف ---------- */
+    /* ---------- الهدف: فورم بينزل تحت الهدف، تأكيد أو إلغاء، وحذف ---------- */
     const savedGoals = () => ((tasks[day] || {}).goals || []).slice();
-    const setEditMode = (row, on) => {
-      if (!row) return;
-      const inp = row.querySelector('[data-goal]');
-      const acts = row.querySelector('[data-acts]');
-      const actsEdit = row.querySelector('[data-acts-edit]');
-      if (inp) inp.readOnly = !on;
-      if (acts) acts.hidden = on;
-      if (actsEdit) actsEdit.hidden = !on;
-      row.classList.toggle('editing', on);
-    };
     $$('[data-edit-goal]', box).forEach(b => b.onclick = () => {
       const row = b.closest('.goal-edit');
-      const inp = row ? row.querySelector('[data-goal]') : null;
+      if (!row || row.querySelector('.goal-edit-form')) return;
+      const inp = row.querySelector('[data-goal]');
+      const i = Number(row.dataset.i);
       if (!inp) return;
       rememberScroll();
-      setEditMode(row, true);
-      inp.focus();
-      try { inp.select(); } catch (e) {}
-    });
-    $$('[data-cancel-goal]', box).forEach(b => b.onclick = () => {
-      const row = b.closest('.goal-edit');
-      const inp = row ? row.querySelector('[data-goal]') : null;
-      const i = Number(row.dataset.i);
-      if (inp) inp.value = savedGoals()[i] || '';
-      setEditMode(row, false);
-      restoreScroll();
-    });
-    $$('[data-save-goal]', box).forEach(b => b.onclick = async () => {
-      const row = b.closest('.goal-edit');
-      const inp = row ? row.querySelector('[data-goal]') : null;
-      const i = Number(row.dataset.i);
-      if (!row || !inp) return;
-      const val = String(inp.value || '').trim();
-      if (!val) { inp.focus(); toast('اكتب نص الهدف الأول'); return; }
-      const goals = savedGoals();
-      if (val === (goals[i] || '')) { setEditMode(row, false); return; }
-      b.disabled = true;
-      rememberScroll();
-      const next = goals.slice();
-      next[i] = val;
-      const r = await DB.admin.saveTask(day, next, null).catch(() => null);
-      b.disabled = false;
-      if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
-      tasks[day] = Object.assign({}, tasks[day] || {}, { goals: next, updatedAt: Date.now() });
-      toast('اتحفظ الهدف');
-      paintGoals(next, (tasks[day].sources || []).slice());
+      const f = document.createElement('div');
+      f.className = 'goal-edit-form src-edit';
+      f.innerHTML = `<div class="field"><label>اسم الهدف</label><input class="inp" data-g-name value="${esc(inp.value)}"></div>
+        <div class="goal-acts"><button class="btn sm" type="button" data-g-save>تأكيد</button><button class="btn ghost sm" type="button" data-g-cancel>إلغاء</button></div>`;
+      const host = row.querySelector('.ge-main') || row;
+      host.appendChild(f);
+      const nameEl = f.querySelector('[data-g-name]');
+      nameEl.focus();
+      try { nameEl.select(); } catch (e) {}
+      f.querySelector('[data-g-cancel]').onclick = () => { f.remove(); restoreScroll(); };
+      f.querySelector('[data-g-save]').onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        const val = String(nameEl.value || '').trim();
+        if (!val) { nameEl.focus(); toast('اكتب نص الهدف الأول'); return; }
+        const goals = savedGoals();
+        if (val === (goals[i] || '')) { f.remove(); restoreScroll(); return; }
+        btn.disabled = true;
+        rememberScroll();
+        const next = goals.slice();
+        next[i] = val;
+        const r = await DB.admin.saveTask(day, next, null).catch(() => null);
+        btn.disabled = false;
+        if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
+        tasks[day] = Object.assign({}, tasks[day] || {}, { goals: next, updatedAt: Date.now() });
+        toast('اتحفظ الهدف');
+        paintGoals(next, (tasks[day].sources || []).slice());
+      };
+      f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     /* حذف الهدف: هدف عليه مصادر مايتحذفش — لازم مصادره تتشال الأول */
     $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
@@ -1387,59 +1372,10 @@ async function adminPanel() {
     });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
 
-    /* ---------- المصدر: تعديل بفورم تحت المصدر، وتأكيد أو إلغاء، وحذف ---------- */
-    const KIND_OPTS = [['video', 'فيديو'], ['text', 'نص'], ['audio', 'صوت'], ['link', 'لينك'], ['image', 'صورة'], ['file', 'ملف']];
-    const openSrcEditor = (li, it) => {
-      if (!li || !it || li.querySelector('.src-edit')) return;
-      const isText = (it.kind || 'text') === 'text';
-      const opts = KIND_OPTS.map(k => `<option value="${k[0]}"${(it.kind || '') === k[0] ? ' selected' : ''}>${k[1]}</option>`).join('');
-      const box2 = document.createElement('div');
-      box2.className = 'src-edit';
-      box2.innerHTML = `
-        <div class="field"><label>اسم المصدر</label><input class="inp" data-s-title value="${esc(it.title || '')}"></div>
-        <div class="field"><label>النوع</label><select class="inp" data-s-kind>${opts}</select></div>
-        <div class="field" data-s-urlwrap ${isText ? 'hidden' : ''}><label>الرابط</label><input class="inp" data-s-url dir="ltr" value="${esc(it.url || '')}"></div>
-        <div class="field" data-s-bodywrap ${isText ? '' : 'hidden'}><label>النص</label><textarea class="inp" rows="4" data-s-body>${esc(it.body || '')}</textarea></div>
-        <div class="field"><label>الوصف (اختياري)</label><input class="inp" data-s-meta value="${esc(it.meta || '')}"></div>
-        <div class="goal-acts"><button class="btn sm" type="button" data-s-save>تأكيد</button><button class="btn ghost sm" type="button" data-s-cancel>إلغاء</button></div>`;
-      li.appendChild(box2);
-      const kindEl = box2.querySelector('[data-s-kind]');
-      kindEl.onchange = () => {
-        const t = kindEl.value === 'text';
-        box2.querySelector('[data-s-urlwrap]').hidden = t;
-        box2.querySelector('[data-s-bodywrap]').hidden = !t;
-      };
-      box2.querySelector('[data-s-cancel]').onclick = () => box2.remove();
-      box2.querySelector('[data-s-save]').onclick = async (ev) => {
-        const btn = ev.currentTarget;
-        const kind = kindEl.value;
-        const title = String(box2.querySelector('[data-s-title]').value || '').trim();
-        const url = String(box2.querySelector('[data-s-url]').value || '').trim();
-        const body = String(box2.querySelector('[data-s-body]').value || '').trim();
-        const meta = String(box2.querySelector('[data-s-meta]').value || '').trim();
-        if (!title) { toast('اكتب اسم المصدر'); return; }
-        if (kind !== 'text' && !url) { toast('حط رابط المصدر'); return; }
-        if (kind === 'text' && !body) { toast('اكتب نص المصدر'); return; }
-        btn.disabled = true;
-        rememberScroll();
-        const res = await DB.admin.saveResource({
-          id: it.id, category: it.category || 'عام', kind, title,
-          url: kind === 'text' ? '' : url, meta, body: kind === 'text' ? body : '',
-          day: it.day, topic: it.topic, path: it.path || null
-        }).catch(() => null);
-        btn.disabled = false;
-        if (!(res && res.ok)) { toast('مش اتحفظ، جرّب تاني'); return; }
-        toast('اتحفظ المصدر');
-        await loadLib();
-        paintGoals(savedGoals(), []);
-      };
-      box2.querySelector('[data-s-title]').focus();
-    };
+    /* ---------- المصدر: «تعديل» بيفتح فورم المصدر زي الأول، والرجوع بعد الحفظ/الإلغاء ---------- */
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
-      const li = b.closest('li');
-      const it = (window.__libItems || []).find(x => x.id === b.dataset.editLib);
-      if (!it) { toast('المصدر مش موجود — حدّث الصفحة'); return; }
-      openSrcEditor(li, it);
+      if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
+      else toast('مش قادر أفتح المصدر — حدّث الصفحة');
     });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
       rememberScroll();
