@@ -175,7 +175,7 @@ async function pageIndex() {
   const cta = $('#joinCta');
   if (cta) {
     if (me) {
-      cta.innerHTML = `<div class="join"><h2 style="margin:0">أهلاً ${esc(me.name)}</h2>
+      cta.innerHTML = `<div class="join"><h2 style="margin:0">أهلاً <span class="who-name">${esc(me.name)}</span></h2>
         <p class="muted">صفحتك جاهزة. أهداف كل يوم ومتابعة تقدمك.</p>
         <div><a class="btn" href="progress.html">افتح صفحة تقدمي</a></div></div>`;
     } else {
