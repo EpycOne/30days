@@ -1399,3 +1399,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   setInterval(scan, 1500);
   window.__applyVolume = scan;
 })();
+
+
+/* زرار «ارجع لفوق» — جلوبال على كل الصفحات */
+(function initBackToTop() {
+  function mount() {
+    if (document.getElementById('toTop')) return;
+    const b = document.createElement('button');
+    b.id = 'toTop';
+    b.type = 'button';
+    b.setAttribute('aria-label', 'ارجع لفوق');
+    b.innerHTML = '<span aria-hidden="true">↑</span>';
+    b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    document.body.appendChild(b);
+    const onScroll = () => { b.classList.toggle('show', window.scrollY > Math.max(320, window.innerHeight * 0.9)); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
