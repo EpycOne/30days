@@ -126,7 +126,7 @@
       var gnum = String(r.topic || '').replace(/^g/, '');
       return {
         day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
-        title: r.title || '', body: r.body || '', org: String(r.meta || '').replace(/^الجهة:\s*/, ''),
+        title: r.title || '', body: r.body || '', org: AR(String(r.meta || '').replace(/^الجهة:\s*/, '')),
         src: r.path ? DB.publicUrl(r.path) : '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام'
       };
     });
