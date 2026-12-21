@@ -718,10 +718,10 @@ a.pod-link:hover{border-color:var(--warn)}
 .vid-meta{font-size:13px;color:var(--muted);margin:2px 0 0}
 
 /* البودكاست: الزرار برتقالي والمشغل جنبه على طول */
-.podline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}
-.podline .pod-link{color:var(--warn);border-color:var(--warn);font-weight:800;white-space:nowrap}
-.podline .podbox{margin:0;flex:1 1 260px;min-width:220px}
-.podline .podbox audio{width:100%;height:40px}
+.podline{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:0 0 12px}
+.podline .pod-link{color:var(--warn);border-color:var(--warn);font-weight:800;white-space:nowrap;flex:0 0 auto}
+.podline .podbox{margin:0;flex:1 1 auto;min-width:0}
+.podline .podbox audio{width:100%;height:40px;min-width:0}
 
 /* أزرار الهيدر: التصفير في أقصى الشمال */
 .taskhead-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
