@@ -2217,6 +2217,13 @@ function showTempPin(name, pin) {
 /* ---------- سجل التدقيق ---------- */
 const AUD_TBL = { members: 'الأعضاء', progress: 'التقدّم', day_tasks: 'أهداف الأيام', resources: 'المصادر', platforms: 'المنصات' };
 const AUD_OP = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف' };
+const AUD_COL = {
+  name: 'الاسم', goals: 'الأهداف', states: 'التقدّم', disabled: 'تعطيل الحساب',
+  needs_pin: 'الرقم السري', pin_hash: 'الرقم السري', failed_attempts: 'محاولات الدخول',
+  locked_until: 'قفل الحساب', is_admin: 'أدمن', title: 'اسم المصدر', kind: 'النوع',
+  category: 'التصنيف', day: 'اليوم', topic: 'الهدف', url: 'الرابط', body: 'النص',
+  path: 'الملف', meta: 'الوصف', last_active: 'آخر دخول'
+};
 const __audit = { rows: [], members: [], loaded: false };
 
 async function loadAudit() {
@@ -2251,12 +2258,20 @@ function paintAudit() {
   if (to) rows = rows.filter(x => x.at && new Date(x.at) <= to);
   rows.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
   if (!rows.length) { host.innerHTML = `<div class="empty"><b>مفيش حركات في الفترة دي</b><p>جرّب فلتر تاني أو اضغط «حدّث».</p></div>`; return; }
-  const tr = rows.slice(0, 300).map(x => {
-    const changed = (Array.isArray(x.changed) ? x.changed : []).filter(c => c !== 'updated_at' && c !== 'last_active');
+  const view = rows.slice(0, 300).map(x => {
+    const changed = (Array.isArray(x.changed) ? x.changed : [])
+      .filter(c => c !== 'updated_at' && c !== 'last_active')
+      .map(c => AUD_COL[c] || c);
     const who = x.member ? (nameOf(x.member) || 'عضو محذوف') : '';
-    return `<tr><td>${fmtWhen(x.at)}</td><td>${esc(AUD_OP[x.op] || x.op)}</td><td>${esc(AUD_TBL[x.tbl] || x.tbl)}</td><td>${esc(who || '—')}</td><td>${changed.length ? esc(changed.slice(0, 6).join('، ')) : '—'}</td></tr>`;
-  }).join('');
-  host.innerHTML = `<div class="atable-wrap"><table class="atable"><thead><tr><th>الوقت</th><th>العملية</th><th>الجدول</th><th>العضو</th><th>الحقول اللي اتغيرت</th></tr></thead><tbody>${tr}</tbody></table></div><p class="muted" style="font-size:13px">الأحدث الأول — بيظهر آخر ${AR(Math.min(rows.length, 300))} حركة.</p>`;
+    return { at: fmtWhen(x.at), op: AUD_OP[x.op] || x.op, tbl: AUD_TBL[x.tbl] || x.tbl, who: who || '—', ch: changed.length ? changed.slice(0, 6).join('، ') : '—' };
+  });
+  const tr = view.map(v => `<tr><td>${v.at}</td><td>${esc(v.op)}</td><td>${esc(v.tbl)}</td><td>${esc(v.who)}</td><td>${esc(v.ch)}</td></tr>`).join('');
+  /* الموبايل بيعرض كروت — جدول اللوحة مخفي تحت ٧٦٨ بكسل */
+  const cards = view.map(v => `<div class="acard">
+      <div class="acard-top"><b>${esc(v.op)} · ${esc(v.tbl)}</b><span class="badge-s ok">${esc(v.at)}</span></div>
+      <dl><dt>العضو</dt><dd>${esc(v.who)}</dd><dt>الحقول</dt><dd>${esc(v.ch)}</dd></dl>
+    </div>`).join('');
+  host.innerHTML = `<div class="atable-wrap"><table class="atable"><thead><tr><th>الوقت</th><th>العملية</th><th>الجدول</th><th>العضو</th><th>الحقول اللي اتغيرت</th></tr></thead><tbody>${tr}</tbody></table></div><div class="acards">${cards}</div><p class="muted" style="font-size:13px">الأحدث الأول — بيظهر آخر ${AR(Math.min(rows.length, 300))} حركة.</p>`;
 }
 
 async function renderAudit(members) {
@@ -2372,6 +2387,7 @@ async function renderMembers() {
     else toast('مش حصل: ' + errMsg(r && r.error));
     }, { title: willOff ? 'تأكيد التعطيل' : 'تأكيد التنشيط',
          detail: willOff ? 'الحساب مش هيعرف يدخل لحد ما ترجّعه' : 'الحساب هيرجع يدخل عادي' });
+  });
   /* فك القفل: بيصفّر المحاولات وبيشيل قفل الـ١٠ دقايق عن العضو */
   $$('[data-unlock]').forEach(b => b.onclick = async () => {
     const id = b.dataset.unlock;
@@ -2382,7 +2398,6 @@ async function renderMembers() {
     if (r && r.ok) { toast('اتفك القفل' + (m ? ' عن ' + m.name : '')); return; }
     if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
     toast('فك القفل لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
-  });
   });
   $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.del;
