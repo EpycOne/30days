@@ -643,6 +643,9 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
 }
 .plat-row b{flex:1 1 auto;min-width:0;font-size:15.5px;font-weight:800}
 .plat-meta{flex:0 0 auto;color:var(--muted);font-size:13.5px}
+/* عدّاد المصادر جنب المنصة: أكبر وأتخن ومسافة أوضح عشان «٥» ما تتقراش «٠» */
+.plat-row .plat-meta{font-size:17px;font-weight:800;color:var(--text);letter-spacing:.2px;word-spacing:4px;line-height:1.5}
+.plat-row.fixed .plat-meta{font-size:13.5px;font-weight:700;color:var(--muted);word-spacing:normal}
 .plat-row .btn{flex:0 0 auto}
 .plat-row.fixed{opacity:.9;background:#141b22}
 @media (max-width:767px){
