@@ -543,7 +543,7 @@ function goalVideos(D, g, startN) {
       <p class="vid-meta">${meta}</p>
       <p class="vid-why">ليه: ${esc(v.why || '')}</p>
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب<span class="vid-arrow" aria-hidden="true">↗</span></a>
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب${ICON_YT}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -590,7 +590,7 @@ function videoCardHtml(r, n) {
       <p class="vid-meta">${meta}</p>
       <p class="vid-why">ليه: ${esc(v.why || '')}</p>
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب<span class="vid-arrow" aria-hidden="true">↗</span></a>
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب${ICON_YT}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -1468,6 +1468,10 @@ const BICON = {
   first: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5L11.5 12 17 17.5M12 6.5L6.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   last: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5L12.5 12 7 17.5M12 6.5L17.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
+/* أيقونة يوتيوب لزراير «شاهد على يوتيوب» */
+const ICON_YT = '<svg class="bi bi-yt" viewBox="0 0 24 24" aria-hidden="true">' +
+  '<rect x="2.6" y="5.4" width="18.8" height="13.2" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+  '<path d="M10.4 9.1l4.8 2.9-4.8 2.9V9.1z" fill="currentColor"/></svg>';
 function btnIconFor(txt) {
   const t = String(txt || '').replace(/\s+/g, ' ').trim();
   if (!t || t.length < 2) return '';

@@ -839,3 +839,6 @@ body.cf-open{overflow:hidden}
 /* أيقونات نافذة التأكيد: أوضح شوية وأكبر من نص الزرار */
 .cf-btns .btn .bi{width:1.2em;height:1.2em}
 .cf-btns .btn{padding:13px 20px}
+
+/* أيقونة يوتيوب على زرار الفيديو */
+.vid-btn .bi-yt{width:1.25em;height:1.25em}
