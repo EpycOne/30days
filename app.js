@@ -1172,6 +1172,36 @@ async function wireResources() {
   };
   kindSel.onchange = syncKind;
 
+  /* اليوم والهدف: المصدر لازم يتسجل تحت يوم وهدف عشان يظهر في صفحة العضو */
+  let tasksCache = {};
+  const daySel = $('#rDay'), goalSel = $('#rGoal'), dayErr = $('#rDayErr');
+  const goalsOf = d => {
+    const t = tasksCache[String(d)] || tasksCache[d] || {};
+    return (t.goals || []).map(x => String(x || '').trim()).filter(Boolean);
+  };
+  const fillDays = () => {
+    if (!daySel || daySel.options.length) return;
+    let html = '';
+    for (let d = 1; d <= DAYS; d++) html += `<option value="${d}">${AR(d)}</option>`;
+    daySel.innerHTML = html;
+    daySel.value = '1';
+  };
+  const fillGoals = (d, selectedIdx) => {
+    if (!goalSel) return;
+    const goals = goalsOf(d);
+    if (dayErr) {
+      if (!goals.length) {
+        dayErr.hidden = false;
+        dayErr.textContent = `اليوم ${AR(d)} مفيهوش أهداف لسه — اكتب أهدافه الأول من «أهداف اليوم» فوق، وبعدين ارجع ضيف المصدر.`;
+      } else { dayErr.hidden = true; dayErr.textContent = ''; }
+    }
+    goalSel.innerHTML = goals.length
+      ? goals.map((g, i) => `<option value="${i + 1}">${AR(i + 1)} — ${esc(g)}</option>`).join('')
+      : `<option value="">مفيش أهداف</option>`;
+    if (selectedIdx && goals[selectedIdx - 1]) goalSel.value = String(selectedIdx);
+  };
+  if (daySel) daySel.onchange = () => fillGoals(daySel.value, null);
+
   const reset = (keepCat) => {
     editingRes = null; editingPath = null; editingUrl = null; editingTopic = null; editingDay = null;
     ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
@@ -1179,7 +1209,8 @@ async function wireResources() {
     const fn = $('#rFileName'); if (fn) { fn.textContent = 'مفيش ملف مختار'; fn.classList.remove('has'); }
     const cat = $('#rCat');
     if (cat && !keepCat) cat.value = cat.options[0] ? cat.options[0].value : '';
-    kindSel.value = 'image'; syncKind();
+    kindSel.value = 'text'; syncKind();
+    if (daySel) { daySel.value = '1'; fillGoals(1, null); }
     $('#rSave').textContent = 'إضافة المصدر';
     const head = $('#resFormHead'); if (head) head.textContent = 'إضافة مصدر';
     const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
@@ -1188,6 +1219,11 @@ async function wireResources() {
 
   const paint = async () => {
     libItems = await DB.library().catch(() => []);
+    if (!Object.keys(tasksCache).length) {
+      tasksCache = await DB.admin.tasks().catch(() => ({}));
+      fillDays();
+      if (daySel) fillGoals(daySel.value || 1, null);
+    }
 
     /* قايمة التصنيف في الفورم — من نفس القايمة اللي المكتبة بتقرا منها */
     const cat = $('#rCat');
@@ -1268,8 +1304,9 @@ async function wireResources() {
       $('#rUrl').value = it.url || '';
       $('#rMeta').value = it.meta || '';
       $('#rBody').value = it.body || '';
-      editingDay = (it.day === undefined ? null : it.day); /* رقم اليوم اتشال من الفورم — بنحافظ على القديم */
-      editingTopic = it.topic || null; /* حقل الموضوع اتشال من الفورم — بنحافظ على القديم زي ما هو */
+      /* اليوم والهدف بقوا حقول في الفورم: بنفتحهم على المسجّل للمصدر */
+      const gIdx = (() => { const m = String(it.topic || '').match(/^g(\d+)$/); return m ? Number(m[1]) : null; })();
+      if (daySel && it.day) { daySel.value = String(it.day); fillGoals(it.day, gIdx); }
       if ($('#rCat')) $('#rCat').value = it.category || (libCats()[0] || 'عام');
       editingPath = it.path || null; editingUrl = it.url || null;
       const fi = $('#rFile'); if (fi) fi.value = '';
@@ -1303,6 +1340,8 @@ async function wireResources() {
     const kind = kindSel.value;
     const fileKind = isFileKind(kind);
     const category = $('#rCat') ? $('#rCat').value : '';
+    const dayVal = daySel ? Number(daySel.value) : null;
+    const goalIdx = goalSel ? Number(goalSel.value) : null;
     const r = {
       id: editingRes,
       category,
@@ -1311,11 +1350,14 @@ async function wireResources() {
       url: $('#rUrl').value.trim(),
       meta: $('#rMeta').value.trim(),
       body: $('#rBody').value.trim(),
-      topic: editingTopic || null,
-      day: editingDay,
+      topic: goalIdx ? 'g' + goalIdx : null,
+      day: dayVal,
       path: editingPath || null
     };
     err.textContent = '';
+    if (!dayVal) { err.textContent = 'اختار اليوم.'; return; }
+    if (!goalsOf(dayVal).length) { err.textContent = `اليوم ${AR(dayVal)} مفيهوش أهداف — اكتب أهدافه الأول.`; return; }
+    if (!goalIdx) { err.textContent = 'اختار الهدف اللي المصدر بتاعه.'; return; }
     if (!category) { err.textContent = 'اختار التصنيف.'; return; }
     if (!r.title) { err.textContent = 'اكتب اسم المصدر.'; return; }
     if (kind === 'text' && !r.body) { err.textContent = 'اكتب النص.'; return; }
