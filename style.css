@@ -277,7 +277,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 }
 @media (min-width:768px){ .atable-wrap{display:block} .acards{display:none} }
 /* group name sub-label */
-tbody th small{display:block;font-size:11px;font-weight:700;color:#7f909e;margin-top:2px}
+tbody th small{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}
 tbody th small.late{color:var(--warn)}
 tbody th small.ok{color:var(--accent)}
 .gcard-foot{margin-top:10px;font-size:12px;color:var(--muted)}
@@ -900,3 +900,18 @@ body.modal-open{overflow:hidden}
 
 /* اسم العضو في بطاقة الترحيب: لون الأكسنت */
 .who-name{color:var(--accent)}
+
+/* ===== مفاتيح لمس ٤٤ بكسل على أجهزة اللمس بس — الشكل على الديسكتوب زي ما هو ===== */
+@media (hover:none),(pointer:coarse),(max-width:768px){
+  .btn.sm,.btn.xs{min-height:44px}
+  .member-chip .out{min-height:44px;min-width:44px}
+  .chip{min-height:44px}
+  .pgbtn{min-height:44px;min-width:44px}
+  .pills .pill{min-height:44px}
+}
+/* نقاط كروت المجموعة على الموبايل: نفس لون الديسكتوب */
+@media (max-width:767px){
+  body[data-page="group"] .dot{background:#33414e;border:1px solid #46596a}
+  body[data-page="group"] .dot.done{background:var(--accent);border-color:var(--accent)}
+  body[data-page="group"] .dot.now{background:var(--warn);border-color:var(--warn)}
+}
