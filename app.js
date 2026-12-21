@@ -1259,7 +1259,7 @@ async function adminPanel() {
       const res = await DB.admin.deleteResource(r.id).catch(() => null);
       if (!(res && res.ok)) failed++;
     }
-    goals.splice(idx, 1);
+    /* الصف اتشال فوق وقت بناء القايمة — مفيش splice تاني */
     const saved = await DB.admin.saveTask(day, goals, goals.map(() => null)).catch(() => null);
     if (!saved || saved.ok === false) { toast('مش اتحذف، جرّب تاني'); return; }
     /* الأهداف اللي بعد المحذوف نزلت رقم واحد — ننقل مصادرها معاها */
