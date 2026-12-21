@@ -1436,6 +1436,67 @@ async function adminPanel() {
 
 /* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
 /* تأكيد الحذف بخطوتين على الزرار نفسه — أوضح من نافذة confirm وبتشتغل على الموبايل */
+
+/* ===== أيقونات الزراير: كلمة + رمز على شمالها (RTL) ===== */
+const BICON = {
+  del: '<svg class="bi bi-del" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  edit: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.4 6.4l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  add: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  save: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cancel: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>',
+  reset: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 4.5V9h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  on: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
+  off: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  copy: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M15 6.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  out: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M17 8.5l3.5 3.5L17 15.5M20.5 12H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  up: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  prev: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  file: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M8 8.5L12 4.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  clear: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 5 5-6 6H6a2 2 0 0 1-2-2v-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  play: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  ext: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 5l-8 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  first: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5L11.5 12 17 17.5M12 6.5L6.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  last: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5L12.5 12 7 17.5M12 6.5L17.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+function btnIconFor(txt) {
+  const t = String(txt || '').replace(/\s+/g, ' ').trim();
+  if (!t || t.length < 2) return '';
+  if (/^حذف/.test(t)) return BICON.del;
+  if (/^تعديل/.test(t)) return BICON.edit;
+  if (/^تصفير/.test(t)) return BICON.reset;
+  if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
+  if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
+  if (/^(حفظ|احفظ|أيوه، احفظ)/.test(t)) return BICON.save;
+  if (/^(ضيف|إضافة|اضافة|\+)/.test(t)) return BICON.add;
+  if (/^(إلغاء|الغاء)/.test(t)) return BICON.cancel;
+  if (/^مسح/.test(t)) return BICON.clear;
+  if (/^(انسخ)/.test(t)) return BICON.copy;
+  if (/^(خروج)/.test(t)) return BICON.out;
+  if (/^(السابق)/.test(t)) return BICON.prev;
+  if (/^(التالي)/.test(t)) return BICON.next;
+  if (/^(ارجع لفوق|فوق)$/.test(t)) return BICON.up;
+  if (/^(اختار ملف|ارفع ملف)/.test(t)) return BICON.file;
+  if (/^(الأول|اول)/.test(t)) return BICON.first;
+  if (/^(الأخير|اخير)/.test(t)) return BICON.last;
+  if (/^افتح الفيديو/.test(t)) return BICON.play;
+  if (/^(شوف|افتح المكتبة)/.test(t)) return BICON.ext;
+  if (/^(تغيير الاسم|غيّر)/.test(t)) return BICON.edit;
+  return '';
+}
+function decorateBtn(el) {
+  if (!el || el.dataset.iconized === '1') return;
+  if (el.querySelector('svg')) { el.dataset.iconized = '1'; return; }
+  const raw = (el.textContent || '').trim();
+  const icon = btnIconFor(raw);
+  if (!icon) return;
+  el.dataset.iconized = '1';
+  el.insertAdjacentHTML('beforeend', icon);
+}
+function decorateAllButtons(root) {
+  (root || document).querySelectorAll('button, .btn, a.btn').forEach(decorateBtn);
+}
+
 /* ---------- نافذة تأكيد واحدة لكل الموقع ---------- */
 let cfRun = null;
 function cfEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); cfClose(); } }
@@ -1942,6 +2003,16 @@ async function renderMembers() {
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded', async () => {
   const page = document.body.dataset.page;
+  decorateAllButtons(document);
+  try {
+    new MutationObserver(muts => {
+      muts.forEach(m => m.addedNodes.forEach(n => {
+        if (n.nodeType !== 1) return;
+        if (n.matches && n.matches('button, .btn, a.btn')) decorateBtn(n);
+        if (n.querySelectorAll) decorateAllButtons(n);
+      }));
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
   if (new URLSearchParams(location.search).get('demo') && DB._seed) { try { await DB._seed(); } catch (e) { } }
   try {
     if (page === 'index') await pageIndex();
