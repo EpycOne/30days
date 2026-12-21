@@ -1501,10 +1501,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     b.id = 'toTop';
     b.type = 'button';
     b.setAttribute('aria-label', 'ارجع لفوق');
-    b.innerHTML = '<span aria-hidden="true">↑</span>';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>';
     b.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
     document.body.appendChild(b);
-    const onScroll = () => { b.classList.toggle('show', window.scrollY > Math.max(320, window.innerHeight * 0.9)); };
+    /* يظهر مع أي سكرول ولو بسيط، ويختفي بس عند أول الصفحة تماماً */
+    const onScroll = () => { b.classList.toggle('show', window.scrollY > 2); };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
