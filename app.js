@@ -488,6 +488,7 @@ const SRC_KIND = {
 const STUDY = { 1: [2, 1, 1], 2: [1, 1, 1], 3: [2, 1, 1] };
 const SRC_PENDING = '<div class="gsrc gsrc-pend"><span class="gsrc-k pend">المصدر</span><span class="gsrc-t">المصدر بيتجهز</span></div>';
 function hasSource(s) {
+  if (s && s.kind === 'library') return !!s.count;
   return !!(s && s.kind && (String(s.url || '').trim() || String(s.body || '').trim()));
 }
 function goalSource(s, D, i) {
