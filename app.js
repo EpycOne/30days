@@ -1450,6 +1450,13 @@ function catOptions(selected) {
     `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`).join('');
 }
 
+/* أيقونات SVG inline — بنفس حجم خط الزرار وبلون النص */
+const ICON_EDIT = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>' +
+  '<path d="M13.4 6.4l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const ICON_DEL = '<svg class="bi bi-del" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
 function resRowHtml(it) {
   const k = KIND[it.kind] || KIND.link;
   const cat = it.category || 'عام';
@@ -1457,8 +1464,8 @@ function resRowHtml(it) {
   return `<div class="res-row" data-res="${it.id}">
     <div class="res-ico ${k.c}">${k.t}</div>
     <div class="t"><b>${esc(it.title)}</b>${bits}<span class="res-tag">${esc(cat)}</span></div>
-    <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
-    <button class="btn ghost sm" data-del="${it.id}">حذف</button>
+    <button class="btn ghost sm" data-edit="${it.id}"><span>تعديل</span>${ICON_EDIT}</button>
+    <button class="btn ghost sm" data-del="${it.id}"><span>حذف</span>${ICON_DEL}</button>
   </div>`;
 }
 

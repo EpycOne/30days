@@ -827,3 +827,8 @@ body.cf-open{overflow:hidden}
   .cf-btns{flex-direction:column-reverse}
   .cf-btns .btn{width:100%}
 }
+
+/* ===== أيقونات جوه الزراير (كلمة + رمز) ===== */
+.btn .bi{width:1em;height:1em;flex:0 0 auto;display:inline-block;vertical-align:-.12em}
+.btn .bi-del{color:#ef6b62}
+.btn.ghost .bi{opacity:.95}
