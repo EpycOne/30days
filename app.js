@@ -315,7 +315,7 @@ async function pageProgress() {
             ${goals.map((g, i) => `
               <div class="goal-row" data-g="${i}">
                 <span class="gnum">${AR(i + 1)}</span>
-                <div class="t"><b>${esc(g)}</b>${goalMaterial(D, i + 1, 1)}${goalVideos(D, i + 1, materialFor(D, i + 1) ? 2 : 1)}</div>
+                <div class="t"><b>${esc(g)}</b>${goalSources(D, i + 1)}</div>
                 <div class="pills" data-goal="${i}">
                   ${STATES.map(s => `<button type="button" class="pill ${s.c}" data-v="${s.k}" aria-pressed="${cur[i] === s.k}">${s.t}</button>`).join('')}
                 </div>
@@ -555,6 +555,56 @@ function goalVideos(D, g, startN) {
     </div>`;
   }).join('');
   return `<div class="vids">${cards}</div>`;
+}
+
+/* كل مصادر الهدف زي ما هي مسجلة في المكتبة: النص الأول وبعده الفيديوهات/الصور */
+function goalSources(D, g) {
+  const list = libFor(D, g);
+  if (!list.length) return SRC_PENDING;
+  const ordered = list.filter(r => r.kind === 'text').concat(list.filter(r => r.kind !== 'text'));
+  return ordered.map((r, i) => {
+    const n = i + 1;
+    if (r.kind === 'video') return videoCardHtml(r, n);
+    if (r.kind === 'image') return imageCardHtml(r, n);
+    return textCardHtml(r, n);
+  }).join('');
+}
+
+function videoCardHtml(r, n) {
+  const v = {
+    title: r.title || '', url: r.url || '',
+    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || ''
+  };
+  const meta = esc(v.meta || v.channel || '');
+  return `<div class="mat">
+      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
+      <p class="vid-meta">${meta}</p>
+      <p class="vid-why">ليه: ${esc(v.why || '')}</p>
+      <div class="vid-act">
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب<span class="vid-arrow" aria-hidden="true">↗</span></a>
+        <span class="vid-new">يفتح في تاب جديد</span>
+      </div>
+    </div>`;
+}
+
+function imageCardHtml(r, n) {
+  const src = r.url || r.path || '';
+  return `<div class="mat">
+      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k img">صورة</span><span class="mat-t">${esc(r.title || '')}</span></div>
+      ${src ? `<img class="mat-img" src="${esc(src)}" alt="${esc(r.title || '')}" loading="lazy">` : ''}
+    </div>`;
+}
+
+function textCardHtml(r, n) {
+  const org = String(r.meta || '').replace(/^الجهة:\s*/, '');
+  const title = r.title ? `<span class="mat-t">${esc(r.title)}</span>` : '';
+  let textBlock = '';
+  if (String(r.body || '').trim()) {
+    const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${esc(org)}</p>`;
+    const body = String(r.body).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
+    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div>${line}</div>`;
+  }
+  return `<div class="mat"><div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k txt">نص</span>${title}</div>${textBlock}</div>`;
 }
 
 function goalMaterial(D, g, n) {
