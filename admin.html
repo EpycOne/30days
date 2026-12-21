@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1116">
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=9a451876">
+<link rel="stylesheet" href="style.css?v=26e8bfe4">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -50,6 +50,13 @@
         <div class="field">
           <label>أهداف اليوم — زوّد اللي انت عايزه، مفيش حد أقصى</label>
           <div class="goals-edit" id="goalsEdit"></div>
+          <div class="ge-new goal-add" id="addGoalBox" hidden>
+            <input class="inp" id="addGoalName" placeholder="اسم الهدف الجديد…" autocomplete="off">
+            <div class="goal-add-acts">
+              <button class="btn sm" id="addGoalSave" type="button">حفظ</button>
+              <button class="btn ghost sm" id="addGoalCancel" type="button">إلغاء</button>
+            </div>
+          </div>
           <button class="btn ghost sm" id="addGoal" type="button" style="margin-top:10px">+ ضيف هدف</button>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -142,6 +149,6 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=96382b5d"></script>
-<script src="app.js?v=8fa8d928"></script>
+<script src="app.js?v=491426d0"></script>
 </body>
 </html>
