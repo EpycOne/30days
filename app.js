@@ -286,15 +286,19 @@ async function pageProgress() {
     const head = `
         <div class="taskhead">
           <span class="tag">أهداف اليوم ${AR(D)}</span>
-
-          ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
+          <span class="taskhead-acts">
+            ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
+            ${hasOwnState ? `<button class="btn danger sm" id="resetMyDay" type="button">تصفير اليوم</button>` : ''}
+          </span>
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
 
     const podHost = EPISODES[D]
-      ? `<div class="podtop"><button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button></div>` +
-        `<div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>`
+      ? `<div class="podline">
+           <button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>
+           <div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
+         </div>`
       : '';
 
     const body = !readOk
@@ -317,9 +321,7 @@ async function pageProgress() {
         ${head}
       ${podHost}
         ${body}
-        <div class="taskacts">
-          ${hasOwnState ? `<button class="btn ghost sm" id="resetMyDay" type="button">تصفير اليوم</button>` : ''}
-        </div>
+        <div class="taskacts"></div>
         <div class="confirm-bar" id="resetBar" hidden>
           <span>التصفير هيرجّع ${goals.length ? `أهداف اليوم ${AR(D)} كلها` : `حالة اليوم ${AR(D)}`} «لسه» عندك انت بس.${goals.length ? ' أهداف اليوم نفسها بتفضل زي ما هي،' : ''} وباقي الأعضاء والأيام التانية مالهمش دعوة. متأكد؟</span>
           <span class="cf-acts">
