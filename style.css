@@ -472,6 +472,7 @@ audio{color-scheme:dark;width:100%}
 }
 .libfilters .lfsel:focus{outline:2px solid #2a6b53;border-color:transparent}
 .libfilters .lfall{flex:0 0 auto;min-height:46px}
+.libfilters .chip{text-align:center;justify-content:center;display:inline-flex;align-items:center}
 @media (max-width:767px){
   .libfilters{gap:8px}
   .libfilters .lf{flex:1 1 calc(50% - 8px)}
@@ -764,10 +765,10 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 
 /* مصادر الهدف في اللوحة: من المكتبة (قراءة بس) */
 .ge-src-lib{display:block;padding:2px 0}
-.ge-src-lib .ge-src-ok{display:block;margin-bottom:4px}
+.ge-src-lib .ge-src-ok{display:block;margin-bottom:4px;color:var(--muted)}
 .ge-src-list{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:gsrc}
 .ge-src-list li{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.6;color:var(--muted);min-width:0}
-.ge-src-list li::before{counter-increment:gsrc;content:counter(gsrc,arabic-indic) '.';flex:0 0 auto;color:var(--accent);font-weight:800}
+.ge-src-list li::before{counter-increment:gsrc;content:counter(gsrc,arabic-indic) '.';flex:0 0 auto;color:var(--muted);font-weight:700}
 .ge-src-list li{word-break:break-word}
 .ge-src-ok{font-size:12.5px;color:var(--accent);line-height:1.7}
 

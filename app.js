@@ -898,9 +898,11 @@ async function adminPanel() {
     box.innerHTML = rows.map((g, i) => {
       const lib = libFor(day, i + 1);
       const n = lib.length;
-      const names = lib.map(r => r.title || r.kind).filter(Boolean);
+      /* نفس ترتيب صفحة العضو: النص الأول وبعده الفيديوهات، وكل نوع بترتيب المكتبة */
+      const ordered = lib.filter(r => r.kind === 'text').concat(lib.filter(r => r.kind !== 'text'));
+      const names = ordered.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
-        ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة</span>` +
+        ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
           `<ol class="ge-src-list">${names.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
