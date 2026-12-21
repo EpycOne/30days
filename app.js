@@ -2185,6 +2185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (page === 'index') await pageIndex();
     else if (page === 'progress') await pageProgress();
     else if (page === 'group') await pageGroup();
+    else if (page === 'sources') await renderHeader();   /* صفحة المصادر عندها سكربتها */
     else if (page === 'library') await pageLibrary();
     else if (page === 'admin') await pageAdmin();
   } catch (e) {
