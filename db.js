@@ -369,8 +369,18 @@ window.DB = (() => {
         const r = await rpc('me', { p_token: s.token });
         return r && r.id ? r : null;
       },
-      async join(name, pin) {
-        const r = await rpc('join_member', { p_name: name.trim(), p_pin: pin });
+      async join(name, pin, code) {
+        /* كود الدعوة بيتبعت لو المستخدم كتبه. لو الدالة على القاعدة لسه بنسختها
+           القديمة (من غير p_code) النداء بيرجع خطأ، فبنعيد من غير الكود عشان
+           التسجيل ما يقفش قبل ما الـSQL يتنفّذ. */
+        const c = String(code == null ? '' : code).trim();
+        let r = null;
+        if (c) {
+          try { r = await rpc('join_member', { p_name: name.trim(), p_pin: pin, p_code: c }); }
+          catch (e) { r = await rpc('join_member', { p_name: name.trim(), p_pin: pin }); }
+        } else {
+          r = await rpc('join_member', { p_name: name.trim(), p_pin: pin });
+        }
         if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
         writeSession({ id: r.id, name: r.name, token: r.token });
         return { ok: true, member: { id: r.id, name: r.name, doneCount: 0, isAdmin: !!r.isAdmin } };
@@ -586,6 +596,10 @@ window.DB = (() => {
           catch (e) { return { ok: false, error: 'needs_sql' }; }
         },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
+        /* فك القفل: بيرجّع {ok:true} وبيصفّر المحاولات. لو الدالة لسه مش على القاعدة النداء بيرمي خطأ. */
+        async unlock(id) { return rpc('admin_unlock_member', { p_token: token(), p_member_id: id }); },
+        /* سجل التدقيق: بيرجّع {ok:true, rows:[...]}. */
+        async audit(limit) { return rpc('admin_audit', { p_token: token(), p_limit: limit || 300 }); },
         async addPlatform(name) {
           try { return await rpc('admin_add_platform', { p_token: token(), p_name: name }); }
           catch (e) { return { ok: false, error: 'needs_sql' }; }

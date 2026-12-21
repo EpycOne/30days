@@ -16,6 +16,7 @@
     <nav class="nav">
       <a class="on" href="#tasks">الأهداف</a>
       <a href="#members">الأعضاء</a>
+      <a href="#audit">سجل التدقيق</a>
       <a href="#platforms">المنصات</a>
       <a href="#resources">مصادر التعلّم</a>
       <a href="#link">لينك الجروب</a>
@@ -65,6 +66,20 @@
     <section id="members">
       <h2>مين سجل وواقف فين</h2>
       <div id="membersHost"><p class="loading">بيحمّل…</p></div>
+    </section>
+
+    <section id="audit">
+      <h2>سجل التدقيق</h2>
+      <p class="muted" style="margin-bottom:14px">كل إضافة أو تعديل أو حذف في الأعضاء والتقدّم والأهداف والمصادر والمنصات بيتسجل هنا — الأحدث الأول. الأدمن بس اللي يشوفه.</p>
+      <div class="card">
+        <div class="rgrid" style="margin-bottom:12px">
+          <div class="field"><label for="auditMember">العضو</label><select class="inp" id="auditMember"><option value="">كل الأعضاء</option></select></div>
+          <div class="field"><label for="auditFrom">من تاريخ</label><input class="inp" id="auditFrom" type="date"></div>
+          <div class="field"><label for="auditTo">لتاريخ</label><input class="inp" id="auditTo" type="date"></div>
+        </div>
+        <button class="btn ghost sm" id="auditRefresh" type="button">حدّث</button>
+        <div id="auditHost" style="margin-top:14px"><p class="loading">بيحمّل…</p></div>
+      </div>
     </section>
 
     <section id="platforms">
@@ -147,7 +162,7 @@
   </div>
 </main>
 <script src="config.js?v=b1f99fe5"></script>
-<script src="db.js?v=006752b5"></script>
-<script src="app.js?v=6e9a3f57"></script>
+<script src="db.js?v=4dc909a9"></script>
+<script src="app.js?v=103628ad"></script>
 </body>
 </html>

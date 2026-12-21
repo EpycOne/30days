@@ -128,7 +128,8 @@ function openAuth(mode = 'join') {
     <p class="sub">${isJoin
       ? 'اكتب اسمك واختار رقم سري من ٦ أرقام. الرقم ده بيفتح تقدمك من أي جهاز، فمتنساه.'
       : 'اكتب نفس الاسم والرقم السري اللي اخترتهم أول مرة.'}</p>
-    <div class="field"><label>الاسم</label><input class="inp" id="jName" autocomplete="off" placeholder="مثال: أحمد"></div>
+    <div class="field"><label>الاسم (٢٤ حرف كحد أقصى)</label><input class="inp" id="jName" autocomplete="off" maxlength="24" placeholder="مثال: أحمد"></div>
+    ${isJoin ? `<div class="field"><label>كود الدعوة (لو الأدمن مفعّله)</label><input class="inp" id="jCode" autocomplete="off" placeholder="سيبه فاضي لو مفيش كود"></div>` : ''}
     <div class="field"><label>الرقم السري (٦ أرقام)</label>
       <div class="pinwrap">
         <input class="inp pin" id="jPin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
@@ -145,6 +146,8 @@ function openAuth(mode = 'join') {
   $('#jGo').onclick = () => (isJoin ? submitJoin() : submitLogin());
   $('#jPin').addEventListener('keydown', e => { if (e.key === 'Enter') (isJoin ? submitJoin() : submitLogin()); });
   $('#jName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (isJoin ? submitJoin() : submitLogin()); } });
+  const jc = $('#jCode');
+  if (jc) jc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitJoin(); } });
   pinWire('#jPin', '#jPinClear');
   setTimeout(() => $('#jName').focus(), 60);
 }
@@ -153,6 +156,9 @@ const ERRS = {
   name_taken: 'الاسم ده مستخدم بالفعل. لو ده انت، ادخل برقمك السري.',
   not_found: 'مفيش حد بالاسم ده. اتأكد من الاسم أو انضم.',
   bad_pin: 'الرقم السري غلط.',
+  bad_code: 'كود الدعوة غلط. خده من أدمن المجموعة.',
+  bad_name: 'الاسم لازم يكون من حرفين لـ٢٤ حرف.',
+  too_many: 'التسجيل مقفول دلوقتي — جرّب تاني بعد شوية.',
   locked: 'جرّبت كتير. استنى ١٠ دقايق وجرب تاني.',
   disabled: 'حسابك متوقف. كلّم أدمن المجموعة عشان يرجّعه.',
   failed: 'حصلت مشكلة، جرّب تاني.'
@@ -160,12 +166,15 @@ const ERRS = {
 
 async function submitJoin() {
   const name = $('#jName').value.trim(), pin = $('#jPin').value.trim(), err = $('#jErr');
+  const codeEl = $('#jCode');
+  const code = codeEl ? codeEl.value.trim() : '';
   err.textContent = '';
   if (name.length < 2) { err.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+  if (name.length > 24) { err.textContent = 'الاسم أقصى حاجة ٢٤ حرف.'; return; }
   if (!/^\d{6}$/.test(pin)) { err.textContent = 'الرقم السري لازم ٦ أرقام.'; return; }
   $('#jGo').disabled = true;
   try {
-    const r = await DB.join(name, pin);
+    const r = await DB.join(name, pin, code);
     if (!r.ok) { err.textContent = ERRS[r.error] || ERRS.failed; return; }
     closeModal(); location.href = 'progress.html';
   } catch (e) { err.textContent = ERRS.failed; }
@@ -2186,12 +2195,96 @@ async function wirePlatforms() {
   await paint();
 }
 
+/* الرقم المؤقت بيظهر مرة واحدة: نافذة بأرقام واضحة + نسخ */
+function showTempPin(name, pin) {
+  modal(`
+    <h3 id="mTitle">رقم سري مؤقت</h3>
+    <p class="sub">${name ? 'الرقم الجديد لـ<b>' + esc(name) + '</b>.' : 'الرقم الجديد.'} قوله للعضو يدخل بيه بنفس الاسم، وبعدها يغيّره.</p>
+    <div style="direction:ltr;text-align:center;letter-spacing:10px;font-size:40px;font-weight:800;padding:18px 12px;border-radius:14px;background:#161b22;border:1px solid #2a3240;margin:6px 0 10px">${esc(pin)}</div>
+    <p class="sub" style="color:#ffb86b;margin-top:0">الرقم ده بيظهر مرة واحدة بس — انسخه أو ابعته دلوقتي.</p>
+    <div class="actions">
+      <button class="btn" id="pinCopy" type="button">انسخ الرقم</button>
+      <button class="btn ghost" id="pinClose" type="button">تمام</button>
+    </div>`);
+  const cp = $('#pinCopy'), cl = $('#pinClose');
+  if (cl) cl.onclick = closeModal;
+  if (cp) cp.onclick = async () => {
+    try { await navigator.clipboard.writeText(String(pin)); cp.textContent = 'اتنسخ ✓'; }
+    catch (e) { cp.textContent = 'انسخه بإيدك'; }
+  };
+}
+
+/* ---------- سجل التدقيق ---------- */
+const AUD_TBL = { members: 'الأعضاء', progress: 'التقدّم', day_tasks: 'أهداف الأيام', resources: 'المصادر', platforms: 'المنصات' };
+const AUD_OP = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف' };
+const __audit = { rows: [], members: [], loaded: false };
+
+async function loadAudit() {
+  const host = $('#auditHost');
+  if (!host) return;
+  host.innerHTML = '<p class="loading">بيحمّل السجل…</p>';
+  const r = await DB.admin.audit(500).catch(() => null);
+  if (!r) {
+    host.innerHTML = `<div class="empty"><b>سجل التدقيق لسه مش متفعّل</b><p>نفّذ ملف 01-audit-log.sql في Supabase، وبعدها اضغط «حدّث».</p></div>`;
+    return;
+  }
+  if (!r.ok) {
+    host.innerHTML = `<div class="empty"><b>مش قادر أقرا السجل</b><p>${esc(r.error === 'forbidden' ? 'مش عندك صلاحية.' : 'جرّب تحديث الصفحة.')}</p></div>`;
+    return;
+  }
+  __audit.rows = r.rows || [];
+  __audit.loaded = true;
+  paintAudit();
+}
+
+function paintAudit() {
+  const host = $('#auditHost');
+  if (!host) return;
+  const sel = $('#auditMember'), fromEl = $('#auditFrom'), toEl = $('#auditTo');
+  const mid = sel ? sel.value : '';
+  const from = fromEl && fromEl.value ? new Date(fromEl.value + 'T00:00:00') : null;
+  const to = toEl && toEl.value ? new Date(toEl.value + 'T23:59:59') : null;
+  const nameOf = id => { const m = (__audit.members || []).find(x => x.id === id); return m ? m.name : ''; };
+  let rows = (__audit.rows || []).slice();
+  if (mid) rows = rows.filter(x => x.member === mid);
+  if (from) rows = rows.filter(x => x.at && new Date(x.at) >= from);
+  if (to) rows = rows.filter(x => x.at && new Date(x.at) <= to);
+  rows.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  if (!rows.length) { host.innerHTML = `<div class="empty"><b>مفيش حركات في الفترة دي</b><p>جرّب فلتر تاني أو اضغط «حدّث».</p></div>`; return; }
+  const tr = rows.slice(0, 300).map(x => {
+    const changed = (Array.isArray(x.changed) ? x.changed : []).filter(c => c !== 'updated_at' && c !== 'last_active');
+    const who = x.member ? (nameOf(x.member) || 'عضو محذوف') : '';
+    return `<tr><td>${fmtWhen(x.at)}</td><td>${esc(AUD_OP[x.op] || x.op)}</td><td>${esc(AUD_TBL[x.tbl] || x.tbl)}</td><td>${esc(who || '—')}</td><td>${changed.length ? esc(changed.slice(0, 6).join('، ')) : '—'}</td></tr>`;
+  }).join('');
+  host.innerHTML = `<div class="atable-wrap"><table class="atable"><thead><tr><th>الوقت</th><th>العملية</th><th>الجدول</th><th>العضو</th><th>الحقول اللي اتغيرت</th></tr></thead><tbody>${tr}</tbody></table></div><p class="muted" style="font-size:13px">الأحدث الأول — بيظهر آخر ${AR(Math.min(rows.length, 300))} حركة.</p>`;
+}
+
+async function renderAudit(members) {
+  const host = $('#auditHost');
+  if (!host) return;
+  __audit.members = members || [];
+  const sel = $('#auditMember');
+  if (sel && sel.dataset.filled !== '1') {
+    sel.innerHTML = '<option value="">كل الأعضاء</option>' +
+      (members || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    sel.dataset.filled = '1';
+    sel.onchange = paintAudit;
+  }
+  const fromEl = $('#auditFrom'), toEl = $('#auditTo'), btn = $('#auditRefresh');
+  if (fromEl) fromEl.onchange = paintAudit;
+  if (toEl) toEl.onchange = paintAudit;
+  if (btn) btn.onclick = () => loadAudit();
+  if (!__audit.loaded) await loadAudit();
+  else paintAudit();
+}
+
 async function renderMembers() {
   const host = $('#membersHost');
   let members = [];
   try { members = await DB.admin.members(); } catch (e) { members = []; }
   if (!members.length) {
     host.innerHTML = `<div class="empty"><div class="ico">◔</div><b>مفيش حد سجل لسه</b><p>ابعت لينك الجروب للناس، وأول ما يسجلوا هيظهروا هنا.</p></div>`;
+    await renderAudit([]);
     return;
   }
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
@@ -2206,6 +2299,7 @@ async function renderMembers() {
       <td class="macts">
         <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'ترجيع الحساب' : 'تعطيل'}</button>
+        <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
         <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </td>
@@ -2217,6 +2311,7 @@ async function renderMembers() {
       <div class="macts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
+        <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
         <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </div>
@@ -2234,7 +2329,7 @@ async function renderMembers() {
     if (!td || td.querySelector('.renbar')) return;
     const bar = document.createElement('span');
     bar.className = 'renbar';
-    bar.innerHTML = `<input class="inp" data-rename-in value="${esc(m ? m.name : '')}" placeholder="الاسم الجديد">
+    bar.innerHTML = `<input class="inp" data-rename-in maxlength="24" value="${esc(m ? m.name : '')}" placeholder="الاسم الجديد">
       <button type="button" class="btn sm" data-rename-ok>حفظ</button>
       <button type="button" class="btn ghost sm" data-rename-no>إلغاء</button>`;
     td.appendChild(bar);
@@ -2244,6 +2339,7 @@ async function renderMembers() {
     bar.querySelector('[data-rename-no]').onclick = close;
     const submit = async () => {
       const nm = String(inp.value || '').trim();
+      if (nm.length > 24) { toast('الاسم أقصى حاجة ٢٤ حرف'); return; }
       if (!nm || (m && nm === m.name)) { close(); return; }
       const ok = bar.querySelector('[data-rename-ok]');
       ok.disabled = true;
@@ -2258,7 +2354,10 @@ async function renderMembers() {
   const errMsg = e => e === 'forbidden' ? 'مش عندك صلاحية.'
     : e === 'needs_sql' ? 'محتاج تشغّل سكريبت الداتابيز (upgrade-members.sql) الأول.'
       : e === 'not_found' ? 'العضو مش موجود — حدّث الصفحة.'
-        : 'مش حصل، جرّب تاني.';
+        : e === 'bad_pin' ? 'الرقم لازم ٦ أرقام.'
+          : e === 'bad_code' ? 'الكود مش مقبول.'
+            : e === 'too_many' ? 'الحد الأقصى للتسجيل في الساعة اتعدّى.'
+              : 'مش حصل، جرّب تاني.';
   $$('[data-toggle]').forEach(b => b.onclick = () => {
     const mm = members.find(x => x.id === b.dataset.toggle);
     const willOff = !(mm && mm.disabled);
@@ -2273,6 +2372,17 @@ async function renderMembers() {
     else toast('مش حصل: ' + errMsg(r && r.error));
     }, { title: willOff ? 'تأكيد التعطيل' : 'تأكيد التنشيط',
          detail: willOff ? 'الحساب مش هيعرف يدخل لحد ما ترجّعه' : 'الحساب هيرجع يدخل عادي' });
+  /* فك القفل: بيصفّر المحاولات وبيشيل قفل الـ١٠ دقايق عن العضو */
+  $$('[data-unlock]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.unlock;
+    const m = members.find(x => x.id === id);
+    b.disabled = true;
+    const r = await DB.admin.unlock(id).catch(() => null);
+    b.disabled = false;
+    if (r && r.ok) { toast('اتفك القفل' + (m ? ' عن ' + m.name : '')); return; }
+    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
+    toast('فك القفل لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
+  });
   });
   $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.del;
@@ -2285,9 +2395,17 @@ async function renderMembers() {
   }, { title: 'تأكيد حذف العضو', detail: 'سجل العضو وتقدّمه هيتشالوا نهائي' }));
   $$('[data-reset]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.reset;
-    try { await DB.admin.resetPin(id); toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.'); }
-    catch (e) { toast('مش حصل، جرّب تاني'); }
-  }, { title: 'تأكيد تصفير الرقم السري', detail: 'هيختار رقم جديد أول ما يدخل' }));
+    const m = members.find(x => x.id === id);
+    b.disabled = true;
+    const r = await DB.admin.resetPin(id).catch(() => null);
+    b.disabled = false;
+    /* النسخة الجديدة من الدالة بترجّع رقم مؤقت في الرد — بنعرضه مرة واحدة هنا */
+    if (r && r.ok && r.pin) { showTempPin(m ? m.name : '', r.pin); return; }
+    if (r && r.ok) { toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.'); return; }
+    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
+    toast('التصفير لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
+  }, { title: 'تأكيد تصفير الرقم السري', detail: 'الرقم القديم هيتلغى، وهتاخد رقم مؤقت جديد وتقوله للعضو' }));
+  await renderAudit(members);
 }
 
 /* ---------- boot ---------- */
