@@ -1316,6 +1316,7 @@ async function adminPanel() {
             <button class="btn ghost sm" type="button" data-add-src>+ ضيف مصدر للهدف ده</button>
           </div>
         </div>
+        <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
         <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
       </div>`;
     }).join('');
@@ -1329,6 +1330,17 @@ async function adminPanel() {
         return;
       }
       askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: 'الهدف ملهوش مصادر — مفيش رجوع بعد الحذف' });
+    });
+    $$('[data-edit-goal]', box).forEach(b => b.onclick = () => {
+      const row = b.closest('.goal-edit');
+      const inp = row ? row.querySelector('[data-goal]') : null;
+      if (!inp) return;
+      rememberScroll();
+      inp.focus();
+      try { inp.select(); } catch (e) {}
+      markDirty();
+      inp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      toast('عدّل الهدف وبعدها «حفظ اليوم»');
     });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
@@ -2001,6 +2013,7 @@ async function wireResources() {
       const bar = $('#editBar');
       if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل: <b>${esc(it.title || '')}</b> — الحفظ بيحدّث نفس المصدر.`; }
       err.textContent = '';
+      rememberScroll();
       adminScrollTo($('#resForm') || $('#rTitle'));
     };
     window.__adminEditResource = openEdit;
@@ -2026,7 +2039,7 @@ async function wireResources() {
     err.textContent = '';
   };
 
-  $('#rCancel').onclick = () => reset();
+  $('#rCancel').onclick = () => { reset(); restoreScroll(); };
   $('#rSave').onclick = async () => {
     const kind = kindSel.value;
     const fileKind = isFileKind(kind);
@@ -2080,6 +2093,7 @@ async function wireResources() {
         const wasEdit = !!editingRes;
         toast(wasEdit ? 'اتحفظ التعديل' : 'اتضاف المصدر');
         reset(true);
+        restoreScroll();
         await reloadLibViews();
       }
       else err.textContent = res && res.error === 'forbidden' ? 'مش عندك صلاحية.' : 'مش اتحفظ، جرّب تاني.';
