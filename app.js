@@ -1489,7 +1489,8 @@ function btnIconFor(txt) {
   if (/^(الأول|اول)/.test(t)) return BICON.first;
   if (/^(الأخير|اخير)/.test(t)) return BICON.last;
   if (/^افتح الفيديو/.test(t)) return BICON.play;
-  if (/^(شوف|افتح المكتبة)/.test(t)) return BICON.ext;
+  if (/^(شوف|افتح)/.test(t)) return BICON.ext;
+  if (/^ارجع/.test(t)) return BICON.prev;
   if (/^(تغيير الاسم|غيّر)/.test(t)) return BICON.edit;
   return '';
 }
