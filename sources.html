@@ -59,16 +59,13 @@
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=ffea7490"></script>
 <script src="goals30.js?v=b86773ef"></script>
-<script src="materials.js?v=606ca47a"></script>
-<script src="videos.js?v=339d5cdb"></script>
-<script src="app.js?v=4b044516"></script>
+<script src="app.js?v=2a105f9f"></script>
 <script>
 (function () {
   'use strict';
   var ARD = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
   var AR = function (n) { return String(n).replace(/[0-9]/g, function (d) { return ARD[+d]; }); };
   var GOALS = window.GOALS30 || {};
-  var MATS = window.MATERIALS || [];
   var KIND = { audio: 'صوت', video: 'فيديو', text: 'نص', image: 'صورة', file: 'ملف', link: 'لينك' };
 
   var q = document.getElementById('q'), pool = document.getElementById('pool'), countEl = document.getElementById('count');
@@ -120,23 +117,17 @@
   }
 
   /* كل المواد: المواد المنسوبة لأهداف + أي مصادر مرفوعة في المكتبة */
-  var VIDS = (window.VIDEOS || []).map(function (v) {
-    return {
-      day: Number(v.day) || 0, goal: Number(v.goal) || 0, kind: 'video',
-      title: v.title || '', body: '', org: v.channel || '', src: '', url: v.url || '',
-      meta: (v.from ? 'من ' + v.from + (v.to ? ' لـ ' + v.to : '') : ''), plats: []
-    };
-  });
-
-  var ITEMS = MATS.map(function (m) {
-    return {
-      day: Number(m.day) || 0, goal: Number(m.goal) || 0, kind: m.kind || 'text',
-      title: m.title || '', body: m.text || '', org: m.org || '', src: m.src || '', url: m.url || '',
-      meta: m.mins || ''
-    };
-  });
-
-  VIDS.forEach(function (v) { ITEMS.push(v); });
+  var ITEMS = [];
+  function libToItems(rows) {
+    return (rows || []).map(function (r) {
+      var gnum = String(r.topic || '').replace(/^g/, '');
+      return {
+        day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
+        title: r.title || '', body: r.body || '', org: String(r.meta || '').replace(/^الجهة:\s*/, ''),
+        src: r.path || '', url: r.url || '', meta: r.meta || ''
+      };
+    });
+  }
 
   function itemHtml(it) {
     var tags = '';
@@ -216,10 +207,15 @@
   PLATS = [];
   buildChips();
   syncChips();
-  tagAndSort();
   paint();
 
   (async function boot() {
+    try {
+      var lib = await DB.library();
+      ITEMS = libToItems(lib);
+      tagAndSort();
+      paint();
+    } catch (e) {}
     try {
       var list = await DB.platforms();
       var names = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
@@ -233,19 +229,7 @@
         paint();
       }
     } catch (e) {}
-    try {
-      var res = await DB.resources();
-      if (res && res.length) {
-        res.forEach(function (r) {
-          ITEMS.push({
-            day: Number(r.day) || 0, goal: 0, kind: r.kind || 'link', title: r.title || '',
-            body: r.body || '', org: '', src: r.path || '', url: r.url || '', meta: r.meta || ''
-          });
-        });
-        tagAndSort();
-        paint();
-      }
-    } catch (e) {}
+
   })();
 })();
 </script>

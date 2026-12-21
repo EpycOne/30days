@@ -170,6 +170,7 @@ async function pageIndex() {
 /* ---------- progress ---------- */
 async function pageProgress() {
   await renderHeader();
+  await loadLib();
   const me = await DB.me().catch(() => null);
   if (!me) { location.href = 'index.html?join=1'; return; }
 
@@ -492,7 +493,7 @@ function hasSource(s) {
   return !!(s && s.kind && (String(s.url || '').trim() || String(s.body || '').trim()));
 }
 function goalSource(s, D, i) {
-  const n = (STUDY[D] && STUDY[D][i]) || 0;
+  const n = libFor(D, i + 1).length;
   if (n) {
     return `<a class="gsrc gsrc-link" href="sources.html#d${D}-goal${i + 1}">` +
       `<span class="gsrc-k link">مصادر التعلّم</span><span class="gsrc-t">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'}</span></a>`;
@@ -514,19 +515,36 @@ function goalSource(s, D, i) {
 
 
 /* مادة الهدف: صوت/فيديو/نص — كلها بتشتغل جوه الصفحة، ومفيش لينك بيطلّع العضو بره. */
+/* كل المصادر بقت من قاعدة البيانات (نفس اللي لوحة الإدارة بتقرا منه) */
+let LIB = [];
+async function loadLib() {
+  try { LIB = (await DB.library()) || []; } catch (e) { LIB = []; }
+}
+function libFor(D, g) {
+  const key = 'g' + g;
+  return LIB.filter(r => Number(r.day) === Number(D) && String(r.topic || '') === key);
+}
 function materialFor(D, g) {
-  const list = window.MATERIALS || [];
-  for (let i = 0; i < list.length; i++) {
-    const m = list[i];
-    if (Number(m.day) === Number(D) && Number(m.goal) === Number(g)) return m;
-  }
-  return null;
+  const t = libFor(D, g).find(r => r.kind === 'text');
+  if (!t) return null;
+  return {
+    kind: 'text', title: t.title || '',
+    text: t.body || '',
+    org: String(t.meta || '').replace(/^الجهة:\s*/, ''),
+    mins: ''
+  };
+}
+function videosFor(D, g) {
+  return libFor(D, g).filter(r => r.kind === 'video').map(r => ({
+    day: Number(r.day), goal: Number(g), title: r.title || '', url: r.url || '',
+    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || ''
+  }));
 }
 function goalVideos(D, g, startN) {
-  const list = (window.VIDEOS || []).filter(v => Number(v.day) === Number(D) && Number(v.goal) === Number(g));
+  const list = videosFor(D, g);
   if (!list.length) return '';
   const cards = list.map((v, i) => {
-    const meta = `${esc(v.channel)}${v.from ? ' · من ' + esc(v.from) + (v.to ? ' لـ ' + esc(v.to) : '') : ''}`;
+    const meta = esc(v.meta || v.channel || '');
     return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR((startN || 2) + i)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
