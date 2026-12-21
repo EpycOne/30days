@@ -869,6 +869,7 @@ function wireAdminSectionNav() {
 
 async function adminPanel() {
   await loadLib();
+  const libF = { cat: '', kind: '', page: 1 };
   const tasks = await DB.admin.tasks().catch(() => ({}));
   let day = 1;
   const strip = $('#dayStrip');
@@ -1134,17 +1135,69 @@ async function wireResources() {
       return;
     }
 
-    /* المصادر محفوظة، متجمّعة بالتصنيف */
-    const order = libCats().slice();
-    libItems.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
-    host.innerHTML = order.map(c => {
-      const rows = libItems.filter(it => (it.category || 'عام') === c);
-      if (!rows.length) return '';
-      return `<div class="adm-cat" data-cat="${esc(c)}">
-        <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${srcCount(rows.length)}</span></h4>
-        ${rows.map(resRowHtml).join('')}
-      </div>`;
-    }).join('');
+    /* فلاتر + تنقّل على المكتبة المحفوظة */
+    const catsAvail = [];
+    libItems.forEach(it => { const c = it.category || 'عام'; if (!catsAvail.includes(c)) catsAvail.push(c); });
+    const kindsAvail = [];
+    libItems.forEach(it => { const k = it.kind || 'link'; if (!kindsAvail.includes(k)) kindsAvail.push(k); });
+    const KIND_AR = { text: 'نص', video: 'فيديو', audio: 'صوت', image: 'صورة', file: 'ملف', link: 'لينك' };
+
+    const filtered = libItems.filter(it =>
+      (!libF.cat || (it.category || 'عام') === libF.cat) &&
+      (!libF.kind || (it.kind || 'link') === libF.kind));
+    const per = 5;
+    const pages = Math.max(1, Math.ceil(filtered.length / per));
+    if (libF.page > pages) libF.page = pages;
+    if (libF.page < 1) libF.page = 1;
+    const page = libF.page;
+    const slice = filtered.slice((page - 1) * per, page * per);
+
+    const fbar = `<div class="libf-adm">
+      <div class="chips-row"><span class="lbl">التصنيف</span>
+        <button type="button" class="chip${libF.cat ? '' : ' on'}" data-lf-cat="">الكل</button>
+        ${catsAvail.map(c => `<button type="button" class="chip${libF.cat === c ? ' on' : ''}" data-lf-cat="${esc(c)}">${esc(c)}</button>`).join('')}
+      </div>
+      <div class="chips-row"><span class="lbl">النوع</span>
+        <button type="button" class="chip${libF.kind ? '' : ' on'}" data-lf-kind="">الكل</button>
+        ${kindsAvail.map(k => `<button type="button" class="chip${libF.kind === k ? ' on' : ''}" data-lf-kind="${esc(k)}">${esc(KIND_AR[k] || k)}</button>`).join('')}
+      </div>
+    </div>`;
+
+    const pager = `<div class="libp-adm">
+      <span class="pg-info">بتشوف ${AR(slice.length)} من أصل ${AR(filtered.length)} · صفحة ${AR(page)} من ${AR(pages)}</span>
+      <span class="pg-btns">
+        <button class="btn ghost sm" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول</button>
+        <button class="btn ghost sm" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق</button>
+        <button class="btn ghost sm" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي</button>
+        <button class="btn ghost sm" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير</button>
+      </span>
+    </div>`;
+
+    if (!filtered.length) {
+      host.innerHTML = fbar + `<div class="empty"><b>مفيش نتايج للفلتر ده</b><p>جرّب تصنيف أو نوع تاني.</p></div>` + pager;
+    } else {
+      const order = [];
+      slice.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
+      host.innerHTML = fbar + order.map(c => {
+        const rows = slice.filter(it => (it.category || 'عام') === c);
+        if (!rows.length) return '';
+        return `<div class="adm-cat" data-cat="${esc(c)}">
+          <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${srcCount(rows.length)}</span></h4>
+          ${rows.map(resRowHtml).join('')}
+        </div>`;
+      }).join('') + pager;
+    }
+
+    $$('[data-lf-cat]', host).forEach(b => b.onclick = () => { libF.cat = b.dataset.lfCat; libF.page = 1; paint(); });
+    $$('[data-lf-kind]', host).forEach(b => b.onclick = () => { libF.kind = b.dataset.lfKind; libF.page = 1; paint(); });
+    $$('[data-pg]', host).forEach(b => b.onclick = () => {
+      const a = b.dataset.pg;
+      if (a === 'first') libF.page = 1;
+      else if (a === 'prev') libF.page = Math.max(1, libF.page - 1);
+      else if (a === 'next') libF.page = Math.min(pages, libF.page + 1);
+      else libF.page = pages;
+      paint();
+    });
 
     $$('[data-edit]', host).forEach(b => b.onclick = () => {
       const it = libItems.find(x => x.id === b.dataset.edit);
