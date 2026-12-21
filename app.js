@@ -1116,7 +1116,7 @@ async function adminPanel() {
     if (btn) btn.disabled = true;
     /* الهدف الجديد نفسه لازم يتحفظ الأول، وإلا المصدر يبقى مربوط بهدف مش موجود */
     const goals = readGoals();
-    const savedTask = await DB.admin.saveTask(day, goals, goals.map(() => null)).catch(() => null);
+    const savedTask = await DB.admin.saveTask(day, goals, null).catch(() => null);
     if (!savedTask || savedTask.ok === false) {
       if (btn) btn.disabled = false;
       toast('مش اتحفظ الهدف، جرّب تاني');
@@ -1240,45 +1240,38 @@ async function adminPanel() {
   const readGoals = () => readRows().map(r => r.goal);
   const readSources = () => readRows().map(r => r.src);
 
-  /* حذف هدف: بنشيل مصادره من المكتبة، بنحفظ الأهداف الجديدة، وبعدين بنعيد ترقيم
-     مصادر الأهداف اللي بعده عشان ما يبقوش مربوطين بأرقام قديمة (أيتام). */
+  /* حذف هدف: الأهداف بتتحفظ الأول، وبعدها المصادر بتترقّم من جديد — في نداء واحد
+     على السيرفر (ترانزاكشن واحدة). لو النداء فشل مفيش حاجة بتتغيّر ومبنقولش «خلص». */
   const removeGoal = async (idx) => {
     /* الصفوف في الشاشة هي المرجع — لو فيه صف فاضي القايمة المفلترة كانت بتزحلق الأرقام
        والزرار مايعملش حاجة */
     const allRows = $$('.goal-edit', $('#goalsEdit'));
     if (idx < 0 || idx >= allRows.length) return;
-    const goals = allRows.reduce((acc, row, i) => {
-      if (i === idx) return acc;
+    const tied = libFor(day, idx + 1);
+    if (tied.length) {
+      toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`);
+      return;
+    }
+    const goals = [], map = {};
+    let blocked = 0;
+    allRows.forEach((row, i) => {
+      if (i === idx) return;
       const g = String((row.querySelector('[data-goal]') || {}).value || '').trim();
-      if (g) acc.push(g);
-      return acc;
-    }, []);
-    const tied = libFor(day, idx + 1).slice();
-    let failed = 0;
-    for (const r of tied) {
-      const res = await DB.admin.deleteResource(r.id).catch(() => null);
-      if (!(res && res.ok)) failed++;
-    }
-    /* الصف اتشال فوق وقت بناء القايمة — مفيش splice تاني */
-    const saved = await DB.admin.saveTask(day, goals, goals.map(() => null)).catch(() => null);
+      const oldN = i + 1;
+      if (!g) { if (libFor(day, oldN).length) blocked++; return; }
+      goals.push(g);
+      const newN = goals.length;
+      if (oldN !== newN) map[String(oldN)] = newN;
+    });
+    if (blocked) { toast(`فيه ${AR(blocked)} هدف فاضي وعليه مصادر — احذف مصادره الأول`); return; }
+    const saved = await DB.admin.applyPlan(day, goals, map).catch(() => null);
     if (!saved || saved.ok === false) { toast('مش اتحذف، جرّب تاني'); return; }
-    /* الأهداف اللي بعد المحذوف نزلت رقم واحد — ننقل مصادرها معاها */
-    const shifted = LIB.filter(r => Number(r.day) === Number(day))
-      .filter(r => /^g\d+$/.test(String(r.topic || '')))
-      .filter(r => Number(String(r.topic).slice(1)) > idx + 1);
-    for (const r of shifted) {
-      const n = Number(String(r.topic).slice(1)) - 1;
-      const res = await DB.admin.saveResource(Object.assign({}, r, { topic: 'g' + n })).catch(() => null);
-      if (!(res && res.ok)) failed++;
-    }
     await loadLib();
     tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null) });
     paintGoals(goals, []);
     paintStrip();
     $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
-    toast(failed
-      ? `اتحذف الهدف — بس ${AR(failed)} مصدر مش اتحذف`
-      : (tied.length ? `اتحذف الهدف و${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} من المكتبة` : 'اتحذف الهدف'));
+    toast('اتحذف الهدف' + (Object.keys(map).length ? ' ومصادر الأهداف اللي بعده اتظبطت' : ''));
   };
 
 
@@ -1355,13 +1348,30 @@ async function adminPanel() {
   /* الحفظ مسموح دايمًا. لو فيه هدف من غير مصدر بنسأل مرة واحدة بس،
      وبعد الحفظ التحذير الأحمر والعدّاد بيفضلوا زي ما هم. */
   const doSave = async () => {
-    const rows = readRows();
-    const goals = rows.map(r => r.goal), sources = rows.map(r => r.src);
+    /* الأهداف بترقم من جديد بعد أي صف فاضي، والمصادر لازم تتحرك معاها.
+       هدف عليه مصادر واتفرّغ نصه = مرفوض، زي قاعدة الحذف بالظبط. */
+    const rowEls = $$('.goal-edit', $('#goalsEdit'));
+    const goals = [], map = {};
+    let cleared = 0;
+    rowEls.forEach((row, i) => {
+      const goalTxt = String((row.querySelector('[data-goal]') || {}).value || '').trim();
+      const oldN = Number(row.dataset.i) + 1;
+      if (!goalTxt) { if (libFor(day, oldN).length) cleared++; return; }
+      goals.push(goalTxt);
+      const newN = goals.length;
+      if (oldN !== newN) map[String(oldN)] = newN;
+    });
+    if (cleared) {
+      toast(`فيه ${AR(cleared)} هدف عليه مصادر وفاضي — احذف مصادره الأول أو اكتب الهدف تاني`);
+      refreshRowState();
+      return false;
+    }
     const missing = missingCount();
-    const data = { goals, sources, updatedAt: Date.now() };
+    const data = { goals, sources: goals.map(() => null), updatedAt: Date.now() };
     let r = null;
-    try { r = await DB.admin.saveTask(day, goals, sources); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
+    try { r = await DB.admin.applyPlan(day, goals, map); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
     if (r && r.ok === false) { refreshRowState(); toast('مش اتحفظ، جرّب تاني'); return false; }
+    const moved = Object.keys(map).length > 0;
     /* المصادر اللي اتضافت من صفوف الأهداف: بتتسجل في المكتبة مربوطة باليوم ورقم الهدف.
        الصفوف الفاضية أو اللي اتشالت قبل الحفظ مش بتسجّل حاجة. */
     let added = 0, failed = 0;
@@ -1394,7 +1404,7 @@ async function adminPanel() {
         if (res && res.ok) added++; else failed++;
       }
     }
-    if (added) {
+    if (added || moved) {
       await loadLib();
       paintGoals(goals, []);
     }
@@ -1457,14 +1467,13 @@ async function adminPanel() {
     /* لو فيه مصدر متجهّز في صف لسه ما اتحفظش، الحفظ هنا هيرسم الصفوف من جديد ويضيعه */
     if ($$('.ge-new', $('#goalsEdit')).length) { toast('فيه مصدر لسه ما اتحفظش — دوس «حفظ اليوم» الأول'); return; }
     const goals = readGoals().concat([name]);
-    const sources = goals.map(() => null);
     const btn = $('#addGoalSave'); if (btn) btn.disabled = true;
     try {
-      const r = await DB.admin.saveTask(day, goals, sources).catch(() => null);
+      const r = await DB.admin.saveTask(day, goals, null).catch(() => null);
       if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
-      tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources, updatedAt: Date.now() });
+      tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null), updatedAt: Date.now() });
       closeAddGoal();
-      paintGoals(goals, sources);
+      paintGoals(goals, goals.map(() => null));
       paintStrip();
       $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
       refreshRowState();
