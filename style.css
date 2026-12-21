@@ -87,7 +87,7 @@ h3{font-size:19px;margin-bottom:6px}
 .goal-row{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;flex-wrap:wrap}
 .goal-row .t{flex:1 1 240px;min-width:0}
 .goal-row .t b{font-size:16px;font-weight:700;line-height:1.7}
-.gnum{flex:0 0 auto;width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#1b2731;border:1px solid #2b3742;color:var(--accent);font-size:13px;font-weight:800}
+.gnum{flex:0 0 auto;width:35px;height:35px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#1b2731;border:1px solid #2b3742;color:var(--accent);font-size:16px;font-weight:800;align-self:flex-start;margin-top:2px}
 .goals-edit{display:grid;gap:10px}
 .goal-edit{display:flex;align-items:center;gap:10px}
 .goal-edit .inp{flex:1 1 auto;min-width:0}
@@ -703,3 +703,16 @@ a.pod-link:hover{border-color:var(--warn)}
 .vid-t b{display:block;font-size:14.5px;line-height:1.6}
 .vid-m{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .vid-why{font-size:12.5px;color:var(--muted);margin:2px 0 8px 30px}
+
+/* زرار «شاهد على يوتيوب» تحت كل فيديو */
+.vid{display:flex;gap:8px;align-items:flex-start;padding:6px 0;text-decoration:none;color:var(--text)}
+.vid-act{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px 30px}
+.vid-btn{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14.5px;padding:9px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none}
+.vid-btn:hover{filter:brightness(1.06)}
+.vid-arrow{font-size:15px;line-height:1;transform:translateY(-1px)}
+.vid-new{font-size:12px;color:var(--muted)}
+
+/* كارت الفيديو — نفس لغة كارت النص */
+.mat-k.yt{background:#2a1f22;color:#ff9d94}
+.vids{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.vid-meta{font-size:13px;color:var(--muted);margin:2px 0 0}

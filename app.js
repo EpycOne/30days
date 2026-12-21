@@ -523,13 +523,19 @@ function materialFor(D, g) {
 function goalVideos(D, g) {
   const list = (window.VIDEOS || []).filter(v => Number(v.day) === Number(D) && Number(v.goal) === Number(g));
   if (!list.length) return '';
-  const rows = list.map((v, i) => `
-    <a class="vid" href="${esc(v.url)}" target="_blank" rel="noopener">
-      <span class="vid-n">${AR(i + 1)}</span>
-      <span class="vid-t"><b>${esc(v.title)}</b><span class="vid-m">${esc(v.channel)}${v.from ? ' · من ' + esc(v.from) + (v.to ? ' لـ ' + esc(v.to) : '') : ''}</span></span>
-    </a>
-    <p class="vid-why">ليه: ${esc(v.why || '')}</p>`).join('');
-  return `<div class="vids"><div class="vids-h">فيديو</div>${rows}</div>`;
+  const cards = list.map(v => {
+    const meta = `${esc(v.channel)}${v.from ? ' · من ' + esc(v.from) + (v.to ? ' لـ ' + esc(v.to) : '') : ''}`;
+    return `<div class="mat">
+      <div class="mat-h"><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
+      <p class="vid-meta">${meta}</p>
+      <p class="vid-why">ليه: ${esc(v.why || '')}</p>
+      <div class="vid-act">
+        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">شاهد على يوتيوب<span class="vid-arrow" aria-hidden="true">↗</span></a>
+        <span class="vid-new">يفتح في تاب جديد</span>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="vids">${cards}</div>`;
 }
 
 function goalMaterial(D, g) {
