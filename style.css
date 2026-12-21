@@ -779,3 +779,10 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .pg-info{font-size:13px;color:var(--muted)}
 .pg-btns{display:flex;gap:6px;flex-wrap:wrap}
 .pg-btns .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* تنقّل المكتبة في صفحة العضو */
+.libnav{display:flex;flex-direction:column;align-items:center;gap:10px;margin:22px 0 90px;text-align:center}
+.libnav-count{display:flex;gap:8px;justify-content:center;font-size:13.5px;color:var(--muted)}
+.libnav-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.libnav-btns .btn{padding:10px 16px;font-size:14.5px}
+.libnav-btns .btn[disabled]{opacity:.45}

@@ -672,14 +672,22 @@ function libCard(it) {
 /* عدّ المصادر بالعربي الصح: ١ مصدر واحد، ٢ مصدرين، ٣–١٠ مصادر، ١١+ مصدر */
 /* عدّاد المصادر جنب كل منصة — من نفس قايمة المكتبة اللي الفلتر بيقرا منها */
 function platCountsFrom(items) {
-  const host = $('#platList');
-  if (!host || !Array.isArray(items)) return;
+  /* آخر قراية سليمة للمكتبة هي المرجع. قراية فاضية أو فاشلة ما بتصفّرش الأرقام */
+  if (!Array.isArray(items) || !items.length) return;
+  const map = {};
+  items.forEach(it => { const c = it.category || 'عام'; map[c] = (map[c] || 0) + 1; });
+  window.__platCounts = map;
+  applyPlatCounts();
+}
+
+function applyPlatCounts() {
+  const host = $('#platList'), map = window.__platCounts;
+  if (!host || !map) return;
   $$('.plat-row[data-plat]', host).forEach(row => {
     const b = row.querySelector('b'), meta = row.querySelector('.plat-meta');
     if (!b || !meta) return;
-    const name = b.textContent.trim();
-    const n = items.filter(it => (it.category || 'عام') === name).length;
-    meta.innerHTML = n ? srcCount(n) : 'مفيش مصادر';
+    const n = map[b.textContent.trim()] || 0;
+    meta.textContent = n ? srcCount(n) : 'مفيش مصادر';
   });
 }
 
@@ -740,7 +748,8 @@ async function pageLibrary() {
   items.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
 
   /* اختيار متعدد: مجموعة تصنيفات ومجموعة أنواع. المجموعة الفاضية = مفيش قيد منها */
-  const st = { q: '', cats: new Set(), kinds: new Set() };
+  const st = { q: '', cats: new Set(), kinds: new Set(), page: 1 };
+  const PER = 5;
 
   const chip = (attr, val, label, on) =>
     `<button class="chip${on ? ' on' : ''}" ${attr}="${esc(val)}" type="button" aria-pressed="${on}">${on ? '<i>✓</i>' : ''}${esc(label)}</button>`;
@@ -754,15 +763,48 @@ async function pageLibrary() {
   };
 
   const paint = () => {
+    /* قايمة مسطّحة بترتيب التصنيفات، وبعدين ٥ في الصفحة */
+    const flat = [];
+    order.forEach(cat => {
+      items.filter(it => (it.category || 'عام') === cat).filter(match).forEach(it => flat.push(it));
+    });
+    const pages = Math.max(1, Math.ceil(flat.length / PER));
+    if (st.page > pages) st.page = pages;
+    if (st.page < 1) st.page = 1;
+    const start = (st.page - 1) * PER;
+    const slice = flat.slice(start, start + PER);
+
     let out = '';
     order.forEach(cat => {
-      const rows = items.filter(it => (it.category || 'عام') === cat).filter(match);
+      const rows = slice.filter(it => (it.category || 'عام') === cat);
       if (!rows.length) return;
       out += `<section class="lib-cat">
         <h3 class="lib-cat-h">${esc(cat)}</h3>
         <div class="res">${rows.map(libCard).join('')}</div></section>`;
     });
-    treeHost.innerHTML = out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر الفلاتر.</p></div>`;
+
+    const pager = flat.length ? `
+      <div class="libnav">
+        <div class="libnav-count">
+          <span>بتشوف ${AR(slice.length)} من أصل ${AR(flat.length)}</span>
+          <span>· صفحة ${AR(st.page)} من ${AR(pages)}</span>
+        </div>
+        <div class="libnav-btns">
+          <button class="btn ghost sm" type="button" data-pg="first" ${st.page === 1 ? 'disabled' : ''}>الأول</button>
+          <button class="btn ghost sm" type="button" data-pg="prev" ${st.page === 1 ? 'disabled' : ''}>السابق</button>
+          <button class="btn ghost sm" type="button" data-pg="next" ${st.page === pages ? 'disabled' : ''}>التالي</button>
+          <button class="btn ghost sm" type="button" data-pg="last" ${st.page === pages ? 'disabled' : ''}>الأخير</button>
+        </div>
+      </div>` : '';
+
+    treeHost.innerHTML = (out || `<div class="empty"><b>مفيش نتايج</b><p>جرّب كلمة تانية أو غيّر الفلاتر.</p></div>`) + pager;
+    $$('[data-pg]', treeHost).forEach(b => b.onclick = () => {
+      const k = b.dataset.pg;
+      st.page = k === 'first' ? 1 : k === 'last' ? pages : k === 'prev' ? st.page - 1 : st.page + 1;
+      paint();
+      const nav = treeHost.querySelector('.libnav');
+      if (nav) nav.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
     $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
       const slot = b.closest('.res-text').querySelector('.pdf-slot');
       if (slot.querySelector('iframe')) { slot.innerHTML = ''; b.textContent = 'اعرض جوه الصفحة'; return; }
@@ -781,19 +823,19 @@ async function pageLibrary() {
       KIND_NAMES.filter(k => k[0] !== 'all').map(k => chip('data-kind', k[0], k[1], st.kinds.has(k[0]))).join('');
 
     $('#chipAll').onclick = () => {
-      st.cats.clear(); st.kinds.clear(); st.q = '';
+      st.cats.clear(); st.kinds.clear(); st.q = ''; st.page = 1;
       const q = $('#libQ'); if (q) q.value = '';
       paintChips(); paint();
     };
     $$('[data-cat]', $('#libCats')).forEach(b => b.onclick = () => {
       const c = b.dataset.cat;
       if (st.cats.has(c)) st.cats.delete(c); else st.cats.add(c);
-      paintChips(); paint();
+      st.page = 1; paintChips(); paint();
     });
     $$('[data-kind]', $('#libKinds')).forEach(b => b.onclick = () => {
       const k = b.dataset.kind;
       if (st.kinds.has(k)) st.kinds.delete(k); else st.kinds.add(k);
-      paintChips(); paint();
+      st.page = 1; paintChips(); paint();
     });
   };
 
@@ -1326,9 +1368,12 @@ async function wirePlatforms() {
       await new Promise(r => setTimeout(r, 1200));
       items = Array.isArray(window.__libItems) ? window.__libItems : await DB.library().catch(() => []);
     }
-    const loaded = Array.isArray(items) && items.length > 0;
-    if (loaded) platCountsFrom(items);
-    const count = name => (loaded ? items.filter(it => (it.category || 'عام') === name).length : null);
+    if (Array.isArray(items) && items.length) platCountsFrom(items);
+    const count = name => {
+      const map = window.__platCounts;
+      if (map && Object.prototype.hasOwnProperty.call(map, name)) return map[name];
+      return null;
+    };
 
     host.innerHTML = `
       <div class="plat-row fixed">
@@ -1342,6 +1387,8 @@ async function wirePlatforms() {
           <button class="btn ghost sm" data-del-plat="${p.id}" type="button">حذف</button>
         </div>`).join('')
         : `<div class="empty" style="padding:16px"><b>مفيش منصات لسه</b><p>ضيف أول منصة من فوق.</p></div>`);
+
+    applyPlatCounts();
 
     $$('[data-del-plat]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deletePlatform(b.dataset.delPlat).catch(() => null);
