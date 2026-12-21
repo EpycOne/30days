@@ -414,6 +414,9 @@ async function pageGroup() {
   const host = $('#groupHost'), chips = $('#groupChips');
   let members = [];
   try { members = await DB.members(); } catch (e) { members = []; }
+  /* الحساب المعطّل مش بيظهر في صفحة المجموعة خالص — الفلترة على حالة الحساب
+     نفسها (disabled) قبل أي رسم، مش إخفاء بصري */
+  members = members.filter(m => !m.disabled);
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
 
   if (!members.length) {
