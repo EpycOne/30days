@@ -290,6 +290,11 @@ async function pageProgress() {
           <span class="taskhead-acts">
             ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
             <button class="btn danger sm" id="resetMyDay" type="button">تصفير اليوم</button>
+            <span class="confirm-inline" id="resetBar" hidden>
+              <span class="ci-txt">هيرجّع أهداف اليوم «لسه» عندك انت بس. متأكد؟</span>
+              <button class="btn danger sm" id="resetYes" type="button">تأكيد</button>
+              <button class="btn ghost sm" id="resetNo" type="button">إلغاء</button>
+            </span>
           </span>
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
@@ -323,13 +328,6 @@ async function pageProgress() {
       ${podHost}
         ${body}
         <div class="taskacts"></div>
-        <div class="confirm-bar" id="resetBar" hidden>
-          <span>التصفير هيرجّع ${goals.length ? `أهداف اليوم ${AR(D)} كلها` : `حالة اليوم ${AR(D)}`} «لسه» عندك انت بس.${goals.length ? ' أهداف اليوم نفسها بتفضل زي ما هي،' : ''} وباقي الأعضاء والأيام التانية مالهمش دعوة. متأكد؟</span>
-          <span class="cf-acts">
-            <button class="btn danger sm" id="resetYes" type="button">أيوه، صفّر اليوم</button>
-            <button class="btn ghost sm" id="resetNo" type="button">إلغاء</button>
-          </span>
-        </div>
       </div>`;
 
     async function commit() {
