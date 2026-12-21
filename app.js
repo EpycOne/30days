@@ -142,6 +142,7 @@ function openAuth(mode = 'join') {
   $('#jSwitch').onclick = () => openAuth(isJoin ? 'login' : 'join');
   $('#jGo').onclick = () => (isJoin ? submitJoin() : submitLogin());
   $('#jPin').addEventListener('keydown', e => { if (e.key === 'Enter') (isJoin ? submitJoin() : submitLogin()); });
+  $('#jName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (isJoin ? submitJoin() : submitLogin()); } });
   pinWire('#jPin', '#jPinClear');
   setTimeout(() => $('#jName').focus(), 60);
 }
@@ -1570,10 +1571,23 @@ async function adminPanel() {
   };
 
   ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
+  /* Enter في أي حقل نص جوه «أهداف اليوم» = حفظ اليوم. الـtextarea مستثناة عشان تكتب سطر جديد. */
+  $('#goalsEdit').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    const t = e.target;
+    if (!t || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'BUTTON') return;
+    e.preventDefault();
+    const btn = $('#saveDay');
+    if (btn && !btn.hidden) btn.click();
+  });
 
   /* «ضيف هدف» بقى بانل مستقل زي بلوك المصدر: حقل واحد + حفظ + إلغاء.
      الحفظ بيكتب الهدف في القاعدة على طول، والإلغاء بيقفل من غير أي كتابة. */
   const addGoalBox = $('#addGoalBox'), addGoalName = $('#addGoalName');
+  if (addGoalName) addGoalName.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); const b = $('#addGoalSave'); if (b) b.click(); }
+    if (e.key === 'Escape') { const b = $('#addGoalCancel'); if (b) b.click(); }
+  });
   $('#addGoal').onclick = () => {
     if (!addGoalBox) return;
     addGoalBox.hidden = false;
@@ -1761,6 +1775,15 @@ function cfHost() {
   document.body.appendChild(back);
   back.addEventListener('click', e => { if (e.target === back) cfClose(); });
   back.querySelector('#cfNo').onclick = cfClose;
+  /* Enter = تأكيد، Esc = إلغاء (Esc متظبط في cfEsc) */
+  back.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const a = document.activeElement;
+    if (a && a.tagName === 'BUTTON') return;   /* Enter على زرار بيدوس الزرار نفسه */
+    e.preventDefault();
+    const ok = document.getElementById('cfOk');
+    if (ok) ok.click();
+  });
   back.querySelector('#cfOk').onclick = () => {
     const run = cfRun;
     cfClose();
@@ -1782,8 +1805,8 @@ function askConfirm(opts) {
   document.body.classList.add('cf-open');
   document.addEventListener('keydown', cfTrap, true);
   document.addEventListener('keydown', cfEsc, true);
-  const no = document.getElementById('cfNo');
-  if (no) setTimeout(() => no.focus(), 30);
+  const card = back.querySelector('.cf-card');
+  if (card) { card.setAttribute('tabindex', '-1'); setTimeout(() => card.focus(), 30); }
 }
 /* توافق مع النداءات القديمة: askDelete(زر, تنفيذ, نص أو {title, detail}) */
 function askDelete(btn, run, opts) {
@@ -1991,6 +2014,11 @@ async function wireResources() {
   };
 
   $('#rFileBtn').onclick = () => $('#rFile').click();
+  /* Enter في حقول المصدر = حفظ. الـtextarea مستثناة (سطر جديد عادي). */
+  ['rTitle', 'rMeta', 'rUrl'].forEach(id => {
+    const el = $('#' + id);
+    if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#rSave'); if (b) b.click(); } });
+  });
   $('#rFile').onchange = () => {
     const f = $('#rFile').files[0];
     const fn = $('#rFileName');
