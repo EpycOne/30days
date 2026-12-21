@@ -1121,15 +1121,20 @@ async function adminPanel() {
 /* ---------- إدارة المكتبة (تصنيفات ← عناوين فرعية ← مصادر) ---------- */
 /* تأكيد الحذف بخطوتين على الزرار نفسه — أوضح من نافذة confirm وبتشتغل على الموبايل */
 function askDelete(btn, run) {
-  if (btn.dataset.armed === '1') { btn.dataset.armed = ''; run(); return; }
+  /* تأكيد + إلغاء جنب بعض، والإلغاء بيرجّع الزرار لحاله */
+  if (!btn.isConnected) return;
+  if (btn.parentElement && btn.parentElement.querySelector('.delbar')) return;
   btn.dataset.armed = '1';
-  const old = btn.textContent;
-  btn.textContent = 'تأكيد الحذف؟';
-  btn.classList.add('danger');
-  setTimeout(() => {
-    if (!btn.isConnected) return;
-    btn.dataset.armed = ''; btn.textContent = old; btn.classList.remove('danger');
-  }, 4000);
+  const bar = document.createElement('span');
+  bar.className = 'delbar';
+  bar.innerHTML = '<span class="delbar-t">متأكد؟</span>' +
+    '<button type="button" class="btn danger sm" data-del-ok>تأكيد الحذف</button>' +
+    '<button type="button" class="btn ghost sm" data-del-no>إلغاء</button>';
+  btn.after(bar);
+  const close = () => { if (bar.isConnected) bar.remove(); btn.dataset.armed = ''; };
+  bar.querySelector('[data-del-ok]').onclick = () => { close(); run(); };
+  bar.querySelector('[data-del-no]').onclick = close;
+  setTimeout(close, 9000);
 }
 
 let editingRes = null, editingPath = null, editingUrl = null, editingTopic = null, editingDay = null, libItems = [];
@@ -1142,10 +1147,11 @@ function catOptions(selected) {
 
 function resRowHtml(it) {
   const k = KIND[it.kind] || KIND.link;
+  const cat = it.category || 'عام';
   const bits = [it.meta].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('');
   return `<div class="res-row" data-res="${it.id}">
     <div class="res-ico ${k.c}">${k.t}</div>
-    <div class="t"><b>${esc(it.title)}</b>${bits}</div>
+    <div class="t"><b>${esc(it.title)}</b>${bits}<span class="res-tag">${esc(cat)}</span></div>
     <button class="btn ghost sm" data-edit="${it.id}">تعديل</button>
     <button class="btn ghost sm" data-del="${it.id}">حذف</button>
   </div>`;
@@ -1175,6 +1181,8 @@ async function wireResources() {
     if (cat && !keepCat) cat.value = cat.options[0] ? cat.options[0].value : '';
     kindSel.value = 'image'; syncKind();
     $('#rSave').textContent = 'إضافة المصدر';
+    const head = $('#resFormHead'); if (head) head.textContent = 'إضافة مصدر';
+    const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
     err.textContent = '';
   };
 
@@ -1197,16 +1205,12 @@ async function wireResources() {
       return;
     }
 
-    /* فلاتر + تنقّل على المكتبة المحفوظة */
-    const catsAvail = [];
-    libItems.forEach(it => { const c = it.category || 'عام'; if (!catsAvail.includes(c)) catsAvail.push(c); });
+    /* فلتر النوع بس + تنقّل. التصنيف بقى وسم جوه الكارت مش تقسيم */
     const kindsAvail = [];
     libItems.forEach(it => { const k = it.kind || 'link'; if (!kindsAvail.includes(k)) kindsAvail.push(k); });
     const KIND_AR = { text: 'نص', video: 'فيديو', audio: 'صوت', image: 'صورة', file: 'ملف', link: 'لينك' };
 
-    const filtered = libItems.filter(it =>
-      (!libF.cat || (it.category || 'عام') === libF.cat) &&
-      (!libF.kind || (it.kind || 'link') === libF.kind));
+    const filtered = libItems.filter(it => (!libF.kind || (it.kind || 'link') === libF.kind));
     const per = 5;
     const pages = Math.max(1, Math.ceil(filtered.length / per));
     if (libF.page > pages) libF.page = pages;
@@ -1215,42 +1219,36 @@ async function wireResources() {
     const slice = filtered.slice((page - 1) * per, page * per);
 
     const fbar = `<div class="libf-adm">
-      <div class="chips-row"><span class="lbl">التصنيف</span>
-        <button type="button" class="chip${libF.cat ? '' : ' on'}" data-lf-cat="">الكل</button>
-        ${catsAvail.map(c => `<button type="button" class="chip${libF.cat === c ? ' on' : ''}" data-lf-cat="${esc(c)}">${esc(c)}</button>`).join('')}
-      </div>
       <div class="chips-row"><span class="lbl">النوع</span>
         <button type="button" class="chip${libF.kind ? '' : ' on'}" data-lf-kind="">الكل</button>
         ${kindsAvail.map(k => `<button type="button" class="chip${libF.kind === k ? ' on' : ''}" data-lf-kind="${esc(k)}">${esc(KIND_AR[k] || k)}</button>`).join('')}
       </div>
     </div>`;
 
+    /* أسهم بتشاور على اتجاه كل زرار (الصفحة RTL: الأول/السابق لليمين) */
+    const arw = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl
+      ? '<path d="M9 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/>'
+      : '<path d="M9 5l7 7-7 7"/>'}</svg>`;
+    const arwL = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl
+      ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>'
+      : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
+
     const pager = `<div class="libp-adm">
       <span class="pg-info">بتشوف ${AR(slice.length)} من أصل ${AR(filtered.length)} · صفحة ${AR(page)} من ${AR(pages)}</span>
       <span class="pg-btns">
-        <button class="btn ghost sm" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول</button>
-        <button class="btn ghost sm" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق</button>
-        <button class="btn ghost sm" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي</button>
-        <button class="btn ghost sm" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير</button>
+        <button class="btn sm pgbtn" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول ${arw(true)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق ${arw(false)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي ${arwL(false)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير ${arwL(true)}</button>
       </span>
     </div>`;
 
     if (!filtered.length) {
-      host.innerHTML = fbar + `<div class="empty"><b>مفيش نتايج للفلتر ده</b><p>جرّب تصنيف أو نوع تاني.</p></div>` + pager;
+      host.innerHTML = fbar + `<div class="empty"><b>مفيش نتايج للفلتر ده</b><p>جرّب نوع تاني.</p></div>` + pager;
     } else {
-      const order = [];
-      slice.forEach(it => { const c = it.category || 'عام'; if (!order.includes(c)) order.push(c); });
-      host.innerHTML = fbar + order.map(c => {
-        const rows = slice.filter(it => (it.category || 'عام') === c);
-        if (!rows.length) return '';
-        return `<div class="adm-cat" data-cat="${esc(c)}">
-          <h4 class="lib-sub-h">${esc(c)} <span class="tmeta">${srcCount(rows.length)}</span></h4>
-          ${rows.map(resRowHtml).join('')}
-        </div>`;
-      }).join('') + pager;
+      host.innerHTML = fbar + `<div class="res">${slice.map(resRowHtml).join('')}</div>` + pager;
     }
 
-    $$('[data-lf-cat]', host).forEach(b => b.onclick = () => { libF.cat = b.dataset.lfCat; libF.page = 1; paint(); });
     $$('[data-lf-kind]', host).forEach(b => b.onclick = () => { libF.kind = b.dataset.lfKind; libF.page = 1; paint(); });
     $$('[data-pg]', host).forEach(b => b.onclick = () => {
       const a = b.dataset.pg;
@@ -1278,8 +1276,11 @@ async function wireResources() {
       const fn = $('#rFileName'); if (fn) { fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : 'مفيش ملف مختار'; fn.classList.toggle('has', !!it.path); }
       syncKind();
       $('#rSave').textContent = 'حفظ التعديل';
+      const head = $('#resFormHead'); if (head) head.textContent = 'تعديل مصدر محفوظ';
+      const bar = $('#editBar');
+      if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل: <b>${esc(it.title || '')}</b> — الحفظ بيحدّث نفس المصدر.`; }
       err.textContent = '';
-      adminScrollTo($('#resources'));
+      adminScrollTo($('#resForm') || $('#rTitle'));
     });
 
     $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
