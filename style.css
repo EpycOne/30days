@@ -792,3 +792,11 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .libnav-btns .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
 .libnav-btns .pgbtn svg{display:block}
 .libnav-btns .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}
+
+/* تنقّل اللوحة: في النص، أخضر، والمعطّل باهت (بيغلب القاعدة القديمة) */
+.libp-adm{flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;gap:10px;margin-top:16px}
+.libp-adm .pg-info{font-size:13.5px;color:var(--muted);text-align:center}
+.libp-adm .pg-btns{justify-content:center;gap:8px}
+.libp-adm .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
+.libp-adm .pgbtn svg{display:block}
+.libp-adm .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}

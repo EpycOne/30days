@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1116">
 <title>مصادر التعلّم · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=bb09875a">
+<link rel="stylesheet" href="style.css?v=2e694b5b">
 <style>
 .pool{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .pitem{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
@@ -97,6 +97,7 @@
   function toggle(key, val) {
     if (val === '') { SEL[key] = {}; }
     else { if (SEL[key][val]) delete SEL[key][val]; else SEL[key][val] = 1; }
+    PAGE = 1;
     syncChips();
     paint();
   }
@@ -166,10 +167,18 @@
     return '<article class="pitem">' + head + metaHtml + inner + '</article>';
   }
 
-  function paint() {
+  var PER = 5, PAGE = 1;
+  function arrow(dbl, left) {
+    var paths = left
+      ? (dbl ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>' : '<path d="M15 5l-7 7 7 7"/>')
+      : (dbl ? '<path d="M9 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/>' : '<path d="M9 5l7 7-7 7"/>');
+    return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+
+  function filtered() {
     var term = (q.value || '').trim().toLowerCase();
     var days = Object.keys(SEL.day), kinds = Object.keys(SEL.kind), plats = Object.keys(SEL.plat);
-    var shown = 0, html = '';
+    var out = [];
     ITEMS.forEach(function (it) {
       if (days.length && days.indexOf(String(it.day)) < 0) return;
       if (kinds.length && kinds.indexOf(it.kind) < 0) return;
@@ -181,19 +190,55 @@
         var hay = [it.title, it.body, it.org, it.meta, (it.plats || []).join(' '), (it.day ? 'اليوم ' + AR(it.day) + ' ' + it.day : '')].join(' ').toLowerCase();
         if (hay.indexOf(term) < 0) return;
       }
-      shown++;
-      html += itemHtml(it);
+      out.push(it);
     });
-    if (!html) {
-      html = (days.length === 1 && !kinds.length && !plats.length && !term)
-        ? '<p class="note">مفيش مواد لليوم ' + AR(days[0]) + ' لسه.</p>'
-        : '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
-    }
-    pool.innerHTML = html;
-    countEl.textContent = shown ? (AR(shown) + ' مادة من ' + AR(ITEMS.length)) : '';
+    return { list: out, term: term, days: days, kinds: kinds, plats: plats };
   }
 
-  q.addEventListener('input', paint);
+  function paint() {
+    var f = filtered();
+    var list = f.list;
+    var pages = Math.max(1, Math.ceil(list.length / PER));
+    if (PAGE > pages) PAGE = pages;
+    if (PAGE < 1) PAGE = 1;
+    var start = (PAGE - 1) * PER;
+    var slice = list.slice(start, start + PER);
+
+    var html = slice.map(itemHtml).join('');
+    if (!html) {
+      html = (f.days.length === 1 && !f.kinds.length && !f.plats.length && !f.term)
+        ? '<p class="note">مفيش مواد لليوم ' + AR(f.days[0]) + ' لسه.</p>'
+        : '<p class="note">مفيش مادة مطابقة للفلاتر دي.</p>';
+    }
+
+    var nav = '';
+    if (list.length) {
+      nav = '<div class="libnav">' +
+        '<div class="libnav-count"><span>بتشوف ' + AR(slice.length) + ' من أصل ' + AR(list.length) + '</span>' +
+        '<span>· صفحة ' + AR(PAGE) + ' من ' + AR(pages) + '</span></div>' +
+        '<div class="libnav-btns">' +
+          '<button class="btn sm pgbtn" type="button" data-pg="first"' + (PAGE === 1 ? ' disabled' : '') + '>الأول ' + arrow(true, false) + '</button>' +
+          '<button class="btn sm pgbtn" type="button" data-pg="prev"' + (PAGE === 1 ? ' disabled' : '') + '>السابق ' + arrow(false, false) + '</button>' +
+          '<button class="btn sm pgbtn" type="button" data-pg="next"' + (PAGE === pages ? ' disabled' : '') + '>التالي ' + arrow(false, true) + '</button>' +
+          '<button class="btn sm pgbtn" type="button" data-pg="last"' + (PAGE === pages ? ' disabled' : '') + '>الأخير ' + arrow(true, true) + '</button>' +
+        '</div></div>';
+    }
+
+    pool.innerHTML = html + nav;
+    countEl.textContent = list.length ? '' : '';
+
+    pool.querySelectorAll('[data-pg]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.pg;
+        PAGE = k === 'first' ? 1 : k === 'last' ? pages : k === 'prev' ? PAGE - 1 : PAGE + 1;
+        paint();
+        var n = pool.querySelector('.libnav');
+        if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    });
+  }
+
+  q.addEventListener('input', function () { PAGE = 1; paint(); });
 
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
   function tagAndSort() {
