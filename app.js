@@ -288,7 +288,7 @@ async function pageProgress() {
           <span class="tag">أهداف اليوم ${AR(D)}</span>
           <span class="taskhead-acts">
             ${D !== currentDay ? `<button class="btn ghost sm" id="backToday" type="button">ارجع لليوم ${AR(currentDay)}</button>` : ''}
-            ${hasOwnState ? `<button class="btn danger sm" id="resetMyDay" type="button">تصفير اليوم</button>` : ''}
+            <button class="btn danger sm" id="resetMyDay" type="button">تصفير اليوم</button>
           </span>
         </div>
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
