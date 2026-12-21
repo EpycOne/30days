@@ -845,3 +845,10 @@ body.cf-open{overflow:hidden}
 
 /* أيقونة يوتيوب على زرار الفيديو */
 .vid-btn .bi-yt{width:1.25em;height:1.25em}
+
+/* منع أي عنصر إنه يوسّع الصفحة أفقياً على الموبايل */
+@media (max-width:760px){
+  html,body{overflow-x:hidden}
+  .goal-row,.goal-row .t,.mat,.mat-h,.mat-open,.mat-body,.mat-org,.mat-t,.vid-meta,.vid-why{max-width:100%;min-width:0;overflow-wrap:anywhere}
+  .mat-open{white-space:normal}
+}
