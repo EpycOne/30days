@@ -1390,7 +1390,7 @@ async function adminPanel() {
     if (barMiss) {
       barMiss.textContent = miss
         ? `${AR(miss)} ${miss === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
-        : 'كل أهداف اليوم ليها مصدر';
+        : 'كل أهداف اليوم ليها مصادر';
       barMiss.classList.toggle('bad', miss > 0);
       barMiss.classList.toggle('ok', miss === 0);
     }
