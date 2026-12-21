@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1116">
 <title>مصادر التعلّم · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=ab2638a2">
+<link rel="stylesheet" href="style.css?v=211893e5">
 <style>
 .pool{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .pitem{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
@@ -24,6 +24,13 @@
 @media (hover:none),(pointer:coarse),(max-width:768px){.chip.d{min-width:44px;min-height:44px;padding:10px 12px;font-size:13px;line-height:1.4}}
 .pitem[id]{scroll-margin-top:90px}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}
+.filtbtn{display:none;margin:0 0 12px}
+.filters{display:block}
+@media (max-width:768px){
+  .filtbtn{display:inline-flex;min-height:44px}
+  .filters{display:none}
+  .filters.open{display:block}
+}
 </style>
 </head>
 <body data-page="sources">
@@ -45,13 +52,16 @@
   <h1>كل المواد في مكان واحد</h1>
   <p class="lead">فلتر باليوم أو النوع أو المنصة، أو دوّر باسم المادة — كل الفلاتر بتشتغل مع بعض.</p>
 
-  <div class="bank-tools">
-    <input id="q" type="search" placeholder="ابحث باسم المادة أو الجهة…" aria-label="بحث">
-  </div>
+  <button type="button" class="btn ghost sm filtbtn" id="filtBtn" aria-expanded="false" aria-controls="filters">فلتر</button>
+  <div class="filters" id="filters">
+    <div class="bank-tools">
+      <input id="q" type="search" placeholder="ابحث باسم المادة أو الجهة…" aria-label="بحث">
+    </div>
 
-  <div class="chips-row" id="dayChips"><span class="lbl">اليوم</span></div>
-  <div class="chips-row" id="kindChips"><span class="lbl">النوع</span></div>
-  <div class="chips-row" id="platChips"><span class="lbl">المنصة</span></div>
+    <div class="chips-row" id="dayChips"><span class="lbl">اليوم</span></div>
+    <div class="chips-row" id="kindChips"><span class="lbl">النوع</span></div>
+    <div class="chips-row" id="platChips"><span class="lbl">المنصة</span></div>
+  </div>
 
   <p class="note" id="count"></p>
   <div class="pool" id="pool"></div>
@@ -61,7 +71,7 @@
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=006752b5"></script>
 <script src="goals30.js?v=b86773ef"></script>
-<script src="app.js?v=4aa2f1de"></script>
+<script src="app.js?v=2c93a15a"></script>
 <script>
 (function () {
   'use strict';
@@ -102,6 +112,7 @@
     PAGE = 1;
     syncChips();
     paint();
+    if (typeof syncFiltBtn === 'function') syncFiltBtn();
   }
   function syncChips() {
     document.querySelectorAll('.chips-row .chip').forEach(function (b) {
@@ -294,12 +305,32 @@
     PAGE = idx >= 0 ? Math.floor(idx / PER) + 1 : 1;
     syncChips();
     paint();
+    if (typeof syncFiltBtn === 'function') syncFiltBtn();
     var el = goal ? document.getElementById('d' + day + '-goal' + goal) : null;
     if (el) el.scrollIntoView({ block: 'center' });
     return true;
   }
 
   q.addEventListener('input', function () { PAGE = 1; paint(); });
+
+  /* زر «فلتر» على الموبايل: الفلاتر مقفولة افتراضيًا عشان أول مادة تبان من غير سكرول */
+  var filtBtn = document.getElementById('filtBtn'), filters = document.getElementById('filters');
+  function filtCount() {
+    return Object.keys(SEL.day).length + Object.keys(SEL.kind).length + Object.keys(SEL.plat).length + (q.value.trim() ? 1 : 0);
+  }
+  function syncFiltBtn() {
+    if (!filtBtn) return;
+    var n = filtCount();
+    filtBtn.textContent = n ? 'فلتر · ' + AR(n) : 'فلتر';
+    filtBtn.setAttribute('aria-expanded', filters.classList.contains('open') ? 'true' : 'false');
+  }
+  if (filtBtn && filters) {
+    filtBtn.addEventListener('click', function () {
+      filters.classList.toggle('open');
+      syncFiltBtn();
+    });
+    syncFiltBtn();
+  }
   window.addEventListener('hashchange', function () { applyHash(); });
 
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
