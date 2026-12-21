@@ -1207,13 +1207,15 @@ async function adminPanel() {
       </div>`;
     }).join('');
     /* حذف الهدف بيتشال من الداتابيز: الهدف نفسه، ومصادره، وأرقام اللي بعده بتترتب */
+    /* قاعدة الحذف: هدف عليه مصادر مايتحذفش — لازم مصادره تتشال الأول */
     $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
       const idx = Number(b.closest('.goal-edit').dataset.i);
       const tied = libFor(day, idx + 1);
-      const what = tied.length
-        ? `هيتحذف معاه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} من المكتبة`
-        : 'مفيش مصادر مربوطة بالهدف ده';
-      askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: what + ' — مفيش رجوع' });
+      if (tied.length) {
+        toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`);
+        return;
+      }
+      askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: 'الهدف ملهوش مصادر — مفيش رجوع بعد الحذف' });
     });
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
@@ -1241,8 +1243,16 @@ async function adminPanel() {
   /* حذف هدف: بنشيل مصادره من المكتبة، بنحفظ الأهداف الجديدة، وبعدين بنعيد ترقيم
      مصادر الأهداف اللي بعده عشان ما يبقوش مربوطين بأرقام قديمة (أيتام). */
   const removeGoal = async (idx) => {
-    const goals = readGoals();
-    if (idx < 0 || idx >= goals.length) return;
+    /* الصفوف في الشاشة هي المرجع — لو فيه صف فاضي القايمة المفلترة كانت بتزحلق الأرقام
+       والزرار مايعملش حاجة */
+    const allRows = $$('.goal-edit', $('#goalsEdit'));
+    if (idx < 0 || idx >= allRows.length) return;
+    const goals = allRows.reduce((acc, row, i) => {
+      if (i === idx) return acc;
+      const g = String((row.querySelector('[data-goal]') || {}).value || '').trim();
+      if (g) acc.push(g);
+      return acc;
+    }, []);
     const tied = libFor(day, idx + 1).slice();
     let failed = 0;
     for (const r of tied) {
@@ -1427,13 +1437,39 @@ async function adminPanel() {
 
   ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
 
+  /* «ضيف هدف» بقى بانل مستقل زي بلوك المصدر: حقل واحد + حفظ + إلغاء.
+     الحفظ بيكتب الهدف في القاعدة على طول، والإلغاء بيقفل من غير أي كتابة. */
+  const addGoalBox = $('#addGoalBox'), addGoalName = $('#addGoalName');
   $('#addGoal').onclick = () => {
-    const rows = readRows();
-    rows.push({ goal: '', src: null });
-    paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
-    const inputs = $$('[data-goal]', $('#goalsEdit'));
-    const last = inputs[inputs.length - 1];
-    if (last) last.focus();
+    if (!addGoalBox) return;
+    addGoalBox.hidden = false;
+    if (addGoalName) { addGoalName.value = ''; addGoalName.focus(); }
+  };
+  const closeAddGoal = () => {
+    if (!addGoalBox) return;
+    addGoalBox.hidden = true;
+    if (addGoalName) addGoalName.value = '';
+  };
+  if ($('#addGoalCancel')) $('#addGoalCancel').onclick = closeAddGoal;
+  if ($('#addGoalSave')) $('#addGoalSave').onclick = async () => {
+    const name = String((addGoalName || {}).value || '').trim();
+    if (!name) { if (addGoalName) addGoalName.focus(); return; }
+    /* لو فيه مصدر متجهّز في صف لسه ما اتحفظش، الحفظ هنا هيرسم الصفوف من جديد ويضيعه */
+    if ($$('.ge-new', $('#goalsEdit')).length) { toast('فيه مصدر لسه ما اتحفظش — دوس «حفظ اليوم» الأول'); return; }
+    const goals = readGoals().concat([name]);
+    const sources = goals.map(() => null);
+    const btn = $('#addGoalSave'); if (btn) btn.disabled = true;
+    try {
+      const r = await DB.admin.saveTask(day, goals, sources).catch(() => null);
+      if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
+      tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources, updatedAt: Date.now() });
+      closeAddGoal();
+      paintGoals(goals, sources);
+      paintStrip();
+      $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
+      refreshRowState();
+      toast('اتضاف الهدف ' + AR(goals.length));
+    } finally { if (btn) btn.disabled = false; }
   };
 
   $('#prevDay').onclick = () => goDay(day - 1);
