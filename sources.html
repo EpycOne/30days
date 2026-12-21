@@ -166,7 +166,7 @@
     } else if (it.body) {
       var line = it.org ? '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + esc(it.org) + '</p>' : '';
       var ps = String(it.body).split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
-      inner = '<div class="mat"><details class="mat-det"><summary>النص</summary>' + line + '<div class="mat-body">' + ps + '</div>' + line + '</details></div>';
+      inner = '<div class="mat"><div class="mat-open">' + line + '<div class="mat-body">' + ps + '</div>' + line + '</div></div>';
     } else if (it.url) {
       inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">افتح المادة</a>';
     } else {
