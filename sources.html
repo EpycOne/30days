@@ -124,7 +124,7 @@
       return {
         day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
         title: r.title || '', body: r.body || '', org: String(r.meta || '').replace(/^الجهة:\s*/, ''),
-        src: r.path || '', url: r.url || '', meta: r.meta || ''
+        src: r.path || '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام'
       };
     });
   }
@@ -198,8 +198,7 @@
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
   function tagAndSort() {
     ITEMS.forEach(function (it) {
-      if (it.kind === 'video' && it.url && /youtu/.test(it.url)) { it.plats = []; return; }
-      it.plats = platsOf(it.org + ' ' + it.title + ' ' + it.body + ' ' + it.meta);
+      it.plats = PLATS.indexOf(it.cat) > -1 ? [it.cat] : [];
     });
     ITEMS.sort(function (a, b) { return (a.day || 99) - (b.day || 99) || (a.goal || 0) - (b.goal || 0); });
   }
