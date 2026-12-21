@@ -544,6 +544,18 @@ window.DB = (() => {
           }
         },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
+        async renameMember(id, name) {
+          try { return await rpc('admin_rename_member', { p_token: token(), p_id: id, p_name: name }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
+        async setMemberDisabled(id, disabled) {
+          try { return await rpc('admin_set_member_disabled', { p_token: token(), p_id: id, p_disabled: !!disabled }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
+        async deleteMember(id) {
+          try { return await rpc('admin_delete_member', { p_token: token(), p_id: id }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
         async addPlatform(name) {
           try { return await rpc('admin_add_platform', { p_token: token(), p_name: name }); }
