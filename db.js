@@ -270,6 +270,18 @@ window.DB = (() => {
           }
           save(db); return { ok: true, id: r.id };
         },
+        async renameMember(id, name) {
+          try { return await rpc('admin_rename_member', { p_token: token(), p_id: id, p_name: name }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
+        async setMemberDisabled(id, disabled) {
+          try { return await rpc('admin_set_member_disabled', { p_token: token(), p_id: id, p_disabled: !!disabled }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
+        async deleteMember(id) {
+          try { return await rpc('admin_delete_member', { p_token: token(), p_id: id }); }
+          catch (e) { return { ok: false, error: 'needs_sql' }; }
+        },
         async deleteResource(id) {
           const m = this._me(); if (!m || !m.isAdmin) return { ok: false, error: 'forbidden' };
           const db = load(); const it = (db.resources || []).find(x => x.id === id);

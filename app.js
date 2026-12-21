@@ -868,6 +868,7 @@ function wireAdminSectionNav() {
 }
 
 async function adminPanel() {
+  await loadLib();
   const tasks = await DB.admin.tasks().catch(() => ({}));
   let day = 1;
   const strip = $('#dayStrip');
@@ -880,34 +881,26 @@ async function adminPanel() {
     const box = $('#goalsEdit');
     if (!box) return;
     const rows = (goals && goals.length) ? goals : [''];
-    const srcs = sources || [];
     box.innerHTML = rows.map((g, i) => {
-      const s = srcs[i] || {};
-      const kind = SRC_KINDS.some(k => k[0] === s.kind) ? (s.kind || '') : '';
+      const lib = libFor(day, i + 1);
+      const n = lib.length;
+      const names = lib.map(r => r.title || r.kind).filter(Boolean).slice(0, 3).join(' · ');
+      const srcLine = n
+        ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة${names ? ': ' + esc(names) + (n > 3 ? ' …' : '') : ''}</span>`
+        : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
-      <div class="goal-edit${hasSource(s) ? '' : ' miss'}" data-i="${i}">
+      <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
         <span class="gnum">${AR(i + 1)}</span>
         <div class="ge-main">
           <div class="ge-goal">
             <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off">
-            <span class="gsrc-miss" data-miss ${hasSource(s) ? 'hidden' : ''}>مصدر ناقص</span>
+            <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
           </div>
-          <div class="ge-src">
-            <select class="inp" data-src-kind aria-label="نوع مصدر الهدف">
-              ${SRC_KINDS.map(k => `<option value="${k[0]}" ${k[0] === kind ? 'selected' : ''}>${k[1]}</option>`).join('')}
-            </select>
-            <input class="inp" data-src-url dir="ltr" value="${esc(s.url || '')}" placeholder="لينك المصدر" autocomplete="off">
-            <input class="inp" data-src-title value="${esc(s.title || '')}" placeholder="عنوان المصدر (اختياري)" autocomplete="off">
-            <textarea class="inp" data-src-body rows="3" placeholder="نص المصدر…" ${kind === 'text' ? '' : 'hidden'}>${esc(s.body || '')}</textarea>
-          </div>
+          <div class="ge-src ge-src-lib">${srcLine}</div>
         </div>
         <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
       </div>`;
     }).join('');
-    $$('[data-src-kind]', box).forEach(sel => {
-      const body = sel.closest('.goal-edit').querySelector('[data-src-body]');
-      sel.onchange = () => { if (body) body.hidden = sel.value !== 'text'; };
-    });
     $$('[data-del-goal]', box).forEach(b => b.onclick = () => {
       const rows = readRows();
       rows.splice(+b.closest('.goal-edit').dataset.i, 1);
@@ -918,11 +911,8 @@ async function adminPanel() {
   /* القراءة بتربط كل هدف بمصدره قبل أي فلترة، عشان الترتيب ما يختلطش */
   const readRows = () => $$('.goal-edit', $('#goalsEdit')).map(row => {
     const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
-    const kind = val('[data-src-kind]');
-    const url = val('[data-src-url]');
-    const title = val('[data-src-title]');
-    const body = val('[data-src-body]');
-    const src = (kind && (url || body)) ? { kind, url: url || null, title: title || null, body: body || null } : null;
+    /* المصادر بقت في المكتبة بس — مفيش تعديل مصدر من هنا */
+    const src = null;
     return { goal: val('[data-goal]'), src };
   }).filter(r => r.goal);
   const readGoals = () => readRows().map(r => r.goal);
@@ -933,8 +923,9 @@ async function adminPanel() {
      واحد لليوم المفتوح وواحد إجمالي على الـ٣٠ يوم. */
   const barTotal = $('#srcTotal'), barMiss = $('#srcMissing');
   const rowSource = row => {
-    const val = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
-    return { kind: val('[data-src-kind]'), url: val('[data-src-url]'), body: val('[data-src-body]') };
+    const i = Number(row.dataset.i) + 1;
+    const lib = libFor(day, i);
+    return lib.length ? { kind: 'library', count: lib.length } : null;
   };
   const paintBar = (rows) => {
     const list = rows || readRows();
@@ -951,9 +942,8 @@ async function adminPanel() {
       if (d === day) { goals += list.length; sources += list.filter(r => hasSource(r.src)).length; continue; }
       const t = tasks[d] || {};
       const g = (t.goals || []).map(x => String(x || '').trim()).filter(Boolean);
-      const s = t.sources || [];
       goals += g.length;
-      sources += g.filter((_, i) => hasSource(s[i])).length;
+      sources += g.filter((_, i) => libFor(d, i + 1).length > 0).length;
     }
     if (barTotal) barTotal.textContent = `${AR(goals)} هدف / ${srcCount(sources)}`;
   };
@@ -1324,12 +1314,17 @@ async function renderMembers() {
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
   const where = m => (m.doneCount || 0) >= DAYS ? 'خلص الـ٣٠ يوم' : `اليوم ${AR((m.doneCount || 0) + 1)}`;
 
-  const rows = members.map(m => `<tr>
-      <td><b>${esc(m.name)}</b></td>
+  const rows = members.map(m => `<tr${m.disabled ? ' class="is-off"' : ''}>
+      <td><b>${esc(m.name)}</b>${m.disabled ? ' <span class="badge-s off">معطّل</span>' : ''}${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
       <td>${fmtDate(m.createdAt)}</td>
       <td>${where(m)}</td>
       <td>${fmtWhen(m.lastActive)}</td>
-      <td><button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button></td>
+      <td class="macts">
+        <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
+        <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'ترجيع الحساب' : 'تعطيل'}</button>
+        <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
+        <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
+      </td>
     </tr>`).join('');
 
   const cards = members.map(m => `<div class="acard">
@@ -1339,9 +1334,36 @@ async function renderMembers() {
     </div>`).join('');
 
   host.innerHTML = `<div class="atable-wrap"><table class="atable">
-      <thead><tr><th>العضو</th><th>بدأ في</th><th>واقف عند</th><th>آخر تحديث</th><th></th></tr></thead>
+      <thead><tr><th>العضو</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
       <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>`;
 
+  $$('[data-rename]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.rename;
+    const m = members.find(x => x.id === id);
+    const nm = prompt('الاسم الجديد للعضو:', m ? m.name : '');
+    if (!nm || !nm.trim() || (m && nm.trim() === m.name)) return;
+    const r = await DB.admin.renameMember(id, nm.trim());
+    if (r && r.ok) { toast('اتغيّر الاسم'); adminPanel(); }
+    else toast(r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'مش حصل، جرّب تاني');
+  });
+  $$('[data-toggle]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.toggle;
+    const m = members.find(x => x.id === id);
+    const off = !(m && m.disabled);
+    if (off && !confirm(`تعطيل ${m ? m.name : 'العضو'}؟ مش هيقدر يدخل، وبياناته هتفضل زي ما هي.`)) return;
+    const r = await DB.admin.setMemberDisabled(id, off);
+    if (r && r.ok) { toast(off ? 'اتعطّل' : 'رجع يشتغل'); adminPanel(); }
+    else toast('مش حصل، جرّب تاني');
+  });
+  $$('[data-del]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.del;
+    const m = members.find(x => x.id === id);
+    if (!confirm(`حذف ${m ? m.name : 'العضو'} نهائي؟ بياناته وتقدّمه هيتمسحوا ومش هيرجعوا.`)) return;
+    if (!confirm('أكّد تاني: الحذف نهائي ومفيش رجوع.')) return;
+    const r = await DB.admin.deleteMember(id);
+    if (r && r.ok) { toast('اتحذف'); adminPanel(); }
+    else toast('مش حصل، جرّب تاني');
+  });
   $$('[data-reset]').forEach(b => b.onclick = async () => {
     const id = b.dataset.reset;
     const m = members.find(x => x.id === id);
