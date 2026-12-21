@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1116">
 <title>مصادر التعلّم · ٣٠ يوم فريلانس</title>
-<link rel="stylesheet" href="style.css?v=81d90f04">
+<link rel="stylesheet" href="style.css?v=b796a74b">
 <style>
 .pool{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .pitem{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
@@ -20,7 +20,8 @@
 .chips-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .chips-row .lbl{color:var(--muted);font-size:13px;font-weight:800;align-self:center;min-width:52px}
 .chip{background:var(--surface2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 10px;font-size:12.5px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-width:0;line-height:1.7}
-.chip.d{padding:3px 5px;font-size:11.5px;min-width:26px;display:inline-flex;align-items:center;justify-content:center;line-height:1.5}
+.chip.d{padding:10px 12px;font-size:13px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;line-height:1.4}
+.pitem[id]{scroll-margin-top:90px}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:800}
 </style>
 </head>
@@ -57,9 +58,9 @@
   <footer>٣٠ يوم فريلانس</footer>
 </main>
 <script src="config.js?v=b1f99fe5"></script>
-<script src="db.js?v=c2d16203"></script>
+<script src="db.js?v=006752b5"></script>
 <script src="goals30.js?v=b86773ef"></script>
-<script src="app.js?v=d219cb5a"></script>
+<script src="app.js?v=b4649d5c"></script>
 <script>
 (function () {
   'use strict';
@@ -83,7 +84,7 @@
     dayChips.innerHTML = html;
 
     var kh = '<span class="lbl">النوع</span>' + '<button type="button" class="chip on" data-key="kind" data-val="">كل الأنواع</button>';
-    [['text', 'نص'], ['image', 'صورة'], ['video', 'فيديو']].forEach(function (k) { kh += chip(k[1], 'kind', k[0]); });
+    [['text', 'نص'], ['image', 'صورة'], ['video', 'فيديو'], ['audio', 'صوت'], ['file', 'ملف'], ['link', 'لينك']].forEach(function (k) { kh += chip(k[1], 'kind', k[0]); });
     kindChips.innerHTML = kh;
 
     var ph = '<span class="lbl">المنصة</span>' + '<button type="button" class="chip on" data-key="plat" data-val="">كل المنصات</button>';
@@ -125,7 +126,7 @@
       return {
         day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
         title: r.title || '', body: r.body || '', org: String(r.meta || '').replace(/^الجهة:\s*/, ''),
-        src: r.path || '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام'
+        src: r.path ? DB.publicUrl(r.path) : '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام'
       };
     });
   }
@@ -145,8 +146,12 @@
       if (/^الجهة:?$/.test(x.trim())) return;          /* وسم «الجهة» الفاضي */
       if (out.indexOf(x) < 0) out.push(x);
     });
-    return out.join(' · ');
+    /* أرقام الوصف عربية-هندية زي باقي الموقع */
+    return AR(out.join(' · '));
   }
+
+  /* أول مادة لكل (يوم + هدف) بس اللي بتاخد id — عشان مايبقاش فيه id مكرر */
+  var USED_IDS = {};
 
   function itemHtml(it) {
     var tags = '';
@@ -170,11 +175,16 @@
 
     var inner = '';
     if (it.kind === 'image' && it.src) {
-      inner = '<img class="mat-img" src="' + esc(it.src) + '" alt="" loading="lazy">';
+      inner = '<img class="mat-img" src="' + esc(it.src) + '" alt="' + esc(it.title || 'مادة') + '" loading="lazy">';
     } else if (it.kind === 'video' && it.src) {
       inner = '<video controls preload="metadata" src="' + esc(it.src) + '"></video>';
     } else if (it.kind === 'audio' && it.src) {
-      inner = '<audio controls preload="metadata" src="' + esc(it.src) + '"></audio>';
+      inner = '<audio controls preload="metadata" src="' + esc(it.src) + '" style="width:100%"></audio>';
+    } else if (it.kind === 'file' && it.src) {
+      var isPdf = /\.pdf(\?|$)/i.test(it.src);
+      inner = '<div class="file-actions"><a class="btn" href="' + esc(it.src) + '" target="_blank" rel="noopener">' +
+        (isPdf ? 'افتح الـPDF' : 'افتح الملف') + '</a>' +
+        '<a class="btn ghost" href="' + esc(it.src) + '" download>تحميل</a></div>';
     } else if ((it.kind === 'video' || it.kind === 'link' || it.kind === 'image' || it.kind === 'audio') && it.url) {
       inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">' + (it.kind === 'video' ? 'افتح الفيديو' : 'افتح المادة') + '</a>';
     } else if (it.kind === 'link' && it.url) {
@@ -182,13 +192,18 @@
     } else if (it.body) {
       var line = it.org ? '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + esc(it.org) + '</p>' : '';
       var ps = String(it.body).split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
-      inner = '<div class="mat"><div class="mat-open">' + line + '<div class="mat-body">' + ps + '</div>' + line + '</div></div>';
+      inner = '<div class="mat"><div class="mat-open">' + line + '<div class="mat-body">' + ps + '</div></div></div>';
     } else if (it.url) {
       inner = '<a class="btn" href="' + esc(it.url) + '" target="_blank" rel="noopener">افتح المادة</a>';
     } else {
       inner = '<p class="pitem-meta">المادة بتتجهز.</p>';
     }
-    return '<article class="pitem">' + head + metaHtml + inner + '</article>';
+    var anchor = '';
+    if (it.day && it.goal) {
+      var aid = 'd' + it.day + '-goal' + it.goal;
+      if (!USED_IDS[aid]) { USED_IDS[aid] = 1; anchor = ' id="' + aid + '"'; }
+    }
+    return '<article class="pitem"' + anchor + '>' + head + metaHtml + inner + '</article>';
   }
 
   var PER = 5, PAGE = 1;
@@ -249,7 +264,7 @@
     }
 
     pool.innerHTML = html + nav;
-    countEl.textContent = list.length ? '' : '';
+    countEl.textContent = list.length ? AR(list.length) + ' مادة' : '';
 
     pool.querySelectorAll('[data-pg]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -262,7 +277,28 @@
     });
   }
 
+  /* رابط من صفحة اليوم (sources.html#d3-goal2): نفلتر على اليوم ونوصل للمادة نفسها */
+  function applyHash() {
+    var m = (location.hash || '').match(/^#d(\d+)(?:-goal(\d+))?$/);
+    if (!m) return false;
+    var day = Number(m[1]), goal = m[2] ? Number(m[2]) : 0;
+    if (!(day >= 1 && day <= 30)) return false;
+    SEL.day = {}; SEL.day[day] = 1;
+    var idx = -1;
+    for (var i = 0; i < ITEMS.length; i++) {
+      var it = ITEMS[i];
+      if (it.day === day && (!goal || it.goal === goal)) { idx = i; break; }
+    }
+    PAGE = idx >= 0 ? Math.floor(idx / PER) + 1 : 1;
+    syncChips();
+    paint();
+    var el = goal ? document.getElementById('d' + day + '-goal' + goal) : null;
+    if (el) el.scrollIntoView({ block: 'center' });
+    return true;
+  }
+
   q.addEventListener('input', function () { PAGE = 1; paint(); });
+  window.addEventListener('hashchange', function () { applyHash(); });
 
   /* الفلاتر والمواد تترسم فوراً بالمنصات المتاحة في المواد، وبعدين نحدّث من قاعدة البيانات */
   function tagAndSort() {
@@ -283,8 +319,7 @@
       ITEMS = libToItems(lib);
       tagAndSort();
       paint();
-    } catch (e) {}
-    try {
+    } catch (e) {}    try {
       var list = await DB.platforms();
       var names = (list || []).map(function (p) { return String(p.name || '').trim(); }).filter(Boolean);
       if (names.length) {
@@ -298,6 +333,7 @@
       }
     } catch (e) {}
 
+    applyHash();
   })();
 })();
 </script>
