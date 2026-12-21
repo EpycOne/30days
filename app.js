@@ -1477,6 +1477,9 @@ const BICON = {
   play: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
   ext: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 5l-8 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   first: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5L11.5 12 17 17.5M12 6.5L6.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  login: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h8.5M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  join: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.5 19.5c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18 7.5v5M15.5 10h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  pod: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><rect x="3" y="13" width="3.6" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="17.4" y="13" width="3.6" height="6.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
   last: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6.5L12.5 12 7 17.5M12 6.5L17.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 /* أيقونة يوتيوب لزراير «شاهد على يوتيوب» */
@@ -1506,6 +1509,9 @@ function btnIconFor(txt) {
   if (/^افتح الفيديو/.test(t)) return BICON.play;
   if (/^(شوف|افتح)/.test(t)) return BICON.ext;
   if (/^ارجع/.test(t)) return BICON.prev;
+  if (/^البودكاست/.test(t)) return BICON.pod;
+  if (/^(دخول|ادخل)/.test(t) || /ادخل$/.test(t)) return BICON.login;
+  if (/^انضم/.test(t) || /انضم$/.test(t) || /^لسه مسجلتش/.test(t)) return BICON.join;
   if (/^(تغيير الاسم|غيّر)/.test(t)) return BICON.edit;
   return '';
 }
