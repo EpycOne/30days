@@ -362,6 +362,8 @@ window.DB = (() => {
     }
 
     return {
+      /* رابط الملف المرفوع في الستوريج (path لوحده مش رابط) */
+      publicUrl,
       async me() {
         const s = readSession(); if (!s || !s.token) return null;
         const r = await rpc('me', { p_token: s.token });
@@ -534,13 +536,29 @@ window.DB = (() => {
             const src = (sources || [])[i];
             g.push(v); s.push((src && src.kind) ? src : null);
           });
+          /* sources = null معناها «متلمسش goal_sources» — مش قايمة فاضية.
+             اللوحة مش بتعرف المصادر (بقيت في المكتبة)، فبتبعت null. */
+          const args = { p_token: token(), p_day: day, p_goals: g };
+          if (sources !== null && sources !== undefined) args.p_sources = s;
           try {
-            return await rpc('admin_save_task_v3', { p_token: token(), p_day: day, p_goals: g, p_sources: s });
+            return await rpc('admin_save_task_v3', args);
           } catch (e) { }
           try {
             return await rpc('admin_save_task_v2', { p_token: token(), p_day: day, p_goals: g });
           } catch (e) {
             return rpc('admin_save_task', { p_token: token(), p_day: day, p_main: g[0] || '', p_sides: g.slice(1) });
+          }
+        },
+        /* خطة اليوم كاملة: الأهداف + إعادة ترقيم المصادر في ترانزاكشن واحدة على السيرفر.
+           لو الدالة الجديدة لسه مش موجودة: نحفظ الأهداف وبعدين نرقّم من نفس الدالة. */
+        async applyPlan(day, goals, map) {
+          const g = (goals || []).map(x => String(x || '').trim()).filter(Boolean);
+          try {
+            return await rpc('admin_apply_day_plan', { p_token: token(), p_day: day, p_goals: g, p_map: map || {} });
+          } catch (e) {
+            const r = await this.saveTask(day, g, null);
+            if (!r || r.ok === false) return r;
+            return Object.assign({}, r, { needs_sql: true });
           }
         },
         async members() { return (await rpc('admin_members', { p_token: token() })) || []; },
@@ -610,6 +628,8 @@ window.DB = (() => {
 
   const provider = (CFG.provider === 'supabase' && CFG.supabase && CFG.supabase.url && CFG.supabase.anonKey) ? Supa : Local;
   provider.kind = provider === Supa ? 'supabase' : 'local';
+  /* مسار الملف في الستوريج مش رابط — الواجهة بتحوّله برابط عام من هنا */
+  if (!provider.publicUrl) provider.publicUrl = p => String(p || '');
   provider.DAYS = DAYS;
   return provider;
 })();
