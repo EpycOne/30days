@@ -105,13 +105,15 @@ function rememberScroll() { __scrollY = window.scrollY; }
 function restoreScroll() {
   const y = __scrollY; __scrollY = null;
   if (y == null) return;
+  /* رجوع ناعم مش قفزة: smooth، وبنعيدها مرة بعد الرسم لو الطول اتغيّر */
   const go = () => {
     const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-    window.scrollTo(0, Math.min(y, max));
+    const top = Math.min(y, max);
+    try { window.scrollTo({ top: top, behavior: 'smooth' }); }
+    catch (e) { window.scrollTo(0, top); }
   };
   requestAnimationFrame(go);
-  setTimeout(go, 80);
-  setTimeout(go, 300);
+  setTimeout(go, 120);
 }
 const closeModal = () => {
   const ov = $('#overlay');
