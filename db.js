@@ -461,12 +461,23 @@ window.DB = (() => {
         catch (e) { return { ok: false, error: 'needs_sql' }; }
       },
       /* التقدم بالأيام من الدالة نفسها — مفيش حساب محلي بديل */
-      async goalTotals() {
+      async goalTotals(days) {
         try {
-          const r = await rpc('progress_totals_v2', { p_token: token() });
+          const args = { p_token: token() };
+          if (days) args.p_days = days;
+          const r = await rpc('progress_totals_v2', args);
           if (r && typeof r.daysDone === 'number') return r;
           return null;
         } catch (e) { return null; }
+      },
+      /* صفحة تقدمي في نداء واحد: العضو + الأيام + العدّاد + هدف اليوم */
+      async progressPage(day) {
+        const t = token(); if (!t) return null;
+        try {
+          const r = await rpc('progress_page_v2', { p_token: t, p_day: day || null });
+          if (r && r.me) return r;
+        } catch (e) { }
+        return null;
       },
       async members() { return (await rpc('group_progress', { p_token: token() })) || []; },
       async resources() { return (await rpc('list_resources', { p_token: token() })) || []; },
