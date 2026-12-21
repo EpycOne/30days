@@ -519,6 +519,9 @@ function goalSource(s, D, i) {
 let LIB = [];
 async function loadLib() {
   try { LIB = (await DB.library()) || []; } catch (e) { LIB = []; }
+  /* قايمة «اختار من المكتبة» بتتبني من libItems، فلازم تتحدّث مع كل تحميل
+     عشان المصدر الجديد أو المنسوخ يبان فيها على طول من غير reload */
+  try { libItems = LIB.slice(); window.__libItems = libItems; } catch (e) {}
 }
 function libFor(D, g) {
   const key = 'g' + g;
