@@ -842,6 +842,11 @@ body.cf-open{overflow:hidden}
 
 /* ===== أيقونات جوه الزراير (كلمة + رمز) ===== */
 .btn .bi{width:1.12em;height:1.12em;flex:0 0 auto;display:inline-block;vertical-align:-.14em}
+/* أي أيقونة بره .btn (زي زرار الهيدر أو لينكات المودال) بنفس المقاس */
+.bi{width:1.12em;height:1.12em;flex:0 0 auto;display:inline-block;vertical-align:-.14em}
+.head-actions .head-user{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sheet .link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sheet .link .bi{width:1.05em;height:1.05em}
 .btn .bi-del{color:#ef6b62}
 .btn.ghost .bi{opacity:.95}
 
