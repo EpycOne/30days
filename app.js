@@ -591,7 +591,7 @@ function goalVideos(D, g, startN) {
     return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR((startN || 2) + i)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
-      <p class="vid-why">ليه: ${esc(v.why || '')}</p>
+      ${whyLine(v.why)}
       <div class="vid-act">
         <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
@@ -641,6 +641,12 @@ function mediaUrl(r) {
   return p ? DB.publicUrl(p) : '';
 }
 
+/* سطر «ليه» تحت الفيديو: بيظهر بس لو فيه نص فعلاً */
+function whyLine(why) {
+  const t = String(why || '').trim();
+  return t ? `<p class="vid-why">ليه: ${esc(t)}</p>` : '';
+}
+
 function videoCardHtml(r, n) {
   const v = {
     title: r.title || '', url: r.url || '',
@@ -650,7 +656,7 @@ function videoCardHtml(r, n) {
   return `<div class="mat">
       <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
       <p class="vid-meta">${meta}</p>
-      <p class="vid-why">ليه: ${esc(v.why || '')}</p>
+      ${whyLine(v.why)}
       <div class="vid-act">
         <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
