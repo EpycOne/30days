@@ -833,6 +833,10 @@ async function pageLibrary() {
         <div class="res">${rows.map(libCard).join('')}</div></section>`;
     });
 
+    /* نفس تنقّل اللوحة: كلام + سهم على اتجاهه، أخضر، في النص */
+    const arwR = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M9 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/>' : '<path d="M9 5l7 7-7 7"/>'}</svg>`;
+    const arwL = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>' : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
+
     const pager = flat.length ? `
       <div class="libnav">
         <div class="libnav-count">
@@ -840,10 +844,10 @@ async function pageLibrary() {
           <span>· صفحة ${AR(st.page)} من ${AR(pages)}</span>
         </div>
         <div class="libnav-btns">
-          <button class="btn ghost sm" type="button" data-pg="first" ${st.page === 1 ? 'disabled' : ''}>الأول</button>
-          <button class="btn ghost sm" type="button" data-pg="prev" ${st.page === 1 ? 'disabled' : ''}>السابق</button>
-          <button class="btn ghost sm" type="button" data-pg="next" ${st.page === pages ? 'disabled' : ''}>التالي</button>
-          <button class="btn ghost sm" type="button" data-pg="last" ${st.page === pages ? 'disabled' : ''}>الأخير</button>
+          <button class="btn sm pgbtn" type="button" data-pg="first" ${st.page === 1 ? 'disabled' : ''}>الأول ${arwR(true)}</button>
+          <button class="btn sm pgbtn" type="button" data-pg="prev" ${st.page === 1 ? 'disabled' : ''}>السابق ${arwR(false)}</button>
+          <button class="btn sm pgbtn" type="button" data-pg="next" ${st.page === pages ? 'disabled' : ''}>التالي ${arwL(false)}</button>
+          <button class="btn sm pgbtn" type="button" data-pg="last" ${st.page === pages ? 'disabled' : ''}>الأخير ${arwL(true)}</button>
         </div>
       </div>` : '';
 

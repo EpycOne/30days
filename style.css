@@ -789,3 +789,6 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 .libnav-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .libnav-btns .btn{padding:10px 16px;font-size:14.5px}
 .libnav-btns .btn[disabled]{opacity:.45}
+.libnav-btns .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
+.libnav-btns .pgbtn svg{display:block}
+.libnav-btns .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}
