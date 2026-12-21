@@ -670,6 +670,19 @@ function libCard(it) {
 }
 
 /* عدّ المصادر بالعربي الصح: ١ مصدر واحد، ٢ مصدرين، ٣–١٠ مصادر، ١١+ مصدر */
+/* عدّاد المصادر جنب كل منصة — من نفس قايمة المكتبة اللي الفلتر بيقرا منها */
+function platCountsFrom(items) {
+  const host = $('#platList');
+  if (!host || !Array.isArray(items)) return;
+  $$('.plat-row[data-plat]', host).forEach(row => {
+    const b = row.querySelector('b'), meta = row.querySelector('.plat-meta');
+    if (!b || !meta) return;
+    const name = b.textContent.trim();
+    const n = items.filter(it => (it.category || 'عام') === name).length;
+    meta.innerHTML = n ? srcCount(n) : 'مفيش مصادر';
+  });
+}
+
 function srcCount(n) {
   const a = Number(n) || 0;
   if (a === 1) return 'مصدر واحد';
@@ -1131,6 +1144,8 @@ async function wireResources() {
       if (!cat.value && cat.options.length) cat.value = cat.options[0].value;
     }
 
+    platCountsFrom(libItems);
+
     if (!libItems.length) {
       host.innerHTML = `<div class="empty"><b>مفيش مصادر لسه</b><p>ضيف أول مصدر من الفورم اللي تحت.</p></div>`;
       return;
@@ -1300,8 +1315,11 @@ async function wirePlatforms() {
 
   const paint = async () => {
     const list = await DB.platforms().catch(() => []);
-    const items = await DB.library().catch(() => []);
-    const count = name => items.filter(it => (it.category || 'عام') === name).length;
+    let items = await DB.library().catch(() => null);
+    if (!Array.isArray(items)) items = await DB.library().catch(() => null);
+    const loaded = Array.isArray(items);
+    if (loaded) platCountsFrom(items);
+    const count = name => (loaded ? items.filter(it => (it.category || 'عام') === name).length : null);
 
     host.innerHTML = `
       <div class="plat-row fixed">
@@ -1311,7 +1329,7 @@ async function wirePlatforms() {
       (list.length ? list.map(p => `
         <div class="plat-row" data-plat="${p.id}">
           <b>${esc(p.name)}</b>
-          <span class="plat-meta">${count(p.name) ? srcCount(count(p.name)) : 'مفيش مصادر'}</span>
+          <span class="plat-meta">${count(p.name) === null ? '…' : (count(p.name) ? srcCount(count(p.name)) : 'مفيش مصادر')}</span>
           <button class="btn ghost sm" data-del-plat="${p.id}" type="button">حذف</button>
         </div>`).join('')
         : `<div class="empty" style="padding:16px"><b>مفيش منصات لسه</b><p>ضيف أول منصة من فوق.</p></div>`);
