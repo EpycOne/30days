@@ -90,6 +90,7 @@ h3{font-size:19px;margin-bottom:6px}
 .goals{display:grid;gap:10px;margin-top:14px}
 .goal-row{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;flex-wrap:wrap}
 .goal-row .t{flex:1 1 240px;min-width:0}
+.goal-row .t .pills{margin:8px 0 10px}
 .goal-row .t b{font-size:16px;font-weight:700;line-height:1.7}
 .gnum{flex:0 0 auto;width:35px;height:35px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#1b2731;border:1px solid #2b3742;color:var(--accent);font-size:16px;font-weight:800;align-self:flex-start;margin-top:2px}
 .goals-edit{display:grid;gap:10px}
@@ -139,7 +140,7 @@ h3{font-size:19px;margin-bottom:6px}
 @media (max-width:767px){
   .goal-row{padding:11px 12px;gap:10px}
   .goal-row .t{flex:1 1 100%;order:2}
-  .goal-row .pills{order:3;width:100%}
+  .goal-row .t .pills{width:100%}
   .goal-row .gnum{order:1}
   .goal-edit{flex-wrap:nowrap}
   .goal-edit .inp{flex:1 1 auto;min-width:0}
@@ -729,7 +730,7 @@ a.pod-link:hover{border-color:var(--warn)}
 /* أزرار الهيدر: التصفير في أقصى الشمال */
 .taskhead-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 /* زراير الحالة فوق زي رقم الهدف */
-.goal-row .pills{align-self:flex-start;margin-top:3px}
+
 
 /* ترقيم المواد تحت الهدف + النص مفتوح دايماً */
 .mat-n{flex:0 0 auto;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--accent);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
