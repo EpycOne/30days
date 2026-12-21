@@ -277,7 +277,7 @@
     }
 
     pool.innerHTML = html + nav;
-    countEl.textContent = list.length ? AR(list.length) + ' مادة' : '';
+    countEl.textContent = AR(list.length) + ' مادة';
 
     pool.querySelectorAll('[data-pg]').forEach(function (b) {
       b.addEventListener('click', function () {

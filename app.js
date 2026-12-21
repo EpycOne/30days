@@ -454,8 +454,13 @@ async function pageProgress() {
 async function pageGroup() {
   await renderHeader();
   const host = $('#groupHost'), chips = $('#groupChips');
-  let members = [];
-  try { members = await DB.members(); } catch (e) { members = []; }
+  let members = [], loadFailed = false;
+  try { members = await DB.members(); } catch (e) { members = []; loadFailed = true; }
+  if (loadFailed) {
+    chips.innerHTML = '';
+    host.innerHTML = `<div class="empty"><div class="ico">!</div><b>مش قادر أجيب بيانات المجموعة</b><p>اتأكد من النت وجرّب تحديث الصفحة.</p><button class="btn" type="button" onclick="location.reload()">حدّث الصفحة</button></div>`;
+    return;
+  }
   /* الحساب المعطّل مش بيظهر في صفحة المجموعة خالص — الفلترة على حالة الحساب
      نفسها (disabled) قبل أي رسم، مش إخفاء بصري */
   members = members.filter(m => !m.disabled);
@@ -1676,10 +1681,23 @@ function decorateAllButtons(root) {
 /* ---------- نافذة تأكيد واحدة لكل الموقع ---------- */
 let cfRun = null;
 function cfEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); cfClose(); } }
+/* حبس التركيز جوه نافذة التأكيد: Tab بيلف بين أزرارها ومش بيخرج للصفحة اللي وراها */
+function cfTrap(e) {
+  if (e.key !== 'Tab') return;
+  const back = document.getElementById('cfBack');
+  if (!back || back.hidden) return;
+  const f = [...back.querySelectorAll('button, [href], input, select, textarea')].filter(x => !x.disabled && x.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (!back.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
 function cfClose() {
   const back = document.getElementById('cfBack');
   if (back) back.hidden = true;
   cfRun = null;
+  document.removeEventListener('keydown', cfTrap, true);
   document.removeEventListener('keydown', cfEsc, true);
   document.body.classList.remove('cf-open');
 }
@@ -1718,9 +1736,10 @@ function askConfirm(opts) {
   cfRun = o.onOk || null;
   back.hidden = false;
   document.body.classList.add('cf-open');
+  document.addEventListener('keydown', cfTrap, true);
   document.addEventListener('keydown', cfEsc, true);
-  const ok = document.getElementById('cfOk');
-  if (ok) setTimeout(() => ok.focus(), 30);
+  const no = document.getElementById('cfNo');
+  if (no) setTimeout(() => no.focus(), 30);
 }
 /* توافق مع النداءات القديمة: askDelete(زر, تنفيذ, نص أو {title, detail}) */
 function askDelete(btn, run, opts) {
@@ -2108,8 +2127,10 @@ async function renderMembers() {
   const cards = members.map(m => `<div class="acard">
       <div class="acard-top"><b class="who-name">${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
-      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <div class="macts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
+        <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
         <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </div>
     </div>`).join('');
@@ -2122,7 +2143,7 @@ async function renderMembers() {
   $$('[data-rename]').forEach(b => b.onclick = () => {
     const id = b.dataset.rename;
     const m = members.find(x => x.id === id);
-    const td = b.closest('td');
+    const td = b.closest('td') || b.closest('.macts');
     if (!td || td.querySelector('.renbar')) return;
     const bar = document.createElement('span');
     bar.className = 'renbar';

@@ -102,13 +102,13 @@
         <div class="editbar" id="editBar" hidden></div>
         <div class="field"><label>اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
         <div class="rgrid">
-          <div class="field"><label>اليوم</label><select class="inp" id="rDay"></select></div>
-          <div class="field"><label>الهدف</label><select class="inp" id="rGoal"></select></div>
+          <div class="field"><label for="rDay">اليوم</label><select class="inp" id="rDay"></select></div>
+          <div class="field"><label for="rGoal">الهدف</label><select class="inp" id="rGoal"></select></div>
         </div>
         <div class="err" id="rDayErr" hidden></div>
         <div class="rgrid">
-          <div class="field"><label>التصنيف</label><select class="inp" id="rCat"></select></div>
-          <div class="field"><label>النوع</label>
+          <div class="field"><label for="rCat">التصنيف</label><select class="inp" id="rCat"></select></div>
+          <div class="field"><label for="rKind">النوع</label>
             <select class="inp" id="rKind">
               <option value="text">نص</option>
               <option value="video">فيديو</option>
@@ -120,7 +120,7 @@
           </div>
           <div class="field"><label>الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
         </div>
-        <div class="field" id="rFileWrap" hidden><label>الملف (أقصى حجم ٢٠ ميجا)</label>
+        <div class="field" id="rFileWrap" hidden><label for="rFile">الملف (أقصى حجم ٢٠ ميجا)</label>
           <div class="filepick">
             <button type="button" class="btn ghost" id="rFileBtn">اختار ملف</button>
             <span class="filepick-name" id="rFileName">مفيش ملف مختار</span>
