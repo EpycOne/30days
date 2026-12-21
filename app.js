@@ -1106,7 +1106,7 @@ async function adminPanel() {
       const names = ordered.map(r => r.title || r.kind).filter(Boolean);
       const srcLine = n
         ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
-          `<ol class="ge-src-list">${ordered.map(r => `<li>${esc(r.title || r.kind)}<button type="button" class="srcdel" data-del-lib="${esc(r.id)}" title="احذف المصدر">×</button></li>`).join('')}</ol>`
+          `<ol class="ge-src-list">${ordered.map(r => `<li><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="srcdel" data-del-lib="${esc(r.id)}" title="احذف المصدر">×</button></span></li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       return `
       <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
@@ -1131,6 +1131,9 @@ async function adminPanel() {
       paintGoals(rows.map(r => r.goal), rows.map(r => r.src));
     }));
     $$('[data-add-src]', box).forEach(b => b.onclick = () => addStaged(b.closest('.goal-edit')));
+    $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
+      if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
+    });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
       if (r && r.ok) { toast('اتحذف المصدر'); await loadLib(); paintGoals(readGoals(), []); }
@@ -1504,8 +1507,8 @@ async function wireResources() {
       paint();
     });
 
-    $$('[data-edit]', host).forEach(b => b.onclick = () => {
-      const it = libItems.find(x => x.id === b.dataset.edit);
+    const openEdit = (id) => {
+      const it = libItems.find(x => x.id === id);
       if (!it) return;
       editingRes = it.id;
       $('#rTitle').value = it.title || '';
@@ -1527,7 +1530,9 @@ async function wireResources() {
       if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل: <b>${esc(it.title || '')}</b> — الحفظ بيحدّث نفس المصدر.`; }
       err.textContent = '';
       adminScrollTo($('#resForm') || $('#rTitle'));
-    });
+    };
+    window.__adminEditResource = openEdit;
+    $$('[data-edit]', host).forEach(b => b.onclick = () => openEdit(b.dataset.edit));
 
     $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
