@@ -915,3 +915,6 @@ body.modal-open{overflow:hidden}
   body[data-page="group"] .dot.done{background:var(--accent);border-color:var(--accent)}
   body[data-page="group"] .dot.now{background:var(--warn);border-color:var(--warn)}
 }
+
+/* تحديد النص بلون الموقع بدل الأزرق الافتراضي */
+::selection{background:var(--accent);color:var(--accent-ink)}
