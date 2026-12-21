@@ -215,7 +215,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
   .brand{font-size:22px}
   .head-user{font-size:12px;padding:5px 10px}
   .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:wrap;overflow:visible;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start}
-  .nav a{padding:7px 12px;font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%}
+  .nav a{padding:10px 14px;font-size:14.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%}
   .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
   main{padding-top:18px}
   .tbl-scroll{display:none}
@@ -610,6 +610,10 @@ body[data-page="admin"] #link{scroll-margin-top:calc(var(--head-h, 76px) + 14px)
   .pday-chk{width:40px;height:30px;right:-3px;top:-2px}
   .pday-box{height:44px;border-radius:10px}
   .pday-n{font-size:23px}
+}
+@media (max-width:360px){
+  /* شاشات صغيرة: ٥ أعمدة بدل ٦ عشان زر اليوم يبقى ٤٤ بكسل أو أكتر */
+  .pdaystrip{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media (max-width:767px){
   .pdaystrip{grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 6px}
