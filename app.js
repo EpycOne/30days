@@ -1331,13 +1331,13 @@ async function renderMembers() {
       <td>${fmtDate(m.createdAt)}</td>
       <td>${where(m)}</td>
       <td>${fmtWhen(m.lastActive)}</td>
-      <td><button class="btn ghost sm" data-reset="${m.id}">تصفير الرقم السري</button></td>
+      <td><button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button></td>
     </tr>`).join('');
 
   const cards = members.map(m => `<div class="acard">
       <div class="acard-top"><b>${esc(m.name)}</b><span class="badge-s ok">${where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
-      <div style="margin-top:10px"><button class="btn ghost sm" data-reset="${m.id}">تصفير الرقم السري</button></div>
+      <div style="margin-top:10px"><button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button></div>
     </div>`).join('');
 
   host.innerHTML = `<div class="atable-wrap"><table class="atable">

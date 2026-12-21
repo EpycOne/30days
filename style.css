@@ -731,3 +731,7 @@ a.pod-link:hover{border-color:var(--warn)}
 /* ترقيم المواد تحت الهدف + النص مفتوح دايماً */
 .mat-n{flex:0 0 auto;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--accent);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 .mat-open{margin-top:6px}
+
+/* أزرار لوحة الإدارة الملوّنة */
+.btn.btn-green{color:var(--accent);border-color:var(--accent)}
+.btn.btn-red{color:#ff8f88;border-color:#5a2723}
