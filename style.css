@@ -1052,6 +1052,12 @@ body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px
 .goal-row{transition:border-color .35s ease,box-shadow .35s ease}
 .goal-row.goal-now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 10px 26px rgba(90,217,168,.10)}
 
+/* ===== صفحة المجموعة: عمود «العضو» أضيق — الفراغ جانب الاسم قلّ ٥٠٪ ===== */
+body[data-page="group"] .tbl-scroll table{table-layout:fixed}
+body[data-page="group"] .tbl-scroll thead th:first-child,
+body[data-page="group"] .tbl-scroll tbody th{width:160px;white-space:normal;overflow-wrap:anywhere;padding-inline:14px}
+body[data-page="group"] .tbl-scroll thead th:first-child{padding-inline:14px}
+
 /* ===== صفحة المجموعة: أسماء الأعضاء أكبر ٥٠٪ (١٦ ← ٢٤) ===== */
 body[data-page="group"] .tbl-scroll .who-name{font-size:24px}
 body[data-page="group"] .gcard-top{flex-wrap:wrap;row-gap:4px}
