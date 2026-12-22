@@ -2179,15 +2179,29 @@ async function wirePlatforms() {
         <b>عام</b>
         <span class="plat-meta">ثابت — مش بيتحذف</span>
       </div>` +
-      (list.length ? list.map(p => `
+      (list.length ? (() => {
+        const perP = 5;
+        const pagesP = Math.max(1, Math.ceil(list.length / perP));
+        if (window.__platPage > pagesP) window.__platPage = pagesP;
+        if (!window.__platPage || window.__platPage < 1) window.__platPage = 1;
+        const pageP = window.__platPage;
+        const sliceP = list.slice((pageP - 1) * perP, pageP * perP);
+        return sliceP.map(p => `
         <div class="plat-row" data-plat="${p.id}">
           <b>${esc(p.name)}</b>
           <span class="plat-meta">${count(p.name) === null ? '…' : (count(p.name) ? srcCount(count(p.name)) : 'مفيش مصادر')}</span>
           <button class="btn ghost sm" data-del-plat="${p.id}" type="button">حذف</button>
-        </div>`).join('')
+        </div>`).join('') +
+          (pagesP > 1 ? pagerHtml(sliceP.length, list.length, pageP, pagesP) : '');
+      })()
         : `<div class="empty" style="padding:16px"><b>مفيش منصات لسه</b><p>ضيف أول منصة من فوق.</p></div>`);
 
     applyPlatCounts();
+    /* ترقيم المنصات — ٥ في الصفحة */
+    if (host.querySelector('.libp-adm')) {
+      const pagesP = Math.max(1, Math.ceil(list.length / 5));
+      wirePager(host, window.__platPage || 1, pagesP, p => { window.__platPage = p; paint(); });
+    }
 
     $$('[data-del-plat]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deletePlatform(b.dataset.delPlat).catch(() => null);
@@ -2249,6 +2263,30 @@ function showTempPin(name, pin) {
   };
 }
 
+/* ---------- ترقيم الصفحات (نفس شكل ترقيم المكتبة بالظبط) ---------- */
+const PG_ARW = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M9 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/>' : '<path d="M9 5l7 7-7 7"/>'}</svg>`;
+const PG_ARWL = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>' : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
+function pagerHtml(shown, total, page, pages) {
+  return `<div class="libp-adm">
+      <span class="pg-info">بتشوف ${AR(shown)} من أصل ${AR(total)} · صفحة ${AR(page)} من ${AR(pages)}</span>
+      <span class="pg-btns">
+        <button class="btn sm pgbtn" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول ${PG_ARW(true)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق ${PG_ARW(false)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي ${PG_ARWL(false)}</button>
+        <button class="btn sm pgbtn" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير ${PG_ARWL(true)}</button>
+      </span>
+    </div>`;
+}
+function wirePager(root, page, pages, go) {
+  $$('[data-pg]', root).forEach(b => b.onclick = () => {
+    const a = b.dataset.pg;
+    if (a === 'first') go(1);
+    else if (a === 'prev') go(Math.max(1, page - 1));
+    else if (a === 'next') go(Math.min(pages, page + 1));
+    else go(pages);
+  });
+}
+
 async function renderMembers() {
   const host = $('#membersHost');
   let members = [];
@@ -2260,7 +2298,15 @@ async function renderMembers() {
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
   const where = m => (m.doneCount || 0) >= DAYS ? 'خلص الـ٣٠ يوم' : `اليوم ${AR((m.doneCount || 0) + 1)}`;
 
-  const rows = members.map(m => `<tr${m.disabled ? ' class="is-off"' : ''}>
+  /* ٥ أعضاء في الصفحة — الأعضاء هتكتر */
+  const per = 5;
+  const pages = Math.max(1, Math.ceil(members.length / per));
+  if (window.__memPage > pages) window.__memPage = pages;
+  if (!window.__memPage || window.__memPage < 1) window.__memPage = 1;
+  const page = window.__memPage;
+  const view = members.slice((page - 1) * per, page * per);
+
+  const rows = view.map(m => `<tr${m.disabled ? ' class="is-off"' : ''}>
       <td><b class="who-name">${esc(m.name)}</b>${m.isAdmin ? ' <span class="badge-s ok">أدمن</span>' : ''}</td>
       <td>${m.disabled ? '<span class="badge-s off">معطّل</span>' : '<span class="badge-s ok">نشط</span>'}</td>
       <td>${fmtDate(m.createdAt)}</td>
@@ -2275,7 +2321,7 @@ async function renderMembers() {
       </td>
     </tr>`).join('');
 
-  const cards = members.map(m => `<div class="acard">
+  const cards = view.map(m => `<div class="acard">
       <div class="acard-top"><b class="who-name">${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
       <div class="macts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
@@ -2289,7 +2335,9 @@ async function renderMembers() {
 
   host.innerHTML = `<div class="atable-wrap"><table class="atable">
       <thead><tr><th>العضو</th><th>حالة الحساب</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
-      <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>`;
+      <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>` +
+    (pages > 1 ? pagerHtml(view.length, members.length, page, pages) : '');
+  wirePager(host, page, pages, p => { window.__memPage = p; renderMembers(); });
 
   /* تغيير الاسم بحقل جوه الصف نفسه — من غير نوافذ المتصفح */
   $$('[data-rename]').forEach(b => b.onclick = () => {
