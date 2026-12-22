@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://pzddkmeppveacxdkanzy.supabase.co; media-src 'self' blob: https://pzddkmeppveacxdkanzy.supabase.co; font-src 'self'; connect-src 'self' https://pzddkmeppveacxdkanzy.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e1116">
 <title>٣٠ يوم فريلانس</title>
@@ -102,27 +104,7 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=e5133e65"></script>
-<script src="app.js?v=82188205"></script>
-<script>
-/* بلوك «الرحلة»: الزرار زي أي زرار في الموقع — رمز المثلث + «اسمع الرحلة».
-   وجنبه بره الزرار تلميح «١٥ دقيقة» بس. الوقت التفصيلي (١٤:٥٣) مش بيتعرض
-   في أي مكان، المشغل نفسه بيوضّحه. */
-(function () {
-  var a = document.getElementById('journeyAudio'), b = document.getElementById('journeyPlay');
-  if (!a || !b) return;
-  var ICON_PLAY = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-  var ICON_PAUSE = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/></svg>';
-  var setIcon = function (svg) {
-    var old = b.querySelector('svg');
-    if (old) old.remove();
-    b.insertAdjacentHTML('beforeend', svg);
-  };
-  setIcon(ICON_PLAY);
-  b.dataset.iconized = '1';
-  b.addEventListener('click', function () { if (a.paused) { a.play(); } else { a.pause(); } });
-  a.addEventListener('play', function () { b.firstChild.textContent = 'وقّف الرحلة'; setIcon(ICON_PAUSE); });
-  a.addEventListener('pause', function () { b.firstChild.textContent = 'اسمع الرحلة'; setIcon(ICON_PLAY); });
-})();
-</script>
+<script src="app.js?v=f0e09554"></script>
+<script src="journey-audio.js?v=13e10278"></script>
 </body>
 </html>

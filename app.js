@@ -7,6 +7,9 @@ const AR = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]);
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* أي رابط جاي من المستخدم لازم http/https — غير كده ميتعرضش كلينك */
+const safeUrl = u => { const v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; };
+
 const STATES = [{ k: 'todo', t: 'لسه', c: 's0' }, { k: 'doing', t: 'شغال عليه', c: 's1' }, { k: 'done', t: 'خلص', c: 's2' }];
 
 /* ---------- خانة الرقم السري ---------- */
@@ -733,7 +736,8 @@ async function pageGroup() {
   try { members = await DB.members(); } catch (e) { members = []; loadFailed = true; }
   if (loadFailed) {
     chips.innerHTML = '';
-    host.innerHTML = `<div class="empty"><div class="ico">!</div><b>مش قادر أجيب بيانات المجموعة</b><p>اتأكد من النت وجرّب تحديث الصفحة.</p><button class="btn" type="button" onclick="location.reload()">حدّث الصفحة</button></div>`;
+    host.innerHTML = `<div class="empty"><div class="ico">!</div><b>مش قادر أجيب بيانات المجموعة</b><p>اتأكد من النت وجرّب تحديث الصفحة.</p><button class="btn" type="button" data-reload>حدّث الصفحة</button></div>`;
+    { const rb = host.querySelector('[data-reload]'); if (rb) rb.onclick = () => location.reload(); }
     return;
   }
   /* الحساب المعطّل مش بيظهر في صفحة المجموعة خالص — الفلترة على حالة الحساب
@@ -815,7 +819,7 @@ function goalSource(s, D, i) {
   }
   if (!hasSource(s)) return SRC_PENDING;
   const k = SRC_KIND[s.kind] || SRC_KIND.link;
-  const url = String(s.url || '').trim();
+  const url = safeUrl(s.url);
   const body = String(s.body || '').trim();
   if (!url && !body) return SRC_PENDING;
   const title = s.title ? `<span class="gsrc-t">${esc(s.title)}</span>` : '';
@@ -876,7 +880,7 @@ function goalVideos(D, g, startN) {
       <p class="vid-meta">${meta}</p>
       ${whyLine(v.why)}
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
+        <a class="btn vid-btn" href="${esc(safeUrl(v.url) || '#')}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -942,7 +946,7 @@ function videoCardHtml(r, n) {
       <p class="vid-meta">${meta}</p>
       ${whyLine(v.why)}
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(v.url)}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
+        <a class="btn vid-btn" href="${esc(safeUrl(v.url) || '#')}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
         <span class="vid-new">يفتح في تاب جديد</span>
       </div>
     </div>`;
@@ -1093,10 +1097,10 @@ function libCard(it) {
       <div class="frame"><iframe src="${esc(emb)}" title="${esc(it.title)}" loading="lazy"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
       <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}
-        <a class="go" href="${esc(it.url)}" target="_blank" rel="noopener">افتح على ${/youtu/.test(it.url) ? 'يوتيوب' : 'الموقع'}</a></div></article>`;
+        <a class="go" href="${esc(safeUrl(it.url) || '#')}" target="_blank" rel="noopener">افتح على ${/youtu/.test(it.url) ? 'يوتيوب' : 'الموقع'}</a></div></article>`;
   }
   if (it.kind === 'video' && isExt(it.url, /\.(mp4|webm|ogg|m4v)$/)) {
-    return `<article class="video"><video controls preload="metadata" src="${esc(it.url)}"></video>
+    return `<article class="video"><video controls preload="metadata" src="${esc(safeUrl(it.url))}"></video>
       <div class="meta"><b>${esc(it.title)}</b>${it.meta ? `<p>${esc(it.meta)}</p>` : ''}</div></article>`;
   }
   if (it.kind === 'audio' && isExt(mediaUrl(it), /\.(mp3|m4a|aac|ogg|wav|opus)$/)) {
@@ -2361,6 +2365,11 @@ async function wireResources() {
     if (!r.title) { err.textContent = 'اكتب اسم المصدر.'; return; }
     if (kind === 'text' && !r.body) { err.textContent = 'اكتب النص.'; return; }
     if (!fileKind && kind !== 'text' && !r.url) { err.textContent = 'اكتب الرابط.'; return; }
+    /* الرابط لازم http/https — javascript: و data: مرفوضين من الأصل */
+    if (!fileKind && kind !== 'text' && r.url && !/^https?:\/\//i.test(String(r.url).trim())) {
+      err.textContent = 'الرابط لازم يبدأ بـ http:// أو https://';
+      return;
+    }
 
     let file = null;
     if (fileKind) {
