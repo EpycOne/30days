@@ -1022,3 +1022,14 @@ body.modal-open{overflow:hidden}
 
 /* تحديد النص بلون الموقع بدل الأزرق الافتراضي */
 ::selection{background:var(--accent);color:var(--accent-ink)}
+
+/* ===== زرار «انضم الآن» آخر الصفحة الرئيسية ===== */
+.join-cta{display:flex;justify-content:center;margin:48px 0 8px}
+.join-cta .btn.cta-big{background:var(--accent);color:var(--accent-ink);border:0;font-size:21px;font-weight:900;padding:19px 40px;border-radius:16px;gap:10px;min-height:64px;box-shadow:0 12px 34px rgba(90,217,168,.22)}
+.join-cta .btn.cta-big:hover{filter:brightness(1.06)}
+.join-cta .btn.cta-big .bi{width:24px;height:24px}
+@media (max-width:767px){
+  .join-cta{margin:34px 0 6px}
+  .join-cta .btn.cta-big{width:100%;font-size:20px;padding:18px 22px;min-height:60px}
+}
+
