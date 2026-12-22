@@ -770,6 +770,12 @@ a.pod-link:hover{border-color:var(--warn)}
 .podline .pod-link{color:var(--warn);border-color:var(--warn);font-weight:800;white-space:nowrap;flex:0 0 auto}
 .podline .podbox{margin:0;flex:1 1 auto;min-width:0}
 .podline .podbox audio{width:100%;height:40px;min-width:0}
+/* تحت ٣٦٠ بكسل: المشغل ينزل سطر تحت الزرار بعرض الشاشة بدل ما يتعصر */
+@media (max-width:360px){
+  .podline{flex-wrap:wrap}
+  .podline .podbox{flex:1 1 100%;margin-top:8px}
+  .podline .podbox audio{width:100%;height:44px}
+}
 
 /* أزرار الهيدر: التصفير في أقصى الشمال */
 .taskhead-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

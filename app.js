@@ -216,6 +216,7 @@ function showPinGate() {
   $('#pgNew2').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
   setTimeout(() => { const el = $('#pgNew'); if (el) el.focus(); }, 100);
 }
+window.__pinGate = () => showPinGate();   /* للاختبار من الكونسول */
 async function pinGateCheck() {
   let acc = null;
   try { acc = await DB.account(); } catch (e) { acc = null; }
