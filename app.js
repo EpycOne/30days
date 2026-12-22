@@ -29,11 +29,20 @@ function pinWire(inputSel, clearSel) {
 
 
 /* ---------- ui ---------- */
-function toast(msg) {
+/* رسائل الحالة: تلات مستويات — ok نجاح / warn حاجة ناقصة بس العملية مش فشلت / err فشل أو ممنوع */
+const TOAST_ICONS = {
+  ok: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.4v8.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.5" fill="currentColor"/></svg>',
+  err: '<svg class="ti" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+};
+function toast(msg, level) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.setAttribute('aria-atomic', 'true'); t.innerHTML = '<span></span>'; document.body.appendChild(t); }
   const s = t.firstChild;
-  s.textContent = msg; s.classList.add('on');
+  const lv = level === 'warn' ? 'warn' : level === 'err' ? 'err' : 'ok';
+  s.className = 'on ' + lv;
+  s.innerHTML = TOAST_ICONS[lv] + '<span class="tm"></span>';
+  s.querySelector('.tm').textContent = msg;
   clearTimeout(t._h); t._h = setTimeout(() => s.classList.remove('on'), 2400);
 }
 function fmtDate(ts) {
@@ -169,7 +178,7 @@ function openAccount(focusPin) {
       const ss = JSON.parse(localStorage.getItem('f30session') || '{}');
       ss.name = r.name || nm;
       localStorage.setItem('f30session', JSON.stringify(ss));
-      toast('اتغيّر الاسم');
+      toast('اتغيّر الاسم', 'ok');
       closeModal();
       setTimeout(() => location.reload(), 500);
       return;
@@ -191,7 +200,7 @@ function openAccount(focusPin) {
     if (r && r.ok) {
       try { sessionStorage.removeItem('f30pinbanner'); } catch (e) { }
       hideTempPinBanner();
-      toast('اتغيّر الرقم السري');
+      toast('اتغيّر الرقم السري', 'ok');
       closeModal();
       return;
     }
@@ -238,7 +247,7 @@ function showPinGate() {
     btn.disabled = true;
     const r = await DB.setTempPin(a).catch(() => null);
     btn.disabled = false;
-    if (r && r.ok) { closePinGate(); document.body.classList.remove('modal-open'); toast('اتغيّر الرقم — احفظه'); return; }
+    if (r && r.ok) { closePinGate(); document.body.classList.remove('modal-open'); toast('اتغيّر الرقم — احفظه', 'ok'); return; }
     err.textContent = r && r.error === 'bad_new' ? 'الرقم الجديد لازم ٦ أرقام.'
       : (r && r.error ? accMsg(r.error) : 'مش حصل، جرّب تاني.');
   };
@@ -692,16 +701,16 @@ async function pageProgress() {
 
     async function commit() {
       /* لو قراءة الحالة فشلت مبنكتبش حاجة: ممنوع نكتب «لسه» على يوم ما قارناهوش */
-      if (!readOk) { toast('مش قادر أقرا حالة اليوم، حدّث الصفحة وجرّب تاني'); return; }
+      if (!readOk) { toast('مش قادر أقرا حالة اليوم، حدّث الصفحة وجرّب تاني', 'err'); return; }
       try {
         const r = await DB.saveDay(D, cur);
         if (r && r.completed) {
           toast(D === currentDay
             ? (r.doneCount >= DAYS ? 'خلصت الـ٣٠ يوم!' : `خلصت اليوم ${AR(D)}. بكرة نكمّل.`)
-            : `خلصت اليوم ${AR(D)}`);
+            : `خلصت اليوم ${AR(D)}`, 'ok');
           setTimeout(() => location.reload(), 900);
-        } else { toast('اتحفظ'); }
-      } catch (e) { toast('مش اتحفظ، جرّب تاني'); }
+        } else { toast('اتحفظ', 'ok'); }
+      } catch (e) { toast('مش اتحفظ، جرّب تاني', 'err'); }
     }
 
     if (readOk) {
@@ -746,10 +755,10 @@ async function pageProgress() {
       onOk: async () => {
         const r = await DB.resetDay(D).catch(() => null);
         if (!r || !r.ok) {
-          toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني');
+          toast(r && r.error === 'needs_sql' ? 'محتاج تشغّل ملف upgrade-v4 الأول' : 'مش اتصفّر، جرّب تاني', r && r.error === 'needs_sql' ? 'warn' : 'err');
           return;
         }
-        toast('اليوم ' + AR(D) + ' رجع «لسه»');
+        toast('اليوم ' + AR(D) + ' رجع «لسه»', 'ok');
         setTimeout(() => location.reload(), 800);
       }
     });
@@ -1529,7 +1538,7 @@ async function adminPanel() {
   const saveStage = async (box, row) => {
     rememberScroll();
     const gi = [...document.querySelectorAll('.goal-edit')].indexOf(row) + 1;
-    if (!gi) { toast('مش عارف الهدف، حدّث الصفحة'); return; }
+    if (!gi) { toast('مش عارف الهدف، حدّث الصفحة', 'err'); return; }
     const btn = box.querySelector('[data-stage-save]');
     if (btn) btn.disabled = true;
     /* الهدف الجديد نفسه لازم يتحفظ الأول، وإلا المصدر يبقى مربوط بهدف مش موجود */
@@ -1537,7 +1546,7 @@ async function adminPanel() {
     const savedTask = await DB.admin.saveTask(day, goals, null).catch(() => null);
     if (!savedTask || savedTask.ok === false) {
       if (btn) btn.disabled = false;
-      toast('مش اتحفظ الهدف، جرّب تاني');
+      toast('مش اتحفظ الهدف، جرّب تاني', 'err');
       return;
     }
     tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null) });
@@ -1545,8 +1554,8 @@ async function adminPanel() {
     let res = null;
     if (mode === 'lib') {
       const it = (libItems || []).find(x => x.id === (box.querySelector('[data-n-pick]') || {}).value);
-      if (!it) { if (btn) btn.disabled = false; toast('اختار مصدر من المكتبة الأول'); return; }
-      if (!box.dataset.act) { if (btn) btn.disabled = false; toast('قول تنقله هنا ولا تنسخه'); return; }
+      if (!it) { if (btn) btn.disabled = false; toast('اختار مصدر من المكتبة الأول', 'warn'); return; }
+      if (!box.dataset.act) { if (btn) btn.disabled = false; toast('قول تنقله هنا ولا تنسخه', 'warn'); return; }
       const base = {
         category: it.category || 'عام', kind: it.kind || 'text', title: it.title || '',
         url: it.url || '', meta: it.meta || '', body: it.body || '', path: it.path || null,
@@ -1561,9 +1570,9 @@ async function adminPanel() {
       const cat = (box.querySelector('[data-n-cat]') || {}).value || 'عام';
       const url = String((box.querySelector('[data-n-url]') || {}).value || '').trim();
       const body = String((box.querySelector('[data-n-body]') || {}).value || '').trim();
-      if (!title) { if (btn) btn.disabled = false; toast('اكتب اسم المصدر'); return; }
-      if (kind !== 'text' && !url) { if (btn) btn.disabled = false; toast('حط رابط المصدر'); return; }
-      if (kind === 'text' && !body) { if (btn) btn.disabled = false; toast('اكتب نص المصدر'); return; }
+      if (!title) { if (btn) btn.disabled = false; toast('اكتب اسم المصدر', 'warn'); return; }
+      if (kind !== 'text' && !url) { if (btn) btn.disabled = false; toast('حط رابط المصدر', 'warn'); return; }
+      if (kind === 'text' && !body) { if (btn) btn.disabled = false; toast('اكتب نص المصدر', 'warn'); return; }
       res = await DB.admin.saveResource({
         id: null, category: cat, kind, title,
         url: kind === 'text' ? '' : url, meta: '', body: kind === 'text' ? body : '',
@@ -1571,10 +1580,10 @@ async function adminPanel() {
       }).catch(() => null);
     }
     if (btn) btn.disabled = false;
-    if (!(res && res.ok)) { toast('مش اتحفظ، جرّب تاني'); return; }
+    if (!(res && res.ok)) { toast('مش اتحفظ، جرّب تاني', 'err'); return; }
     await loadLib();
     paintGoals(readGoals(), []);
-    toast('اتحفظ المصدر');
+    toast('اتحفظ المصدر', 'ok');
   };
 
   const stagedOf = (row) => [...row.querySelectorAll('.ge-new')].map(box => {
@@ -1659,7 +1668,7 @@ async function adminPanel() {
       f.querySelector('[data-g-save]').onclick = async (ev) => {
         const btn = ev.currentTarget;
         const val = String(nameEl.value || '').trim();
-        if (!val) { nameEl.focus(); toast('اكتب نص الهدف الأول'); return; }
+        if (!val) { nameEl.focus(); toast('اكتب نص الهدف الأول', 'warn'); return; }
         const goals = savedGoals();
         if (val === (goals[i] || '')) { f.remove(); restoreScroll(); return; }
         btn.disabled = true;
@@ -1668,9 +1677,9 @@ async function adminPanel() {
         next[i] = val;
         const r = await DB.admin.saveTask(day, next, null).catch(() => null);
         btn.disabled = false;
-        if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
+        if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني', 'err'); return; }
         tasks[day] = Object.assign({}, tasks[day] || {}, { goals: next, updatedAt: Date.now() });
-        toast('اتحفظ الهدف');
+        toast('اتحفظ الهدف', 'ok');
         paintGoals(next, (tasks[day].sources || []).slice());
       };
       f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -1680,7 +1689,7 @@ async function adminPanel() {
       const idx = Number(b.closest('.goal-edit').dataset.i);
       const tied = libFor(day, idx + 1);
       if (tied.length) {
-        toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`);
+        toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`, 'warn');
         return;
       }
       askDelete(b, () => removeGoal(idx), { title: 'تأكيد حذف الهدف', detail: 'الهدف ملهوش مصادر — مفيش رجوع بعد الحذف' });
@@ -1690,13 +1699,13 @@ async function adminPanel() {
     /* ---------- المصدر: «تعديل» بيفتح فورم المصدر زي الأول، والرجوع بعد الحفظ/الإلغاء ---------- */
     $$('[data-edit-lib]', box).forEach(b => b.onclick = () => {
       if (typeof window.__adminEditResource === 'function') window.__adminEditResource(b.dataset.editLib);
-      else toast('مش قادر أفتح المصدر — حدّث الصفحة');
+      else toast('مش قادر أفتح المصدر — حدّث الصفحة', 'err');
     });
     $$('[data-del-lib]', box).forEach(b => b.onclick = () => askDelete(b, async () => {
       rememberScroll();
       const r = await DB.admin.deleteResource(b.dataset.delLib).catch(() => null);
-      if (r && r.ok) { toast('اتحذف المصدر'); await reloadLibViews(); }
-      else toast('مش اتحذف، جرّب تاني');
+      if (r && r.ok) { toast('اتحذف المصدر', 'ok'); await reloadLibViews(); }
+      else toast('مش اتحذف، جرّب تاني', 'err');
     }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
     refreshRowState();
   };
@@ -1723,7 +1732,7 @@ async function adminPanel() {
     if (idx < 0 || idx >= allRows.length) return;
     const tied = libFor(day, idx + 1);
     if (tied.length) {
-      toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`);
+      toast(`الهدف ده عليه ${AR(tied.length)} ${tied.length === 1 ? 'مصدر' : 'مصادر'} — احذف مصادره الأول وبعدين احذفه`, 'warn');
       return;
     }
     const goals = [], map = {};
@@ -1737,15 +1746,15 @@ async function adminPanel() {
       const newN = goals.length;
       if (oldN !== newN) map[String(oldN)] = newN;
     });
-    if (blocked) { toast(`فيه ${AR(blocked)} هدف فاضي وعليه مصادر — احذف مصادره الأول`); return; }
+    if (blocked) { toast(`فيه ${AR(blocked)} هدف فاضي وعليه مصادر — احذف مصادره الأول`, 'warn'); return; }
     const saved = await DB.admin.applyPlan(day, goals, map).catch(() => null);
-    if (!saved || saved.ok === false) { toast('مش اتحذف، جرّب تاني'); return; }
+    if (!saved || saved.ok === false) { toast('مش اتحذف، جرّب تاني', 'err'); return; }
     await loadLib();
     tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null) });
     paintGoals(goals, []);
     paintStrip();
     $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
-    toast('اتحذف الهدف' + (Object.keys(map).length ? ' ومصادر الأهداف اللي بعده اتظبطت' : ''));
+    toast('اتحذف الهدف' + (Object.keys(map).length ? ' ومصادر الأهداف اللي بعده اتظبطت' : ''), 'ok');
   };
 
 
@@ -1855,15 +1864,15 @@ async function adminPanel() {
       if (oldN !== newN) map[String(oldN)] = newN;
     });
     if (cleared) {
-      toast(`فيه ${AR(cleared)} هدف عليه مصادر وفاضي — احذف مصادره الأول أو اكتب الهدف تاني`);
+      toast(`فيه ${AR(cleared)} هدف عليه مصادر وفاضي — احذف مصادره الأول أو اكتب الهدف تاني`, 'warn');
       refreshRowState();
       return false;
     }
     const missing = missingCount();
     const data = { goals, sources: goals.map(() => null), updatedAt: Date.now() };
     let r = null;
-    try { r = await DB.admin.applyPlan(day, goals, map); } catch (e) { toast('مش اتحفظ، جرّب تاني'); return false; }
-    if (r && r.ok === false) { refreshRowState(); toast('مش اتحفظ، جرّب تاني'); return false; }
+    try { r = await DB.admin.applyPlan(day, goals, map); } catch (e) { toast('مش اتحفظ، جرّب تاني', 'err'); return false; }
+    if (r && r.ok === false) { refreshRowState(); toast('مش اتحفظ، جرّب تاني', 'err'); return false; }
     const moved = Object.keys(map).length > 0;
     /* المصادر اللي اتضافت من صفوف الأهداف: بتتسجل في المكتبة مربوطة باليوم ورقم الهدف.
        الصفوف الفاضية أو اللي اتشالت قبل الحفظ مش بتسجّل حاجة. */
@@ -1909,7 +1918,7 @@ async function adminPanel() {
       ? `اتحفظ اليوم ${AR(day)} + ${AR(added)} ${added === 1 ? 'مصدر جديد' : 'مصادر جديدة'}${failed ? ` (${AR(failed)} فشل)` : ''}`
       : (missing
         ? `اتحفظ اليوم ${AR(day)} — فيه ${AR(missing)} ${missing === 1 ? 'هدف' : 'أهداف'} من غير مصدر`
-        : 'اتحفظ اليوم ' + AR(day)));
+        : 'اتحفظ اليوم ' + AR(day)), added || !missing ? 'ok' : 'warn');
     return true;
   };
   const saveCurrent = async () => {
@@ -1964,19 +1973,19 @@ async function adminPanel() {
     const name = String((addGoalName || {}).value || '').trim();
     if (!name) { if (addGoalName) addGoalName.focus(); return; }
     /* لو فيه مصدر متجهّز في صف لسه ما اتحفظش، الحفظ هنا هيرسم الصفوف من جديد ويضيعه */
-    if ($$('.ge-new', $('#goalsEdit')).length) { toast('فيه مصدر لسه ما اتحفظش — دوس «حفظ اليوم» الأول'); return; }
+    if ($$('.ge-new', $('#goalsEdit')).length) { toast('فيه مصدر لسه ما اتحفظش — دوس «حفظ اليوم» الأول', 'warn'); return; }
     const goals = readGoals().concat([name]);
     const btn = $('#addGoalSave'); if (btn) btn.disabled = true;
     try {
       const r = await DB.admin.saveTask(day, goals, null).catch(() => null);
-      if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني'); return; }
+      if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني', 'err'); return; }
       tasks[day] = Object.assign({}, tasks[day] || {}, { goals, sources: goals.map(() => null), updatedAt: Date.now() });
       closeAddGoal();
       paintGoals(goals, goals.map(() => null));
         paintStrip();
       $('#savedAt').textContent = 'آخر حفظ: ' + fmtWhen(Date.now());
       refreshRowState();
-      toast('اتضاف الهدف ' + AR(goals.length));
+      toast('اتضاف الهدف ' + AR(goals.length), 'ok');
     } finally { if (btn) btn.disabled = false; }
   };
 
@@ -1995,8 +2004,8 @@ async function adminPanel() {
   const shown = base.replace(/^https?:\/\//, '').replace(/index\.html$/, '');
   $('#siteLink').textContent = shown;
   $('#copyLink').onclick = async () => {
-    try { await navigator.clipboard.writeText(base); toast('اتنسخ'); }
-    catch (e) { toast('انسخه من فوق'); }
+    try { await navigator.clipboard.writeText(base); toast('اتنسخ', 'ok'); }
+    catch (e) { toast('انسخه من فوق', 'warn'); }
   };
 }
 
@@ -2384,8 +2393,8 @@ async function wireResources() {
 
     $$('[data-del]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deleteResource(b.dataset.del).catch(() => null);
-      if (r && r.ok) { toast('اتحذف المصدر'); if (editingRes === b.dataset.del) reset(); await reloadLibViews(); }
-      else toast('مش اتحذف، جرّب تاني');
+      if (r && r.ok) { toast('اتحذف المصدر', 'ok'); if (editingRes === b.dataset.del) reset(); await reloadLibViews(); }
+      else toast('مش اتحذف، جرّب تاني', 'err');
     }, { title: 'تأكيد حذف المصدر', detail: 'هيتحذف من المكتبة نهائي' }));
   };
 
@@ -2459,7 +2468,7 @@ async function wireResources() {
       const res = await DB.admin.saveResource(r).catch(() => null);
       if (res && res.ok) {
         const wasEdit = !!editingRes;
-        toast(wasEdit ? 'اتحفظ التعديل' : 'اتضاف المصدر');
+        toast(wasEdit ? 'اتحفظ التعديل' : 'اتضاف المصدر', 'ok');
         reset(true);
         restoreScroll();
         await reloadLibViews();
@@ -2529,7 +2538,7 @@ async function wirePlatforms() {
     $$('[data-del-plat]', host).forEach(b => b.onclick = () => askDelete(b, async () => {
       const r = await DB.admin.deletePlatform(b.dataset.delPlat).catch(() => null);
       if (r && r.ok) {
-        toast('اتحذفت المنصة');
+        toast('اتحذفت المنصة', 'ok');
         await loadCats(); await paint(); await refreshResources();
         return;
       }
@@ -2550,7 +2559,7 @@ async function wirePlatforms() {
     const r = await DB.admin.addPlatform(name).catch(() => null);
     if (r && r.ok) {
       input.value = '';
-      toast('اتضافت «' + r.name + '»');
+      toast('اتضافت «' + r.name + '»', 'ok');
       await loadCats(); await paint(); await refreshResources();
       return;
     }
@@ -2682,14 +2691,14 @@ async function renderMembers() {
     bar.querySelector('[data-rename-no]').onclick = close;
     const submit = async () => {
       const nm = String(inp.value || '').trim();
-      if (nm.length > 24) { toast('الاسم أقصى حاجة ٢٤ حرف'); return; }
+      if (nm.length > 24) { toast('الاسم أقصى حاجة ٢٤ حرف', 'warn'); return; }
       if (!nm || (m && nm === m.name)) { close(); return; }
       const ok = bar.querySelector('[data-rename-ok]');
       ok.disabled = true;
       const r = await DB.admin.renameMember(id, nm).catch(() => null);
       ok.disabled = false;
-      if (r && r.ok) { toast('اتغيّر الاسم'); close(); await adminPanel(); }
-      else toast('مش حصل: ' + (r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'جرّب تاني'));
+      if (r && r.ok) { toast('اتغيّر الاسم', 'ok'); close(); await adminPanel(); }
+      else toast('مش حصل: ' + (r && r.error === 'name_taken' ? 'الاسم مستخدم بالفعل' : 'جرّب تاني'), 'err');
     };
     bar.querySelector('[data-rename-ok]').onclick = submit;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') close(); });
@@ -2711,8 +2720,8 @@ async function renderMembers() {
     b.disabled = true;
     const r = await DB.admin.setMemberDisabled(id, off).catch(() => null);
     b.disabled = false;
-    if (r && r.ok) { toast(off ? 'اتعطّل الحساب' : 'رجع الحساب يشتغل'); await adminPanel(); }
-    else toast('مش حصل: ' + errMsg(r && r.error));
+    if (r && r.ok) { toast(off ? 'اتعطّل الحساب' : 'رجع الحساب يشتغل', 'ok'); await adminPanel(); }
+    else toast('مش حصل: ' + errMsg(r && r.error), 'err');
     }, { title: willOff ? 'تأكيد التعطيل' : 'تأكيد التنشيط',
          detail: willOff ? 'الحساب مش هيعرف يدخل لحد ما ترجّعه' : 'الحساب هيرجع يدخل عادي' });
   });
@@ -2723,9 +2732,9 @@ async function renderMembers() {
     b.disabled = true;
     const r = await DB.admin.unlock(id).catch(() => null);
     b.disabled = false;
-    if (r && r.ok) { toast('اتفك القفل' + (m ? ' عن ' + m.name : '')); return; }
-    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
-    toast('فك القفل لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
+    if (r && r.ok) { toast('اتفك القفل' + (m ? ' عن ' + m.name : ''), 'ok'); return; }
+    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error), 'err'); return; }
+    toast('فك القفل لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.', 'warn');
   });
   /* إلغاء الجلسات: بيلفّ توكن العضو فكل أجهزته تخرج، وبيدخل تاني بالاسم والرقم */
   $$('[data-revoke]').forEach(b => b.onclick = () => askDelete(b, async () => {
@@ -2734,8 +2743,8 @@ async function renderMembers() {
     b.disabled = true;
     const r = await DB.admin.revokeSession(id).catch(() => null);
     b.disabled = false;
-    if (r && r.ok) { toast('اتلغت جلسات ' + (m ? m.name : 'العضو') + ' — لازم يدخل تاني'); return; }
-    toast('مش حصل: ' + errMsg(r && r.error));
+    if (r && r.ok) { toast('اتلغت جلسات ' + (m ? m.name : 'العضو') + ' — لازم يدخل تاني', 'ok'); return; }
+    toast('مش حصل: ' + errMsg(r && r.error), 'err');
   }, { title: 'تأكيد إلغاء الجلسات', detail: 'كل الأجهزة اللي داخلة بالحساب ده هتخرج، وهو هيدخل تاني بنفس الاسم والرقم السري' }));
 
   $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
@@ -2744,8 +2753,8 @@ async function renderMembers() {
     b.disabled = true;
     const r = await DB.admin.deleteMember(id).catch(() => null);
     b.disabled = false;
-    if (r && r.ok) { toast('اتحذف ' + (m ? m.name : '')); await adminPanel(); }
-    else toast('مش حصل: ' + errMsg(r && r.error));
+    if (r && r.ok) { toast('اتحذف ' + (m ? m.name : ''), 'ok'); await adminPanel(); }
+    else toast('مش حصل: ' + errMsg(r && r.error), 'err');
   }, { title: 'تأكيد حذف العضو', detail: 'سجل العضو وتقدّمه هيتشالوا نهائي' }));
   $$('[data-reset]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.reset;
@@ -2755,9 +2764,9 @@ async function renderMembers() {
     b.disabled = false;
     /* النسخة الجديدة من الدالة بترجّع رقم مؤقت في الرد — بنعرضه مرة واحدة هنا */
     if (r && r.ok && r.pin) { showTempPin(m ? m.name : '', r.pin); return; }
-    if (r && r.ok) { toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.'); return; }
-    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
-    toast('التصفير لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
+    if (r && r.ok) { toast('اتصفّر. قوله يدخل بنفس الاسم ويختار رقم جديد.', 'ok'); return; }
+    if (r && r.error) { toast('مش حصل: ' + errMsg(r.error), 'err'); return; }
+    toast('التصفير لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.', 'warn');
   }, { title: 'تأكيد تصفير الرقم السري', detail: 'الرقم القديم هيتلغى، وهتاخد رقم مؤقت جديد وتقوله للعضو' }));
 }
 

@@ -405,9 +405,18 @@ a.btn{text-decoration:none}
 .empty .ico{width:52px;height:52px;border-radius:16px;background:#182028;border:1px solid var(--line);display:grid;place-items:center;margin:0 auto 14px;color:#5f7c8c}
 .empty b{display:block;font-size:18px;margin-bottom:6px}
 .empty p{color:var(--muted);font-size:14px;max-width:44ch;margin:0 auto}
-.toast{position:fixed;inset-inline:0;bottom:22px;display:flex;justify-content:center;z-index:90;pointer-events:none}
-.toast span{background:#173b2f;border:1px solid #2a6b53;color:#d8f5e9;padding:11px 20px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:.25s}
-.toast span.on{opacity:1;transform:none}
+.toast{position:fixed;inset-inline:0;bottom:22px;display:flex;justify-content:center;z-index:90;pointer-events:none;padding:0 12px}
+.toast>span{display:inline-flex;align-items:center;gap:8px;max-width:min(100%,560px);background:#173b2f;border:1px solid #2a6b53;color:#d8f5e9;padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;line-height:1.5;text-align:start;box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(8px);transition:.25s}
+.toast>span.on{opacity:1;transform:none}
+.toast .ti{width:1.05em;height:1.05em;flex:0 0 auto;display:inline-block}
+.toast .tm{display:inline;min-width:0}
+/* مستويات الرسالة: نجاح (أخضر) / تحذير خفيف (برتقالي) / خطأ (أحمر) */
+.toast>span.warn{background:#2a2414;border-color:#6b5a2a;color:#ffd88a}
+.toast>span.err{background:#2b1a1c;border-color:#5a2723;color:#ff8f88}
+@media (max-width:767px){
+  .toast{bottom:76px}
+  .toast>span{padding:10px 14px;font-size:13.5px;border-radius:14px}
+}
 .loading{color:var(--muted);font-size:14px;padding:20px 0}
 .gcard-foot .ok{color:var(--accent)}
 
