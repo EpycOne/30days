@@ -988,9 +988,10 @@ body.modal-open{overflow:hidden}
 
 /* الموبايل: الهيدر أقصر شوية قبل المحتوى */
 @media (max-width:767px){
-  .head-inner{padding:8px 12px;gap:8px}
-  .brand{font-size:20px;padding:4px 0}
-  .nav a{padding:10px 14px;font-size:14.5px}
+  .head-inner{padding:6px 10px;gap:6px}
+  .brand{font-size:16px;padding:2px 0;line-height:1.25;gap:6px}
+  .head-user{font-size:11px;padding:4px 8px;line-height:1.2}
+  .nav a{padding:7px 11px;font-size:13.5px}
   .sheet-x{width:44px;height:44px}
 }
 
