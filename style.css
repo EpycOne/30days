@@ -1041,4 +1041,4 @@ body.modal-open{overflow:hidden}
 
 /* ===== صفحة تقدمي: اسم الهدف ورقمه أكبر ٥٠٪ (١٦ ← ٢٤) ===== */
 body[data-page="progress"] .goal-row .t b{font-size:24px;line-height:1.5}
-body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px}
+body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px;color:var(--accent)}
