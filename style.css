@@ -255,7 +255,6 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
   .wam-box{max-width:none;padding:24px 14px 16px;border-radius:16px}
   .wam-qr img{width:min(240px,68vw);height:auto}
 }
-}
 
 /* ===== responsive ===== */
 @media (max-width:767px){
