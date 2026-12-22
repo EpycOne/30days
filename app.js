@@ -54,7 +54,10 @@ async function renderHeader() {
   let me = ME_CACHE;
   if (!me) { try { me = await DB.me(); } catch (e) { me = null; } if (me) ME_CACHE = me; }
   if (me) {
-    slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="logoutBtn">خروج</button></div>`;
+    slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="accountBtn">حسابي</button><button class="out" id="logoutBtn">خروج</button></div>`;
+    $('#accountBtn').onclick = () => openAccount();
+    /* لو داخل برقم مؤقت: شاشة إجبارية على أي صفحة */
+    pinGateCheck();
     $('#logoutBtn').onclick = () => askConfirm({
       title: 'تأكيد الخروج',
       detail: 'هتخرج من حسابك. تقدر تدخل تاني بنفس الاسم والرقم السري.',
@@ -77,6 +80,147 @@ async function renderHeader() {
     </div>`;
     $('#hLogin').onclick = () => openAuth('login');
   }
+}
+
+/* ---------- حسابي: تغيير الاسم والرقم السري ---------- */
+const ACC_ERR = {
+  bad_pin: 'الرقم الحالي غلط.',
+  bad_new: 'الرقم الجديد لازم ٦ أرقام.',
+  name_taken: 'الاسم ده مستخدم بالفعل — جرّب اسم تاني.',
+  bad_name: 'الاسم لازم يكون من حرفين لـ٢٤ حرف.',
+  forbidden: 'مش عندك صلاحية.',
+  not_found: 'حسابك مش موجود — اخرج وادخل تاني.',
+  failed: 'مش حصل، جرّب تاني.'
+};
+const accMsg = e => ACC_ERR[e] || 'مش حصل، جرّب تاني.';
+
+function openAccount(focusPin) {
+  const s = (() => { try { return JSON.parse(localStorage.getItem('f30session') || '{}'); } catch (e) { return {}; } })();
+  modal(`
+    <h3 id="mTitle">حسابي</h3>
+    <p class="sub">الاسم اللي بتظهر بيه في المجموعة، والرقم السري اللي بتدخل بيه.</p>
+
+    <div class="field"><label>الاسم (٢٤ حرف كحد أقصى)</label>
+      <input class="inp" id="acName" maxlength="24" autocomplete="off" value="${esc(s.name || '')}">
+    </div>
+    <div class="actions"><button class="btn" id="acNameSave" type="button">حفظ الاسم</button></div>
+
+    <div style="height:1px;background:var(--line);margin:16px 0"></div>
+
+    <div class="field"><label>الرقم السري الحالي</label>
+      <input class="inp" id="acOld" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••" style="letter-spacing:8px;text-align:center;direction:ltr">
+    </div>
+    <div class="field"><label>الرقم الجديد (٦ أرقام)</label>
+      <input class="inp" id="acNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" style="letter-spacing:8px;text-align:center;direction:ltr">
+    </div>
+    <div class="field"><label>تأكيد الرقم الجديد</label>
+      <input class="inp" id="acNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" style="letter-spacing:8px;text-align:center;direction:ltr">
+    </div>
+    <div class="err" id="acErr"></div>
+    <div class="actions">
+      <button class="btn" id="acPinSave" type="button">حفظ الرقم</button>
+      <button class="btn ghost" id="acClose" type="button">إلغاء</button>
+    </div>`);
+
+  const err = $('#acErr');
+  const digits = v => String(v || '').replace(/\D/g, '');
+  $('#acClose').onclick = closeModal;
+
+  $('#acNameSave').onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    const nm = String($('#acName').value || '').trim();
+    err.textContent = '';
+    if (nm.length < 2) { err.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
+    if (nm.length > 24) { err.textContent = 'الاسم أقصى حاجة ٢٤ حرف.'; return; }
+    btn.disabled = true;
+    const r = await DB.renameMe(nm).catch(() => null);
+    btn.disabled = false;
+    if (r && r.ok) {
+      const ss = JSON.parse(localStorage.getItem('f30session') || '{}');
+      ss.name = r.name || nm;
+      localStorage.setItem('f30session', JSON.stringify(ss));
+      toast('اتغيّر الاسم');
+      closeModal();
+      setTimeout(() => location.reload(), 500);
+      return;
+    }
+    err.textContent = r && r.error ? accMsg(r.error) : 'الحفظ لسه مش متفعّل على القاعدة.';
+  };
+
+  $('#acPinSave').onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    const oldP = digits($('#acOld').value), newP = digits($('#acNew').value), newP2 = digits($('#acNew2').value);
+    err.textContent = '';
+    if (!/^\d{6}$/.test(oldP)) { err.textContent = 'اكتب رقمك السري الحالي (٦ أرقام).'; $('#acOld').focus(); return; }
+    if (!/^\d{6}$/.test(newP)) { err.textContent = 'الرقم الجديد لازم ٦ أرقام.'; $('#acNew').focus(); return; }
+    if (newP !== newP2) { err.textContent = 'الرقم الجديد وتأكيده مش زي بعض.'; $('#acNew2').focus(); return; }
+    if (newP === oldP) { err.textContent = 'الرقم الجديد لازم يختلف عن القديم.'; return; }
+    btn.disabled = true;
+    const r = await DB.changePin(oldP, newP).catch(() => null);
+    btn.disabled = false;
+    if (r && r.ok) {
+      try { sessionStorage.removeItem('f30pinbanner'); } catch (e) { }
+      hideTempPinBanner();
+      toast('اتغيّر الرقم السري');
+      closeModal();
+      return;
+    }
+    err.textContent = r && r.error ? accMsg(r.error) : 'التغيير لسه مش متفعّل على القاعدة.';
+  };
+
+  if (focusPin) setTimeout(() => { const el = $('#acOld'); if (el) el.focus(); }, 80);
+  else setTimeout(() => { const el = $('#acName'); if (el) { el.focus(); el.select(); } }, 80);
+}
+
+/* ---------- شاشة إجبارية للرقم المؤقت ----------
+   العضو اللي دخل برقم مؤقت (بعد تصفير الأدمن) مايشوفش الموقع غير لما يحط رقم من عنده.
+   مفيش إلغاء ولا إغلاق، والريفريش بيرجّعها تاني لأن الحالة جاية من القاعدة. */
+function closePinGate() { const g = document.getElementById('pinGate'); if (g) g.remove(); }
+function showPinGate() {
+  if (document.getElementById('pinGate')) return;
+  const d = document.createElement('div');
+  d.id = 'pinGate';
+  d.setAttribute('role', 'dialog');
+  d.setAttribute('aria-modal', 'true');
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,11,15,.96);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto';
+  d.innerHTML = `<div style="width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px">
+      <h3 style="margin:0 0 8px;font-size:22px">الرقم اللي دخلت بيه مؤقت</h3>
+      <p style="margin:0 0 16px;color:#c7d3de;line-height:1.85">حط رقم من عندك تكمل بيه.</p>
+      <div class="field"><label>الرقم الجديد (٦ أرقام)</label>
+        <input class="inp" id="pgNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
+      </div>
+      <div class="field"><label>تأكيد الرقم الجديد</label>
+        <input class="inp" id="pgNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••" style="letter-spacing:10px;text-align:center;font-size:22px;direction:ltr">
+      </div>
+      <div class="err" id="pgErr"></div>
+      <button class="btn" id="pgSave" type="button" style="width:100%;margin-top:6px">احفظ الرقم</button>
+    </div>`;
+  document.body.appendChild(d);
+  document.body.classList.add('modal-open');
+  const err = $('#pgErr');
+  const digits = v => String(v || '').replace(/\D/g, '');
+  const save = async () => {
+    const a = digits($('#pgNew').value), b = digits($('#pgNew2').value);
+    err.textContent = '';
+    if (!/^\d{6}$/.test(a)) { err.textContent = 'الرقم الجديد لازم ٦ أرقام.'; $('#pgNew').focus(); return; }
+    if (a !== b) { err.textContent = 'الرقم وتأكيده مش زي بعض.'; $('#pgNew2').focus(); return; }
+    const btn = $('#pgSave');
+    btn.disabled = true;
+    const r = await DB.setTempPin(a).catch(() => null);
+    btn.disabled = false;
+    if (r && r.ok) { closePinGate(); document.body.classList.remove('modal-open'); toast('اتغيّر الرقم — احفظه'); return; }
+    err.textContent = r && r.error === 'bad_new' ? 'الرقم الجديد لازم ٦ أرقام.'
+      : (r && r.error ? accMsg(r.error) : 'مش حصل، جرّب تاني.');
+  };
+  $('#pgSave').onclick = save;
+  $('#pgNew2').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  setTimeout(() => { const el = $('#pgNew'); if (el) el.focus(); }, 100);
+}
+async function pinGateCheck() {
+  let acc = null;
+  try { acc = await DB.account(); } catch (e) { acc = null; }
+  if (acc && acc.ok && (acc.pin_temp || acc.needs_pin)) showPinGate();
+  return acc;
 }
 
 /* ---------- modal ---------- */
@@ -1710,6 +1854,7 @@ const BICON = {
   filter: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   home: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V19h11v-8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
   book: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h5.2a2 2 0 0 1 2 2V19a1.8 1.8 0 0 0-1.8-1.8H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5h-5.2a2 2 0 0 0-2 2V19a1.8 1.8 0 0 1 1.8-1.8H19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  user: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4.8 19.5c0-3.4 3.2-5.9 7.2-5.9s7.2 2.5 7.2 5.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   unlock: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10.6" width="14.8" height="9.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.2-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.4" fill="currentColor"/></svg>',
   pause: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/></svg>',
   dl: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v8.5M8 9.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5V18a1.6 1.6 0 0 0 1.6 1.6h10.8A1.6 1.6 0 0 0 19 18v-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -1734,6 +1879,7 @@ function btnIconFor(txt) {
   if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
   if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
   if (/^فك القفل/.test(t)) return BICON.unlock;
+  if (/^حسابي/.test(t)) return BICON.user;
   if (/^لسه$/.test(t)) return BICON.circle;
   if (/^شغال عليه/.test(t)) return BICON.half;
   if (/^خلص$/.test(t)) return BICON.save;
