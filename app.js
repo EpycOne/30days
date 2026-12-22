@@ -224,21 +224,90 @@ async function pinGateCheck() {
   return acc;
 }
 
-/* ---------- رابط جروب الواتس ----------
-   سطر واحد بس: حط اللينك هنا وهو هيركب على زرار «واتساب» في كل الصفحات.
-   وهو فاضي، الزرار مش بيعمل حاجة (ومش بيودّي لمكان فاضي). */
-const WHATSAPP_GROUP_URL = '';
+/* ---------- جروب الواتس ----------
+   اللينك والكود في مكان واحد. الزرار في الناف بار بيفتح نافذة فيها الكود. */
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FLtKuXYUNeB9yv6eIKuzXq?s=qt&p=a&iam=2';
+const WHATSAPP_QR_SRC = '/30days/whatsapp-qr.png';
+let waLastFocus = null;
+
+function waModal() {
+  let m = document.getElementById('waModal');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'waModal';
+  m.className = 'wam';
+  m.hidden = true;
+  m.innerHTML = '<div class="wam-box" role="dialog" aria-modal="true" aria-labelledby="waTitle">' +
+    '<button class="wam-x" type="button" aria-label="إغلاق">×</button>' +
+    '<h3 class="wam-title" id="waTitle">انضم لجروب الواتساب</h3>' +
+    '<p class="wam-sub">صوّر الكود من الموبايل، أو دوس الزرار تحت</p>' +
+    '<div class="wam-qr"><img src="' + WHATSAPP_QR_SRC + '" alt="كود QR لجروب الواتساب" width="240" height="240"></div>' +
+    '<p class="wam-qrnote">صوّر الكود بكاميرا واتساب</p>' +
+    '<div class="wam-or"><span>أو</span></div>' +
+    '<a class="wam-btn" href="' + WHATSAPP_GROUP_URL + '" target="_blank" rel="noopener">افتح واتساب</a>' +
+    '<div class="wam-linkrow"><p class="wam-link">' + WHATSAPP_GROUP_URL + '</p>' +
+    '<button class="wam-copy" type="button">انسخ اللينك</button></div>' +
+    '</div>';
+  document.body.appendChild(m);
+
+  m.addEventListener('click', e => { if (e.target === m) closeWaModal(); });
+  m.querySelector('.wam-x').addEventListener('click', closeWaModal);
+
+  const copyBtn = m.querySelector('.wam-copy');
+  const linkEl = m.querySelector('.wam-link');
+  copyBtn.addEventListener('click', () => {
+    const done = () => {
+      const old = copyBtn.textContent;
+      copyBtn.textContent = 'تم النسخ';
+      setTimeout(() => { copyBtn.textContent = old; }, 2000);
+    };
+    const fallback = () => {
+      const r = document.createRange();
+      r.selectNodeContents(linkEl);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(WHATSAPP_GROUP_URL).then(done).catch(fallback);
+    } else { fallback(); }
+  });
+
+  // فوكس جوه النافذة، ولفّ بيه جواها
+  m.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...m.querySelectorAll('button, a[href]')].filter(el => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  return m;
+}
+function openWaModal() {
+  const m = waModal();
+  waLastFocus = document.activeElement;
+  m.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const x = m.querySelector('.wam-x');
+  if (x) x.focus();
+}
+function closeWaModal() {
+  const m = document.getElementById('waModal');
+  if (m) m.hidden = true;
+  document.body.style.overflow = '';
+  if (waLastFocus && waLastFocus.focus) waLastFocus.focus();
+}
+document.addEventListener('keydown', e => {
+  const m = document.getElementById('waModal');
+  if (e.key === 'Escape' && m && !m.hidden) closeWaModal();
+});
 function wireWhatsApp() {
-  const links = $$('.nav-wa');
-  if (!links.length) return;
-  links.forEach(a => {
-    if (WHATSAPP_GROUP_URL) {
-      a.href = WHATSAPP_GROUP_URL;
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener');
-    } else {
-      a.addEventListener('click', e => { e.preventDefault(); toast('لينك جروب الواتس لسه مش متحدد'); });
-    }
+  $$('.nav-wa').forEach(a => {
+    a.href = WHATSAPP_GROUP_URL;
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener');
+    a.addEventListener('click', e => { e.preventDefault(); openWaModal(); });
   });
 }
 
