@@ -212,11 +212,11 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .foot-note{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 12px}
 .foot-block{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:14px;border-top:1px solid var(--line);text-align:center}
 .foot-brand{margin:0;font-size:15px;font-weight:900;color:var(--text);line-height:1.5}
-.foot-copy{margin:0;font-size:12px;font-weight:400;color:var(--muted);line-height:1.7;text-align:center}
+.foot-copy{margin:0;font-size:14px;font-weight:600;color:#b6c4d1;line-height:1.7;text-align:center}
 @media (max-width:640px){
   .foot-block{gap:4px}
   .foot-brand{font-size:15px}
-  .foot-copy{font-size:11.5px}
+  .foot-copy{font-size:14px}
 }
 /* زرار جروب الواتس في الناف بار — برتقالي عشان يبان إنه حاجة تانية */
 /* الزرار مساحته حواليه نص المساحة القديمة (مارجنز/بادينج أقل 50%) */
@@ -230,7 +230,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .wam-x{position:absolute;top:8px;right:10px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted,#98a9b8);font-size:24px;line-height:1;cursor:pointer;order:0}
 .wam-x:hover{background:var(--surface2,#18222e);color:var(--text,#eaf2f8)}
 .wam-title{order:1;margin:0 0 6px;font-size:19px;font-weight:900;color:var(--text,#eaf2f8)}
-.wam-sub{order:2;margin:0 0 14px;font-size:13px;color:var(--muted,#98a9b8)}
+.wam-sub{display:none}
 .wam-qr{order:3;display:inline-block;background:#fff;padding:14px;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .wam-qr img{display:block;width:240px;height:240px;border-radius:6px}
 .wam-qrnote{order:4;margin:12px 0 0;font-size:12.5px;color:var(--muted,#98a9b8)}
@@ -244,7 +244,6 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .wam-copy:hover{border-color:#f0a83a;color:#f0a83a}
 /* موبايل: الزرار الأول، بعدين «أو»، بعدين الكود */
 @media (max-width:768px){
-  .wam-sub{order:2}
   .wam-btn{order:3;margin-top:10px}
   .wam-or{order:4}
   .wam-qr{order:5;margin-top:14px}
