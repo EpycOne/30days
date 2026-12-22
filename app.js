@@ -507,7 +507,7 @@ async function pageProgress() {
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
 
-    const podSrc = `audio/ep-${String(D).padStart(2, '0')}.mp3`;
+    const podSrc = `audio/ep-d${String(D).padStart(2, '0')}.mp3`;
     /* «البودكاست» عنوان ثابت مش زرار — الكلمة + أيقونة الهيدفون، والمشغل اللي تحته بيتحكم في كل حاجة */
     const podHost = `<div class="podline">
            <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px;cursor:default">البودكاست${BICON.pod}</span>
