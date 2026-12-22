@@ -444,8 +444,8 @@ async function pageProgress() {
           else player.pause();
         }
       };
-      if (player) player.addEventListener('play', () => { podBtn.textContent = 'إيقاف البودكاست'; });
-      if (player) player.addEventListener('pause', () => { podBtn.textContent = 'البودكاست'; });
+      if (player) player.addEventListener('play', () => { setBtnLabel(podBtn, 'إيقاف البودكاست'); });
+      if (player) player.addEventListener('pause', () => { setBtnLabel(podBtn, 'البودكاست'); });
     }
 
     const back = $('#backToday');
@@ -1006,9 +1006,9 @@ async function pageLibrary() {
     });
     $$('[data-pdf]', treeHost).forEach(b => b.onclick = () => {
       const slot = b.closest('.res-text').querySelector('.pdf-slot');
-      if (slot.querySelector('iframe')) { slot.innerHTML = ''; b.textContent = 'اعرض جوه الصفحة'; return; }
+      if (slot.querySelector('iframe')) { slot.innerHTML = ''; setBtnLabel(b, 'اعرض جوه الصفحة'); return; }
       slot.innerHTML = `<div class="pdf-frame"><iframe src="${b.dataset.pdf}#view=FitH" title="PDF" loading="lazy"></iframe></div>`;
-      b.textContent = 'اقفل العارض';
+      setBtnLabel(b, 'اقفل العارض');
     });
   };
 
@@ -1696,6 +1696,10 @@ const BICON = {
   file: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M8 8.5L12 4.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   clear: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 5 5-6 6H6a2 2 0 0 1-2-2v-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   play: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  unlock: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10.6" width="14.8" height="9.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.2-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.4" fill="currentColor"/></svg>',
+  pause: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/></svg>',
+  dl: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v8.5M8 9.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5V18a1.6 1.6 0 0 0 1.6 1.6h10.8A1.6 1.6 0 0 0 19 18v-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  view: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>',
   ext: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 5l-8 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
   first: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5L11.5 12 17 17.5M12 6.5L6.5 12 12 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   login: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M11 12h8.5M16.5 8.5L20 12l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -1715,7 +1719,17 @@ function btnIconFor(txt) {
   if (/^تصفير/.test(t)) return BICON.reset;
   if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
   if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
-  if (/^(حفظ|احفظ|أيوه، احفظ|تأكيد|أكد|موافق)/.test(t)) return BICON.save;
+  if (/^فك القفل/.test(t)) return BICON.unlock;
+  if (/^(حفظ|احفظ|أيوه، احفظ|تأكيد|أكد|موافق|تمام)/.test(t)) return BICON.save;
+  if (/^(حدّث|حدث|تحديث)/.test(t)) return BICON.reset;
+  if (/^(تحميل|نزّل|نزل)/.test(t)) return BICON.dl;
+  if (/^(اعرض جوه الصفحة|اقفل العارض)/.test(t)) return BICON.view;
+  if (/^(وقّف|اوقف|إيقاف|ايقاف)/.test(t)) return BICON.pause;
+  if (/^(انقله هنا|انقلها هنا)/.test(t)) return BICON.next;
+  if (/^صفحة تقدمي/.test(t)) return BICON.next;
+  if (/^[٠-٩0-9]+\s*دقيقة/.test(t)) return BICON.play;
+  if (/^(اتنسخ|انسخه بإيدك)/.test(t)) return BICON.copy;
+  if (/^ترجيع الحساب/.test(t)) return BICON.on;
   if (/^(ضيف|إضافة|اضافة|\+)/.test(t)) return BICON.add;
   if (/^(إلغاء|الغاء)/.test(t)) return BICON.cancel;
   if (/^مسح/.test(t)) return BICON.clear;
@@ -2209,8 +2223,8 @@ function showTempPin(name, pin) {
   const cp = $('#pinCopy'), cl = $('#pinClose');
   if (cl) cl.onclick = closeModal;
   if (cp) cp.onclick = async () => {
-    try { await navigator.clipboard.writeText(String(pin)); cp.textContent = 'اتنسخ ✓'; }
-    catch (e) { cp.textContent = 'انسخه بإيدك'; }
+    try { await navigator.clipboard.writeText(String(pin)); setBtnLabel(cp, 'اتنسخ ✓'); }
+    catch (e) { setBtnLabel(cp, 'انسخه بإيدك'); }
   };
 }
 
