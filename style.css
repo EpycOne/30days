@@ -212,7 +212,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .foot-note{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 12px}
 .foot-block{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:14px;border-top:1px solid var(--line);text-align:center}
 .foot-brand{margin:0;font-size:15px;font-weight:900;color:var(--text);line-height:1.5}
-.foot-copy{margin:0;font-size:14px;font-weight:600;color:#b6c4d1;line-height:1.7;text-align:center}
+.foot-copy{margin:0;font-size:14px;font-weight:600;color:var(--muted);line-height:1.7;text-align:center}
 @media (max-width:640px){
   .foot-block{gap:4px}
   .foot-brand{font-size:15px}
@@ -236,11 +236,11 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .wam-qrnote{order:4;margin:12px 0 0;font-size:12.5px;color:var(--muted,#98a9b8)}
 .wam-or{order:5;display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;color:var(--muted,#98a9b8);font-size:12px}
 .wam-or::before,.wam-or::after{content:"";flex:1;height:1px;background:var(--line,#243040)}
-.wam-btn{order:6;display:block;width:100%;margin:14px 0 0;padding:13px 18px;border-radius:12px;background:#f0a83a;color:#22190a;font-weight:900;font-size:15px;text-decoration:none;text-align:center}
+.wam-btn{order:6;display:block;width:100%;margin:14px 0 0;padding:10px 16px;border-radius:12px;background:#f0a83a;color:#22190a;font-weight:900;font-size:14px;text-decoration:none;text-align:center}
 .wam-btn:hover{filter:brightness(1.07)}
 .wam-linkrow{order:7;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px;width:100%}
-.wam-link{margin:0;font-size:11px;color:var(--muted,#98a9b8);direction:ltr;word-break:break-all;user-select:text;-webkit-user-select:text;text-align:center}
-.wam-copy{border:1px solid var(--line,#243040);background:transparent;color:var(--text,#eaf2f8);font-family:inherit;font-size:12.5px;font-weight:700;padding:7px 14px;border-radius:999px;cursor:pointer}
+.wam-link{margin:0;font-size:13.5px;color:var(--muted,#98a9b8);direction:ltr;word-break:break-all;user-select:text;-webkit-user-select:text;text-align:center}
+.wam-copy{border:1px solid #3a4a5c;background:var(--surface2,#18222e);color:var(--text,#eaf2f8);font-family:inherit;font-size:14px;font-weight:800;padding:11px 22px;border-radius:999px;cursor:pointer}
 .wam-copy:hover{border-color:#f0a83a;color:#f0a83a}
 /* موبايل: الزرار الأول، بعدين «أو»، بعدين الكود */
 @media (max-width:768px){
