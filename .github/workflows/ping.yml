@@ -1,0 +1,42 @@
+name: Supabase keep-alive ping
+
+# بينادي دالة ping كل يوم عشان مشروع Supabase المجاني ما يتوقفش بعد أسبوع خمول.
+# المفتاح المستخدم هو المفتاح العام (publishable) اللي أصلاً ظاهر في config.js، فمش سر.
+
+on:
+  schedule:
+    # كل يوم ٠٣:١٧ UTC = ٠٥:١٧ ص بتوقيت القاهرة (دقيقة غير مزدحمة عشان التأخير يبقى أقل)
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: نداء ping
+        env:
+          SUPABASE_URL: https://pzddkmeppveacxdkanzy.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_vG7xrzItWrHNP15qojrDag_Mb7-RBs2
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          code="$(curl -sS -o "$body" -w '%{http_code}' \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{}')"
+          echo "HTTP $code"
+          cat "$body"; echo
+          if [ "$code" != "200" ]; then
+            echo "::error::الـ ping رجع HTTP $code"
+            exit 1
+          fi
+          ok="$(jq -r '.ok // false' "$body")"
+          if [ "$ok" != "true" ]; then
+            echo "::error::الرد رجع من غير ok=true"
+            exit 1
+          fi
+          echo "تمام: المشروع لسه شغال"
