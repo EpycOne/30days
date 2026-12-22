@@ -2624,7 +2624,7 @@ async function renderMembers() {
   let members = [];
   try { members = await DB.admin.members(); } catch (e) { members = []; }
   if (!members.length) {
-    host.innerHTML = `<div class="empty"><div class="ico">◔</div><b>مفيش حد سجل لسه</b><p>ابعت لينك الجروب للناس، وأول ما يسجلوا هيظهروا هنا.</p></div>`;
+    host.innerHTML = `<div class="empty"><div class="ico">◔</div><b>مفيش حد سجل لسه</b><p>ابعت لينك الانضمام للناس، وأول ما يسجلوا هيظهروا هنا.</p></div>`;
     return;
   }
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));

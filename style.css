@@ -365,7 +365,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .acard dt{color:var(--muted)}
 .acard dd{margin:0;text-align:start}
 .copyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);direction:ltr;text-align:left}
-/* لينك الجروب كامل من غير قص — بيلتف على كذا سطر */
+/* لينك الانضمام كامل من غير قص — بيلتف على كذا سطر */
 #siteLink{min-width:0;word-break:break-all;overflow-wrap:anywhere;white-space:normal;line-height:1.6}
 .adminbadge{font-size:13px;font-weight:800;color:var(--warn);background:#2a2318;border:1px solid #5a4525;border-radius:999px;padding:6px 12px}
 @media (max-width:767px){
