@@ -880,7 +880,7 @@ body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align
 /* هيدر لوحة الإدارة: العنوان الجديد في النص وحجمه ضعف عنوان القسم (٣٠px ← ٦٠px) */
 body[data-page="admin"] #panel>h1{font-size:clamp(33px,4.5vw,45px);text-align:center}
 /* عنوان «مصادر التعلّم المحفوظة»: ٧٥٪ من حجم h2 العادي (٢٢.٥px / ١٦.٥px) */
-body[data-page="admin"] .lib-head{font-size:clamp(16.5px,2.25vw,22.5px)}
+body[data-page="admin"] .lib-head{font-size:clamp(11px,1.5vw,15px)}
 /* زراير التحكمات: شبكة ٣ أعمدة × ٢ صفوف على الديسكتوب */
 .atable td.macts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;white-space:normal}
 .atable td.macts .btn{margin:0;width:100%;height:38px;min-width:0;padding:0 6px;white-space:nowrap;font-size:13.5px}
