@@ -790,7 +790,8 @@ async function pageGroup() {
   /* الحساب المعطّل مش بيظهر في صفحة المجموعة خالص — الفلترة على حالة الحساب
      نفسها (disabled) قبل أي رسم، مش إخفاء بصري */
   members = members.filter(m => !m.disabled);
-  members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
+  /* ترتيب الأعضاء: الأدمن الأول دايمًا، وبعده ترتيب الانضمام — الأقدم انضمامًا الأول */
+  members.sort((a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)));
 
   if (!members.length) {
     chips.innerHTML = '';
@@ -2627,7 +2628,8 @@ async function renderMembers() {
     host.innerHTML = `<div class="empty"><div class="ico">◔</div><b>مفيش حد سجل لسه</b><p>ابعت لينك الانضمام للناس، وأول ما يسجلوا هيظهروا هنا.</p></div>`;
     return;
   }
-  members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
+  /* نفس ترتيب صفحة الأعضاء بالظبط: الأدمن الأول، وبعده الأقدم انضمامًا */
+  members.sort((a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)));
   const where = m => (m.doneCount || 0) >= DAYS ? 'خلص الـ٣٠ يوم' : `اليوم ${AR((m.doneCount || 0) + 1)}`;
 
   /* ٥ أعضاء في الصفحة — الأعضاء هتكتر */
