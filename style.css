@@ -124,14 +124,14 @@ h3{font-size:19px;margin-bottom:6px}
 .ge-src select.inp{flex:0 0 128px}
 .ge-goal{display:flex;align-items:center;gap:8px}
 .ge-goal .inp{flex:1 1 auto;min-width:0}
-.gsrc-miss{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#ffb3ae;background:#2a1715;border:1px solid #5a2723;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.gsrc-miss{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#ffd88a;background:#2a2414;border:1px solid #6b5a2a;border-radius:999px;padding:3px 9px;white-space:nowrap}
 .goal-edit.miss .inp[data-goal]{border-color:#5a2723}
 .goal-edit.miss .gnum{border-color:#5a2723;color:#ffb3ae}
 /* عدّادات المصادر فوق شاشة الإدارة */
 .srcbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border:1px solid var(--line);background:#121820;border-radius:12px;padding:10px 14px;margin-bottom:14px}
 .srcbar-total{font-size:13.5px;font-weight:800;color:#c3cfdb}
 .srcbar-miss{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
-.srcbar-miss.bad{color:#ffb3ae;background:#2a1715;border-color:#5a2723}
+.srcbar-miss.bad{color:#ffd88a;background:#2a2414;border-color:#6b5a2a}
 .srcbar-miss.ok{color:var(--accent);background:#132a24;border-color:#1f4a3c}
 .ge-src textarea.inp{flex:1 1 100%;resize:vertical;line-height:1.7;font-family:inherit}
 @media (max-width:767px){
@@ -365,6 +365,8 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .acard dt{color:var(--muted)}
 .acard dd{margin:0;text-align:start}
 .copyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted);direction:ltr;text-align:left}
+/* لينك الجروب كامل من غير قص — بيلتف على كذا سطر */
+#siteLink{min-width:0;word-break:break-all;overflow-wrap:anywhere;white-space:normal;line-height:1.6}
 .adminbadge{font-size:13px;font-weight:800;color:var(--warn);background:#2a2318;border:1px solid #5a4525;border-radius:999px;padding:6px 12px}
 @media (max-width:767px){
   .atable-wrap{display:none}
@@ -875,6 +877,9 @@ a.pod-link:hover{border-color:var(--warn)}
 
 /* جدول الأعضاء: الرؤوس والمحتوى في النص */
 body[data-page="admin"] .atable th,body[data-page="admin"] .atable td{text-align:center}
+/* هيدر لوحة الإدارة: العنوان الجديد في النص وحجمه ضعف عنوان القسم (٣٠px ← ٦٠px) */
+body[data-page="admin"] #panel>h1{font-size:clamp(44px,6vw,60px);text-align:center}
+body[data-page="admin"] #panel>.lead{text-align:center;max-width:80ch;margin:0 auto}
 /* زراير التحكمات: شبكة ٣ أعمدة × ٢ صفوف على الديسكتوب */
 .atable td.macts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;white-space:normal}
 .atable td.macts .btn{margin:0;width:100%;height:38px;min-width:0;padding:0 6px;white-space:nowrap;font-size:13.5px}

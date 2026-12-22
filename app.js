@@ -43,7 +43,7 @@ function toast(msg, level) {
   s.className = 'on ' + lv;
   s.innerHTML = TOAST_ICONS[lv] + '<span class="tm"></span>';
   s.querySelector('.tm').textContent = msg;
-  clearTimeout(t._h); t._h = setTimeout(() => s.classList.remove('on'), 2400);
+  clearTimeout(t._h); t._h = setTimeout(() => s.classList.remove('on'), 3600);   /* +50%: 2400 ← 3600 */
 }
 function fmtDate(ts) {
   try { return new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long' }).format(new Date(ts)); } catch (e) { return ''; }
@@ -2001,7 +2001,7 @@ async function adminPanel() {
   const base = location.origin && location.origin.startsWith('http')
     ? location.origin + location.pathname.replace(/admin\.html$/, '')
     : 'epycone.github.io/30days/';
-  const shown = base.replace(/^https?:\/\//, '').replace(/index\.html$/, '');
+  const shown = base.replace(/index\.html$/, '');   /* اللينك كامل بالـhttps */
   $('#siteLink').textContent = shown;
   $('#copyLink').onclick = async () => {
     try { await navigator.clipboard.writeText(base); toast('اتنسخ', 'ok'); }
