@@ -836,7 +836,7 @@ a.pod-link:hover{border-color:var(--warn)}
 
 
 /* ترقيم المواد تحت الهدف + النص مفتوح دايماً */
-.mat-n{flex:0 0 auto;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--accent);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.mat-n{flex:0 0 auto;min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--surface2);border:1px solid var(--line);color:var(--text);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 .mat-open{margin-top:6px}
 
 /* أزرار لوحة الإدارة الملوّنة */
@@ -1041,8 +1041,8 @@ body.modal-open{overflow:hidden}
 .login-note .bi{width:20px;height:20px;flex:0 0 auto}
 
 /* ===== صفحة تقدمي: اسم الهدف ورقمه أكبر ٥٠٪ (١٦ ← ٢٤) ===== */
-body[data-page="progress"] .goal-row .t b{font-size:24px;line-height:1.5;color:var(--accent)}
-body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px;color:var(--accent)}
+body[data-page="progress"] .goal-row .t b{font-size:24px;line-height:1.5;color:var(--text)}
+body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px;color:var(--text)}
 
 /* الهدف اللي العضو واقف عليه: تمييز خفيف بيلف ويختفي */
 .goal-row{transition:border-color .35s ease,box-shadow .35s ease}
@@ -1055,14 +1055,15 @@ body[data-page="group"] .tbl-scroll tbody th{width:160px;white-space:normal;over
 body[data-page="group"] .tbl-scroll thead th:first-child{padding-inline:14px}
 
 /* ===== صفحة المجموعة: أسماء الأعضاء أكبر ٥٠٪ (١٦ ← ٢٤) ===== */
-body[data-page="group"] .tbl-scroll .who-name{font-size:24px}
+body[data-page="group"] .tbl-scroll .who-name{font-size:24px;color:var(--text)}
 body[data-page="group"] .gcard-top{flex-wrap:wrap;row-gap:4px}
-body[data-page="group"] .gcard-top b.who-name{font-size:24px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+body[data-page="group"] .gcard-top b.who-name{font-size:24px;line-height:1.45;min-width:0;overflow-wrap:anywhere;color:var(--text)}
 
 /* ===== الرئيسية: صناديق الإحصاء الأربعة — توسيط كامل (رقم + وصف) ===== */
 body[data-page="index"] .fact{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:104px;gap:2px}
 body[data-page="index"] .fact b{display:block;margin:0}
 body[data-page="index"] .fact span{display:block}
 
-/* ===== الرئيسية: عناوين السكاشن كلها بالأخضر ===== */
-body[data-page="index"] main section h2{color:var(--accent)}
+/* ===== الرئيسية: عناوين السكاشن أبيض (الأخضر للزراير والتمام بس) ===== */
+body[data-page="index"] main section h2{color:var(--text)}
+body[data-page="index"] #joinCta .who-name{color:var(--text)}
