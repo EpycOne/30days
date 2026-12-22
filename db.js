@@ -98,12 +98,6 @@ window.DB = (() => {
         return { ok: true, member: pub(m) };
       },
       logout: async () => clearSession(),
-      /* حسابي: تغيير الاسم والرقم السري — التحقق من الرقم القديم بيحصل على القاعدة */
-      async account() { return rpc('my_account', { p_token: token() }); },
-      async renameMe(name) { return rpc('member_rename', { p_token: token(), p_name: name }); },
-      async changePin(oldPin, newPin) { return rpc('member_change_pin', { p_token: token(), p_old_pin: oldPin, p_new_pin: newPin }); },
-      /* الشاشة الإجبارية: بتشتغل بس لما الرقم مؤقت، ومش محتاجة الرقم القديم */
-      async setTempPin(newPin) { return rpc('member_set_temp_pin', { p_token: token(), p_new_pin: newPin }); },
       /* الهدف ومعاه مصدره: المصادر مصفوفة موازية للأهداف، والفلترة بتحصل
          للاتنين مع بعض عشان الترتيب ما يختلطش */
       async task(day) {
@@ -398,6 +392,12 @@ window.DB = (() => {
         return { ok: true, member: { id: r.id, name: r.name, doneCount: r.done_count || 0, isAdmin: !!r.isAdmin } };
       },
       logout: async () => clearSession(),
+      /* حسابي: تغيير الاسم والرقم السري — التحقق من الرقم القديم بيحصل على القاعدة */
+      async account() { return rpc('my_account', { p_token: token() }); },
+      async renameMe(name) { return rpc('member_rename', { p_token: token(), p_name: name }); },
+      async changePin(oldPin, newPin) { return rpc('member_change_pin', { p_token: token(), p_old_pin: oldPin, p_new_pin: newPin }); },
+      /* الشاشة الإجبارية: بتشتغل بس لما الرقم مؤقت، ومش محتاجة الرقم القديم */
+      async setTempPin(newPin) { return rpc('member_set_temp_pin', { p_token: token(), p_new_pin: newPin }); },
       /* الأهداف: بنجرب دوال v2 الأول، ولو الـSQL لسه ما اتشغّلش بنرجع للقديمة */
       /* v3 بيرجّع الهدف ومعاه مصدره. لو الـSQL بتاع المصادر لسه ما اتشغّلش
          على القاعدة بنرجع لـv2 وبنعرض الأهداف لوحدها زي الأول. */
