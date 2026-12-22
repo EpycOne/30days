@@ -460,7 +460,7 @@ async function pageProgress() {
   };
 
   /* البودكاست العامة لليوم — مش مربوطة بأي هدف */
-  const EPISODES = { 1: 'd1.html', 2: 'd2.html', 3: 'd3.html' };
+  /* كل يوم من ١ لـ٣٠ ليه حلقة بودكاست في /audio/ep-dNN.mp3 */
 
   const host = $('#taskHost');
 
@@ -507,12 +507,12 @@ async function pageProgress() {
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
 
-    const podHost = EPISODES[D]
-      ? `<div class="podline">
-           <button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>
-           <div class="podbox" id="podHost"><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
-         </div>`
-      : '';
+    const podSrc = `audio/ep-${String(D).padStart(2, '0')}.mp3`;
+    /* «البودكاست» عنوان ثابت مش زرار — الكلمة + أيقونة الهيدفون، والمشغل اللي تحته بيتحكم في كل حاجة */
+    const podHost = `<div class="podline">
+           <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px;cursor:default">البودكاست${BICON.pod}</span>
+           <div class="podbox" id="podHost"><audio controls preload="metadata" src="${podSrc}"></audio></div>
+         </div>`;
 
     const body = !readOk
       ? `<div class="empty"><div class="ico">!</div><b>مش قادر أقرا حالة اليوم ${AR(D)}</b><p>القراءة فشلت، ومفيش أي حاجة اتغيّرت. حدّث الصفحة وجرّب تاني.</p></div>`
@@ -579,18 +579,7 @@ async function pageProgress() {
     });
 
     /* البودكاست: بيشتغل في نفس الصفحة — مفيش أي انتقال لصفحة تانية */
-    const podBtn = $('#podBtn'), podBox = $('#podHost');
-    if (podBtn && podBox) {
-      const player = podBox.querySelector('audio');
-      podBtn.onclick = () => {
-        if (player) {
-          if (player.paused) { const p = player.play(); if (p && p.catch) p.catch(() => { }); }
-          else player.pause();
-        }
-      };
-      if (player) player.addEventListener('play', () => { setBtnLabel(podBtn, 'إيقاف البودكاست'); });
-      if (player) player.addEventListener('pause', () => { setBtnLabel(podBtn, 'البودكاست'); });
-    }
+    /* العنوان ثابت — مفيش أي أكشن هنا، المشغل نفسه هو اللي بيتحكم */
 
     const back = $('#backToday');
     if (back) back.onclick = () => {
