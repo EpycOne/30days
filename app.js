@@ -485,6 +485,7 @@ async function pageIndex() {
 
 /* ---------- progress ---------- */
 async function pageProgress() {
+  try { history.scrollRestoration = 'manual'; } catch (e) { }
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
   const wantDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : null;
   /* نداء واحد بيجيب العضو وأيامه وعدّاد التقدم وهدف اليوم، والمكتبة بتتحمّل معاه بالتوازي */
@@ -595,6 +596,33 @@ async function pageProgress() {
       if (v) { out.goals.push(v); out.sources.push((Array.isArray(t.sources) && t.sources[i]) || null); }
     });
     return out;
+  };
+
+  /* أول ما الصفحة تفتح: نروح على نقطة العضو الحالية — أقرب هدف لسه مخلصوش
+     (الشغال عليه الأول)، بسكرول ناعم وتمييز خفيف. مرة واحدة بس عند الفتح،
+     مش لما العضو يتنقل بين الأيام بنفسه. */
+  let focusedOnce = false;
+  const focusCurrentGoal = (states) => {
+    const rows = $$('#goalRows .goal-row');
+    if (!rows.length) return;
+    const st = i => (states && states[i]) || 'todo';
+    let idx = rows.findIndex((_, i) => st(i) === 'doing');
+    if (idx < 0) idx = rows.findIndex((_, i) => st(i) !== 'done');
+    if (idx < 0) return;
+    const el = rows[idx];
+    const head = document.querySelector('.site-head');
+    const off = (head ? head.offsetHeight : 0) + 14;
+    /* الهدف يتوسّط الشاشة تقريبًا، فيبان فوقه عنوان «أهداف اليوم» وتحته باقي الأهداف */
+    const vh = window.innerHeight || 800;
+    const rh = el.getBoundingClientRect().height || 90;
+    const lead = Math.max(off, Math.round((vh - rh) / 2) - 30);
+    const target = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - lead));
+    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    window.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+    /* لو المتصفح مش بيعمل سكرول ناعم، منسيبش العضو فوق — ننزل على الهدف مباشرة */
+    setTimeout(() => { if (window.scrollY < 4 && target > 40) window.scrollTo(0, target); }, 600);
+    el.classList.add('goal-now');
+    setTimeout(() => el.classList.remove('goal-now'), 2800);
   };
 
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
@@ -725,6 +753,12 @@ async function pageProgress() {
         setTimeout(() => location.reload(), 800);
       }
     });
+
+    /* أول فتحة للصفحة: ننط على نقطة العضو، إلا لو هو جاي على يوم محدد باللينك */
+    if (!focusedOnce) {
+      focusedOnce = true;
+      if (!wantDay && readOk) setTimeout(() => focusCurrentGoal(cur), 180);
+    }
   };
 
   paintStrip();

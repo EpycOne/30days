@@ -1042,3 +1042,7 @@ body.modal-open{overflow:hidden}
 /* ===== صفحة تقدمي: اسم الهدف ورقمه أكبر ٥٠٪ (١٦ ← ٢٤) ===== */
 body[data-page="progress"] .goal-row .t b{font-size:24px;line-height:1.5}
 body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px;color:var(--accent)}
+
+/* الهدف اللي العضو واقف عليه: تمييز خفيف بيلف ويختفي */
+.goal-row{transition:border-color .35s ease,box-shadow .35s ease}
+.goal-row.goal-now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 10px 26px rgba(90,217,168,.10)}
