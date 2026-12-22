@@ -259,11 +259,13 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 /* ===== responsive ===== */
 @media (max-width:767px){
   body{font-size:16px}
-  .head-inner{padding:10px 14px;gap:10px}
-  .brand{font-size:22px}
+  .head-inner{padding:8px 12px;gap:8px}
+  .brand{font-size:19px}
   .head-user{font-size:12px;padding:5px 10px}
-  .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:wrap;overflow:visible;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start}
-  .nav a{padding:10px 14px;font-size:14.5px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%}
+  /* لينكات في صف واحد بيتحرك أفقياً — الهيدر كان بياخد ٣ صفوف و٢٤٦ بكسل */
+  .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{padding:8px 12px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%;flex:0 0 auto}
   .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
   main{padding-top:18px}
   .tbl-scroll{display:none}
