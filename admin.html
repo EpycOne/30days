@@ -51,7 +51,7 @@
           <label>أهداف اليوم — زوّد اللي انت عايزه، مفيش حد أقصى</label>
           <div class="goals-edit" id="goalsEdit"></div>
           <div class="ge-new goal-add" id="addGoalBox" hidden>
-            <input class="inp" id="addGoalName" placeholder="اسم الهدف الجديد…" autocomplete="off">
+            <input class="inp" id="addGoalName" aria-label="اسم الهدف الجديد" placeholder="اسم الهدف الجديد…" autocomplete="off">
             <div class="goal-add-acts">
               <button class="btn sm" id="addGoalSave" type="button">حفظ</button>
               <button class="btn ghost sm" id="addGoalCancel" type="button">إلغاء</button>
@@ -72,7 +72,7 @@
       <p class="muted" style="margin-bottom:14px">المنصات اللي بتضيفها هنا هي اللي بتظهر في فلتر المكتبة، وفي قايمة «التصنيف» وقت إضافة مصدر أو تعديله. «عام» ثابت، مش بيتحذف ولا بيتغيّر اسمه.</p>
       <div class="card">
         <div class="field">
-          <label>اسم المنصة</label>
+          <label for="platName">اسم المنصة</label>
           <div class="platadd">
             <input class="inp" id="platName" placeholder="مثال: Outlier" autocomplete="off">
             <button class="btn" id="platAdd" type="button">ضيف منصة</button>
@@ -96,7 +96,7 @@
       <div class="card" style="margin-top:16px" id="resForm">
         <h3 style="margin-bottom:12px" id="resFormHead">إضافة مصدر</h3>
         <div class="editbar" id="editBar" hidden></div>
-        <div class="field"><label>اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
+        <div class="field"><label for="rTitle">اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
         <div class="rgrid">
           <div class="field"><label for="rDay">اليوم</label><select class="inp" id="rDay"></select></div>
           <div class="field"><label for="rGoal">الهدف</label><select class="inp" id="rGoal"></select></div>
@@ -114,7 +114,7 @@
               <option value="link">لينك</option>
             </select>
           </div>
-          <div class="field"><label>الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
+          <div class="field"><label for="rMeta">الوصف (اختياري)</label><input class="inp" id="rMeta" placeholder="سطر واحد يوضح المصدر"></div>
         </div>
         <div class="field" id="rFileWrap" hidden><label for="rFile">الملف (أقصى حجم ٢٠ ميجا)</label>
           <div class="filepick">
@@ -122,8 +122,8 @@
             <span class="filepick-name" id="rFileName">مفيش ملف مختار</span>
           </div>
           <input id="rFile" class="filehide" type="file" accept="image/*,application/pdf,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"></div>
-        <div class="field" id="rUrlWrap" hidden><label>الرابط</label><input class="inp" id="rUrl" dir="ltr" placeholder="https://..."></div>
-        <div class="field" id="rBodyWrap" hidden><label>النص</label><textarea class="inp" id="rBody" rows="6" placeholder="اكتب النص هنا..."></textarea></div>
+        <div class="field" id="rUrlWrap" hidden><label for="rUrl">الرابط</label><input class="inp" id="rUrl" dir="ltr" placeholder="https://..."></div>
+        <div class="field" id="rBodyWrap" hidden><label for="rBody">النص</label><textarea class="inp" id="rBody" rows="6" placeholder="اكتب النص هنا..."></textarea></div>
         <div class="err" id="rErr"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="btn" id="rSave">إضافة المصدر</button>
