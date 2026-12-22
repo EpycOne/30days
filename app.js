@@ -2026,6 +2026,7 @@ function btnIconFor(txt) {
   if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
   if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
   if (/^فك القفل/.test(t)) return BICON.unlock;
+  if (/^(أنهِ الجلسات|انه الجلسات|أنهي الجلسات|انهي الجلسات)/.test(t)) return BICON.out;
   if (/^حسابي/.test(t)) return BICON.user;
   if (/^لسه$/.test(t)) return BICON.circle;
   if (/^شغال عليه/.test(t)) return BICON.half;
@@ -2614,21 +2615,21 @@ async function renderMembers() {
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'ترجيع الحساب' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
+        <button class="btn ghost sm btn-warn" data-reset="${m.id}">تصفير الرقم السري</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
-        <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </td>
     </tr>`).join('');
 
   const cards = view.map(m => `<div class="acard">
       <div class="acard-top"><b class="who-name">${esc(m.name)}</b><span class="badge-s ${m.disabled ? 'off' : 'ok'}">${m.disabled ? 'معطّل' : where(m)}</span></div>
       <dl><dt>بدأ في</dt><dd>${fmtDate(m.createdAt)}</dd><dt>آخر تحديث</dt><dd>${fmtWhen(m.lastActive)}</dd></dl>
-      <div class="macts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <div class="macts">
         <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
+        <button class="btn ghost sm btn-warn" data-reset="${m.id}">تصفير الرقم السري</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
-        <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </div>
     </div>`).join('');
 
