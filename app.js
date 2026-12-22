@@ -48,37 +48,64 @@ function fmtWhen(ts) {
 /* ---------- header ---------- */
 /* العضو بيتقرا مرة واحدة في الصفحة — كل نداء زيادة بياخد نص ثانية */
 let ME_CACHE = null;
-async function renderHeader() {
+function paintUser(me) {
   const slot = $('#userSlot');
   if (!slot) return;
-  let me = ME_CACHE;
-  if (!me) { try { me = await DB.me(); } catch (e) { me = null; } if (me) ME_CACHE = me; }
-  if (me) {
-    slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="accountBtn">حسابي</button><button class="out" id="logoutBtn">خروج</button></div>`;
-    $('#accountBtn').onclick = () => openAccount();
-    /* لو داخل برقم مؤقت: شاشة إجبارية على أي صفحة */
-    pinGateCheck();
-    $('#logoutBtn').onclick = () => askConfirm({
-      title: 'تأكيد الخروج',
-      detail: 'هتخرج من حسابك. تقدر تدخل تاني بنفس الاسم والرقم السري.',
-      onOk: async () => { await DB.logout(); location.href = 'index.html'; }
-    });
-    // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
-    const nav = $('.nav');
-    const onAdminPage = document.body.dataset.page === 'admin';
-    if (me.isAdmin && !onAdminPage && nav && !nav.querySelector('a[href="admin.html"]')) {
-      const a = document.createElement('a');
-      a.href = 'admin.html';
-      a.textContent = 'لوحة الإدارة';
-      a.className = 'admin-link';
-      nav.appendChild(a);
-    }
-  } else {
-    slot.innerHTML = `<div class="head-actions">
+  slot.innerHTML = `<div class="member-chip"><span class="who">${esc(me.name)}</span><button class="out" id="accountBtn">حسابي</button><button class="out" id="logoutBtn">خروج</button></div>`;
+  $('#accountBtn').onclick = () => openAccount();
+  /* لو داخل برقم مؤقت: شاشة إجبارية على أي صفحة */
+  pinGateCheck();
+  $('#logoutBtn').onclick = () => askConfirm({
+    title: 'تأكيد الخروج',
+    detail: 'هتخرج من حسابك. تقدر تدخل تاني بنفس الاسم والرقم السري.',
+    onOk: async () => { await DB.logout(); location.href = 'index.html'; }
+  });
+  // الأدمن بس هو اللي يشوف لينك لوحة الإدارة
+  const nav = $('.nav');
+  const onAdminPage = document.body.dataset.page === 'admin';
+  if (me.isAdmin && !onAdminPage && nav && !nav.querySelector('a[href="admin.html"]')) {
+    const a = document.createElement('a');
+    a.href = 'admin.html';
+    a.textContent = 'لوحة الإدارة';
+    a.className = 'admin-link';
+    nav.appendChild(a);
+  }
+}
+function paintGuest() {
+  const slot = $('#userSlot');
+  if (!slot) return;
+  slot.innerHTML = `<div class="head-actions">
       <button class="head-user ghost" id="hLogin" type="button">دخول</button>
       <a class="head-user" href="index.html?join=1" style="text-decoration:none">انضم</a>
     </div>`;
-    $('#hLogin').onclick = () => openAuth('login');
+  $('#hLogin').onclick = () => openAuth('login');
+}
+/* الهيدر بيترسم فوراً من الجلسة المحفوظة، وبعدين يتأكد من السيرفر —
+   كده ارتفاع الهيدر ما بيتغيّرش بعد التحميل والصفحة ما بتتزحزحش */
+function cachedMe() {
+  try {
+    const s = JSON.parse(localStorage.getItem('f30session') || 'null');
+    if (!s || !s.name) return null;
+    return { id: s.id, name: s.name, isAdmin: localStorage.getItem('f30admin') === '1', _cached: true };
+  } catch (e) { return null; }
+}
+async function renderHeader() {
+  const slot = $('#userSlot');
+  if (!slot) return;
+  if (!ME_CACHE) {
+    const c = cachedMe();
+    if (c) { ME_CACHE = c; paintUser(c); }
+  } else {
+    paintUser(ME_CACHE);
+  }
+  let me = ME_CACHE;
+  if (!me || me._cached) { try { me = await DB.me(); } catch (e) { me = me || null; } if (me) ME_CACHE = me; }
+  if (me) {
+    try { localStorage.setItem('f30admin', me.isAdmin ? '1' : '0'); } catch (e) {}
+    paintUser(me);
+  } else {
+    try { localStorage.removeItem('f30admin'); } catch (e) {}
+    paintGuest();
   }
 }
 
