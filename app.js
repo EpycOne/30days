@@ -495,7 +495,7 @@ async function pageProgress() {
   if (boot && boot.me) ME_CACHE = boot.me;
   await renderHeader();
   const me = (boot && boot.me) || await DB.me().catch(() => null);
-  if (!me) { location.href = 'index.html?join=1'; return; }
+  if (!me) { location.href = 'index.html?login=1'; return; }
 
   const doneCount = Math.min(me.doneCount || 0, DAYS);
   const finished = doneCount >= DAYS;
