@@ -249,7 +249,16 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .goal-edit.editing{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .ge-goal .inp[readonly]{background:transparent;border-color:transparent;padding-inline-start:0}
 .goal-edit .btn.add-src-big{font-size:17px;padding:11px 15px;border-radius:13px}
-@media (max-width:767px){ .goal-edit .btn.add-src-big{font-size:17px;padding:11px 15px;width:100%} }
+/* الموبايل: صف الهدف بياخد عرض الشاشة — الرقم والزراير في سطر، والهدف ومصادره
+   وزرار «+ ضيف مصدر للهدف ده» في سطر تحته بعرض الصفحة زي «ضيف هدف لليوم ده». */
+@media (max-width:767px){
+  .goal-edit{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"num main" "num acts";align-items:start;gap:8px 10px}
+  .goal-edit>.gnum{grid-area:num;margin-top:6px}
+  .goal-edit>.ge-main{grid-area:main;min-width:0;width:100%}
+  .goal-edit>.goal-acts{grid-area:acts;justify-self:start;display:flex;gap:8px;margin:0}
+  .goal-edit .inp{width:100%}
+  .goal-edit .btn.add-src-big{font-size:16px;padding:13px 15px;width:100%;white-space:nowrap}
+}
 /* فورم تعديل المصدر: بيفتح تحت المصدر نفسه */
 .src-edit{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);display:grid;gap:10px}
 .src-edit .field{margin:0}

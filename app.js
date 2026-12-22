@@ -1696,6 +1696,11 @@ const BICON = {
   file: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M8 8.5L12 4.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11A1.5 1.5 0 0 0 19 18.5V16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   clear: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 5 5-6 6H6a2 2 0 0 1-2-2v-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 6.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   play: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  circle: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  half: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.8a7.2 7.2 0 0 1 0 14.4z" fill="currentColor"/></svg>',
+  filter: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  home: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2L12 4.5l8 6.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 10.5V19h11v-8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
+  book: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h5.2a2 2 0 0 1 2 2V19a1.8 1.8 0 0 0-1.8-1.8H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 5.5h-5.2a2 2 0 0 0-2 2V19a1.8 1.8 0 0 1 1.8-1.8H19z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   unlock: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.6" y="10.6" width="14.8" height="9.6" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.2-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="15.4" r="1.4" fill="currentColor"/></svg>',
   pause: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/></svg>',
   dl: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v8.5M8 9.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 15.5V18a1.6 1.6 0 0 0 1.6 1.6h10.8A1.6 1.6 0 0 0 19 18v-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -1720,6 +1725,12 @@ function btnIconFor(txt) {
   if (/^(تنشيط|رجّعه|رجعه)/.test(t)) return BICON.on;
   if (/^(تعطيل|عطّل|عطل)/.test(t)) return BICON.off;
   if (/^فك القفل/.test(t)) return BICON.unlock;
+  if (/^لسه$/.test(t)) return BICON.circle;
+  if (/^شغال عليه/.test(t)) return BICON.half;
+  if (/^خلص$/.test(t)) return BICON.save;
+  if (/^فلتر/.test(t)) return BICON.filter;
+  if (/^ارجع للرئيسية/.test(t)) return BICON.home;
+  if (/^مصادر التعلّم/.test(t)) return BICON.book;
   if (/^(حفظ|احفظ|أيوه، احفظ|تأكيد|أكد|موافق|تمام)/.test(t)) return BICON.save;
   if (/^(حدّث|حدث|تحديث)/.test(t)) return BICON.reset;
   if (/^(تحميل|نزّل|نزل)/.test(t)) return BICON.dl;
@@ -2228,92 +2239,12 @@ function showTempPin(name, pin) {
   };
 }
 
-/* ---------- سجل التدقيق ---------- */
-const AUD_TBL = { members: 'الأعضاء', progress: 'التقدّم', day_tasks: 'أهداف الأيام', resources: 'المصادر', platforms: 'المنصات' };
-const AUD_OP = { INSERT: 'إضافة', UPDATE: 'تعديل', DELETE: 'حذف' };
-const AUD_COL = {
-  name: 'الاسم', goals: 'الأهداف', states: 'التقدّم', disabled: 'تعطيل الحساب',
-  needs_pin: 'الرقم السري', pin_hash: 'الرقم السري', failed_attempts: 'محاولات الدخول',
-  locked_until: 'قفل الحساب', is_admin: 'أدمن', title: 'اسم المصدر', kind: 'النوع',
-  category: 'التصنيف', day: 'اليوم', topic: 'الهدف', url: 'الرابط', body: 'النص',
-  path: 'الملف', meta: 'الوصف', last_active: 'آخر دخول'
-};
-const __audit = { rows: [], members: [], loaded: false };
-
-async function loadAudit() {
-  const host = $('#auditHost');
-  if (!host) return;
-  host.innerHTML = '<p class="loading">بيحمّل السجل…</p>';
-  const r = await DB.admin.audit(500).catch(() => null);
-  if (!r) {
-    host.innerHTML = `<div class="empty"><b>سجل التدقيق لسه مش متفعّل</b><p>نفّذ ملف 01-audit-log.sql في Supabase، وبعدها اضغط «حدّث».</p></div>`;
-    return;
-  }
-  if (!r.ok) {
-    host.innerHTML = `<div class="empty"><b>مش قادر أقرا السجل</b><p>${esc(r.error === 'forbidden' ? 'مش عندك صلاحية.' : 'جرّب تحديث الصفحة.')}</p></div>`;
-    return;
-  }
-  __audit.rows = r.rows || [];
-  __audit.loaded = true;
-  paintAudit();
-}
-
-function paintAudit() {
-  const host = $('#auditHost');
-  if (!host) return;
-  const sel = $('#auditMember'), fromEl = $('#auditFrom'), toEl = $('#auditTo');
-  const mid = sel ? sel.value : '';
-  const from = fromEl && fromEl.value ? new Date(fromEl.value + 'T00:00:00') : null;
-  const to = toEl && toEl.value ? new Date(toEl.value + 'T23:59:59') : null;
-  const nameOf = id => { const m = (__audit.members || []).find(x => x.id === id); return m ? m.name : ''; };
-  let rows = (__audit.rows || []).slice();
-  if (mid) rows = rows.filter(x => x.member === mid);
-  if (from) rows = rows.filter(x => x.at && new Date(x.at) >= from);
-  if (to) rows = rows.filter(x => x.at && new Date(x.at) <= to);
-  rows.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
-  if (!rows.length) { host.innerHTML = `<div class="empty"><b>مفيش حركات في الفترة دي</b><p>جرّب فلتر تاني أو اضغط «حدّث».</p></div>`; return; }
-  const view = rows.slice(0, 300).map(x => {
-    const changed = (Array.isArray(x.changed) ? x.changed : [])
-      .filter(c => c !== 'updated_at' && c !== 'last_active')
-      .map(c => AUD_COL[c] || c);
-    const who = x.member ? (nameOf(x.member) || 'عضو محذوف') : '';
-    return { at: fmtWhen(x.at), op: AUD_OP[x.op] || x.op, tbl: AUD_TBL[x.tbl] || x.tbl, who: who || '—', ch: changed.length ? changed.slice(0, 6).join('، ') : '—' };
-  });
-  const tr = view.map(v => `<tr><td>${v.at}</td><td>${esc(v.op)}</td><td>${esc(v.tbl)}</td><td>${esc(v.who)}</td><td>${esc(v.ch)}</td></tr>`).join('');
-  /* الموبايل بيعرض كروت — جدول اللوحة مخفي تحت ٧٦٨ بكسل */
-  const cards = view.map(v => `<div class="acard">
-      <div class="acard-top"><b>${esc(v.op)} · ${esc(v.tbl)}</b><span class="badge-s ok">${esc(v.at)}</span></div>
-      <dl><dt>العضو</dt><dd>${esc(v.who)}</dd><dt>الحقول</dt><dd>${esc(v.ch)}</dd></dl>
-    </div>`).join('');
-  host.innerHTML = `<div class="atable-wrap"><table class="atable"><thead><tr><th>الوقت</th><th>العملية</th><th>الجدول</th><th>العضو</th><th>الحقول اللي اتغيرت</th></tr></thead><tbody>${tr}</tbody></table></div><div class="acards">${cards}</div><p class="muted" style="font-size:13px">الأحدث الأول — بيظهر آخر ${AR(Math.min(rows.length, 300))} حركة.</p>`;
-}
-
-async function renderAudit(members) {
-  const host = $('#auditHost');
-  if (!host) return;
-  __audit.members = members || [];
-  const sel = $('#auditMember');
-  if (sel && sel.dataset.filled !== '1') {
-    sel.innerHTML = '<option value="">كل الأعضاء</option>' +
-      (members || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-    sel.dataset.filled = '1';
-    sel.onchange = paintAudit;
-  }
-  const fromEl = $('#auditFrom'), toEl = $('#auditTo'), btn = $('#auditRefresh');
-  if (fromEl) fromEl.onchange = paintAudit;
-  if (toEl) toEl.onchange = paintAudit;
-  if (btn) btn.onclick = () => loadAudit();
-  if (!__audit.loaded) await loadAudit();
-  else paintAudit();
-}
-
 async function renderMembers() {
   const host = $('#membersHost');
   let members = [];
   try { members = await DB.admin.members(); } catch (e) { members = []; }
   if (!members.length) {
     host.innerHTML = `<div class="empty"><div class="ico">◔</div><b>مفيش حد سجل لسه</b><p>ابعت لينك الجروب للناس، وأول ما يسجلوا هيظهروا هنا.</p></div>`;
-    await renderAudit([]);
     return;
   }
   members.sort((a, b) => (b.doneCount || 0) - (a.doneCount || 0));
@@ -2434,7 +2365,6 @@ async function renderMembers() {
     if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
     toast('التصفير لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
   }, { title: 'تأكيد تصفير الرقم السري', detail: 'الرقم القديم هيتلغى، وهتاخد رقم مؤقت جديد وتقوله للعضو' }));
-  await renderAudit(members);
 }
 
 /* ---------- boot ---------- */
