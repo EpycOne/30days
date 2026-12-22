@@ -1110,7 +1110,7 @@ function libCard(it) {
       <audio controls preload="none" src="${esc(u)}" style="width:100%;margin-top:10px"></audio>
       <div style="margin-top:8px"><a class="go" href="${esc(u)}" target="_blank" rel="noopener">افتح في تاب جديد</a></div></article>`;
   }
-  return `<a class="res-row" href="${esc(it.url)}" target="_blank" rel="noopener">
+  return `<a class="res-row" href="${esc(safeUrl(it.url) || '#')}" target="_blank" rel="noopener">
     <div class="res-ico ${k.c}">${k.t}</div>
     <div class="t"><b>${esc(it.title)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}${it.topic ? `<span>${esc(it.topic)}</span>` : ''}</div>
     <span class="go">${k.act}</span></a>`;
