@@ -476,7 +476,11 @@ async function pageIndex() {
   }
   const qs = new URLSearchParams(location.search);
   if (!me && qs.get('join')) openAuth('join');
-  else if (!me && qs.get('login')) openAuth('login');
+  else if (!me && qs.get('login')) {
+    const note = $('#loginNotice');
+    if (note) note.hidden = false;
+    openAuth('login');
+  }
 }
 
 /* ---------- progress ---------- */

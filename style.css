@@ -1033,3 +1033,8 @@ body.modal-open{overflow:hidden}
   .join-cta .btn.cta-big{width:100%;font-size:20px;padding:18px 22px;min-height:60px}
 }
 
+
+/* ===== تنبيه «سجل دخول الأول» على الرئيسية ===== */
+.login-note{display:flex;align-items:center;gap:10px;background:#2a2318;border:1px solid #5a4525;color:var(--warn);border-radius:14px;padding:13px 16px;font-size:15px;font-weight:800;line-height:1.7;margin:18px 0 4px}
+.login-note[hidden]{display:none}
+.login-note .bi{width:20px;height:20px;flex:0 0 auto}
