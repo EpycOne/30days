@@ -336,6 +336,10 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .savebar[hidden]{display:none}
 .savebar .btn{flex:1 1 0;min-width:0;padding:12px 10px;font-size:15px;white-space:nowrap}
 @media (max-width:360px){ .savebar .btn{font-size:14px;padding:11px 8px} }
+/* أسهم زراير التنقل بين الأيام: شيفرون واحد، والتاني نفس الشكل متقلوب */
+#prevDay,#nextDay{gap:6px}
+.nav-chev{width:16px;height:16px;flex:0 0 auto;display:inline-block;vertical-align:-.14em}
+.nav-chev.flip{transform:scaleX(-1)}
 .daynow{display:flex;align-items:baseline;gap:8px;background:#132a24;border:1px solid #2a6b53;border-radius:16px;padding:10px 18px}
 .daynow span{font-size:18px;line-height:1;color:var(--accent)}
 .daynow b{font-size:28px;line-height:1.1;font-weight:800;color:var(--accent)}

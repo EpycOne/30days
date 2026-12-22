@@ -1415,7 +1415,13 @@ function wireAdminSectionNav() {
 async function adminPanel() {
   await loadLib();
   const tasks = await DB.admin.tasks().catch(() => ({}));
-  let day = 1;
+  /* اليوم اللي الصفحة بتفتح عليه: ?day=NN أو #dNN، وإلا الأول */
+  let day = (() => {
+    const q = Number(new URLSearchParams(location.search).get('day'));
+    const h = (location.hash || '').match(/^#d(\d+)$/);
+    const n = (Number.isFinite(q) && q > 0) ? q : (h ? Number(h[1]) : 1);
+    return Math.min(DAYS, Math.max(1, Math.round(n) || 1));
+  })();
   const strip = $('#dayStrip');
 
   /* محرّر الأهداف: صفوف مفتوحة، بتزيد وتقل، والترتيب هو ترتيب الكتابة.
@@ -1795,6 +1801,23 @@ async function adminPanel() {
     paintBar(rows);
   };
 
+  /* زرار السابق/التالي بيتعطّل على أول وآخر يوم — نفس الدالة بتتنادى مع أي رسم للشريط */
+  const syncNav = () => {
+    const p = $('#prevDay'), n = $('#nextDay');
+    if (p) { p.disabled = day <= 1; p.setAttribute('aria-disabled', day <= 1 ? 'true' : 'false'); }
+    if (n) { n.disabled = day >= DAYS; n.setAttribute('aria-disabled', day >= DAYS ? 'true' : 'false'); }
+  };
+  /* على الموبايل الشريط بيسكرول: بنقرّب مربع اليوم المختار للوسط من غير ما نلمس سكرول الصفحة */
+  const centerChip = () => {
+    const chip = strip.querySelector('.dchip.on');
+    if (!chip) return;
+    if (strip.scrollWidth <= strip.clientWidth + 1) return;
+    const cr = chip.getBoundingClientRect(), sr = strip.getBoundingClientRect();
+    if (cr.left >= sr.left && cr.right <= sr.right) return;
+    const before = strip.scrollLeft;
+    strip.scrollLeft = before + ((cr.left - sr.left) - (sr.width - cr.width) / 2);
+    if (strip.scrollLeft === before) strip.scrollLeft = before - ((cr.left - sr.left) - (sr.width - cr.width) / 2);
+  };
   const paintStrip = () => {
     strip.innerHTML = '';
     for (let d = 1; d <= DAYS; d++) {
@@ -1807,6 +1830,8 @@ async function adminPanel() {
       strip.appendChild(el);
     }
     $('#dayNow').textContent = AR(day);
+    syncNav();
+    centerChip();
   };
   const loadDay = () => {
     const t = tasks[day] || { goals: [], sources: [] };
@@ -1911,7 +1936,7 @@ async function adminPanel() {
   const goDay = (d) => {
     if (!d || d === day || d < 1 || d > DAYS) return;
     stashDay();
-    day = d; loadDay();
+    day = d; loadDay(); paintStrip();
   };
 
   ['input', 'change'].forEach(ev => $('#goalsEdit').addEventListener(ev, refreshRowState));
