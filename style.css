@@ -1064,6 +1064,17 @@ body[data-page="index"] .fact{display:flex;flex-direction:column;align-items:cen
 body[data-page="index"] .fact b{display:block;margin:0}
 body[data-page="index"] .fact span{display:block}
 
+/* ===== لوحة الإدارة: نص الهدف +٥٠٪ (١٦ ← ٢٤) والرقم أبيض ===== */
+body[data-page="admin"] .goal-edit .ge-goal textarea[data-goal]{font-size:24px;line-height:1.6}
+body[data-page="admin"] .goal-edit>.gnum{color:var(--text)}
+
+/* ===== لوحة الإدارة: أسماء الأعضاء أبيض +٥٠٪ (١٥ ← ٢٢٫٥) بدون زيادة حشو ===== */
+body[data-page="admin"] .atable td b.who-name{font-size:22.5px;color:var(--text)}
+body[data-page="admin"] .acard-top b.who-name{font-size:25.5px;color:var(--text)}
+
+/* ===== لوحة الإدارة: اسم المصدر المحفوظ +٢٥٪ (١٦ ← ٢٠) ===== */
+body[data-page="admin"] #libAdmin .res-row .t b{font-size:20px}
+
 /* ===== الرئيسية: عناوين السكاشن أبيض (الأخضر للزراير والتمام بس) ===== */
 body[data-page="index"] main section h2{color:var(--text)}
 body[data-page="index"] #joinCta .who-name{color:var(--text)}
