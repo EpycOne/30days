@@ -41,7 +41,8 @@
       <p class="journey-sub">سبع مشاهد، ١٥ دقيقة. واحد بدأ من الصفر ما يعرفش حاجة عن المجال، ومشي الـ٣٠ يوم كلهم. اسمعها قبل ما تبدأ — هتوفر عليك وقت كتير.</p>
       <audio id="journeyAudio" preload="metadata" controls src="alrehla.mp3"></audio>
       <div class="journey-acts">
-        <button class="btn" id="journeyPlay" type="button"><span id="journeyLbl">اسمع الرحلة</span><span class="journey-len" id="journeyLen" style="margin-inline-start:10px;opacity:.85;font-weight:700">١٥ دقيقة</span></button>
+        <button class="btn" id="journeyPlay" type="button">اسمع الرحلة</button>
+        <span class="journey-len" id="journeyLen">١٥ دقيقة</span>
       </div>
     </div>
   </section>
@@ -96,13 +97,12 @@
 <script src="db.js?v=4dc909a9"></script>
 <script src="app.js?v=f382e29d"></script>
 <script>
-/* بلوك «الرحلة»: زرار واحد زي باقي زراير التشغيل في الموقع —
-   رمز المثلث + «اسمع الرحلة» + المدة «١٥ دقيقة» جوه الزرار نفسه.
-   الوقت التفصيلي (١٤:٥٣) مش بيتعرض في أي مكان، المشغل نفسه بيوضّحه. */
+/* بلوك «الرحلة»: الزرار زي أي زرار في الموقع — رمز المثلث + «اسمع الرحلة».
+   وجنبه بره الزرار تلميح «١٥ دقيقة» بس. الوقت التفصيلي (١٤:٥٣) مش بيتعرض
+   في أي مكان، المشغل نفسه بيوضّحه. */
 (function () {
   var a = document.getElementById('journeyAudio'), b = document.getElementById('journeyPlay');
-  var lbl = document.getElementById('journeyLbl');
-  if (!a || !b || !lbl) return;
+  if (!a || !b) return;
   var ICON_PLAY = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5l10 6.5-10 6.5v-13z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   var ICON_PAUSE = '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1.4" fill="currentColor"/></svg>';
   var setIcon = function (svg) {
@@ -113,8 +113,8 @@
   setIcon(ICON_PLAY);
   b.dataset.iconized = '1';
   b.addEventListener('click', function () { if (a.paused) { a.play(); } else { a.pause(); } });
-  a.addEventListener('play', function () { lbl.textContent = 'وقّف الرحلة'; setIcon(ICON_PAUSE); });
-  a.addEventListener('pause', function () { lbl.textContent = 'اسمع الرحلة'; setIcon(ICON_PLAY); });
+  a.addEventListener('play', function () { b.firstChild.textContent = 'وقّف الرحلة'; setIcon(ICON_PAUSE); });
+  a.addEventListener('pause', function () { b.firstChild.textContent = 'اسمع الرحلة'; setIcon(ICON_PLAY); });
 })();
 </script>
 </body>
