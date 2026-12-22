@@ -370,17 +370,10 @@ window.DB = (() => {
         return r && r.id ? r : null;
       },
       async join(name, pin, code) {
-        /* كود الدعوة بيتبعت لو المستخدم كتبه. لو الدالة على القاعدة لسه بنسختها
-           القديمة (من غير p_code) النداء بيرجع خطأ، فبنعيد من غير الكود عشان
-           التسجيل ما يقفش قبل ما الـSQL يتنفّذ. */
+        /* كود الدعوة بيتبعت دايماً، حتى لو فاضي — القاعدة هي اللي بتقرر
+           تقبله أو ترفضه (bad_code)، ومفيش أي مسار تاني بيبعت من غير الكود. */
         const c = String(code == null ? '' : code).trim();
-        let r = null;
-        if (c) {
-          try { r = await rpc('join_member', { p_name: name.trim(), p_pin: pin, p_code: c }); }
-          catch (e) { r = await rpc('join_member', { p_name: name.trim(), p_pin: pin }); }
-        } else {
-          r = await rpc('join_member', { p_name: name.trim(), p_pin: pin });
-        }
+        const r = await rpc('join_member', { p_name: name.trim(), p_pin: pin, p_code: c });
         if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
         writeSession({ id: r.id, name: r.name, token: r.token });
         return { ok: true, member: { id: r.id, name: r.name, doneCount: 0, isAdmin: !!r.isAdmin } };
