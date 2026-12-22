@@ -224,6 +224,24 @@ async function pinGateCheck() {
   return acc;
 }
 
+/* ---------- رابط جروب الواتس ----------
+   سطر واحد بس: حط اللينك هنا وهو هيركب على زرار «واتساب» في كل الصفحات.
+   وهو فاضي، الزرار مش بيعمل حاجة (ومش بيودّي لمكان فاضي). */
+const WHATSAPP_GROUP_URL = '';
+function wireWhatsApp() {
+  const links = $$('.nav-wa');
+  if (!links.length) return;
+  links.forEach(a => {
+    if (WHATSAPP_GROUP_URL) {
+      a.href = WHATSAPP_GROUP_URL;
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    } else {
+      a.addEventListener('click', e => { e.preventDefault(); toast('لينك جروب الواتس لسه مش متحدد'); });
+    }
+  });
+}
+
 /* ---------- modal ---------- */
 function modal(html) {
   let ov = $('#overlay');
@@ -2573,6 +2591,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }));
     }).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
+  wireWhatsApp();
   if (new URLSearchParams(location.search).get('demo') && DB._seed) { try { await DB._seed(); } catch (e) { } }
   try {
     if (page === 'index') await pageIndex();

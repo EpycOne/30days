@@ -207,6 +207,21 @@ td{padding:8px 0}
 .res-row .go{font-size:13px;font-weight:800;color:var(--accent);white-space:nowrap}
 
 footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size:13px;color:var(--muted)}
+/* فوتر الصفحات: كتلة واحدة في نص الصفحة، سطرين فوق بعض */
+.site-foot{padding-bottom:88px}
+.foot-note{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 12px}
+.foot-block{display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:14px;border-top:1px solid var(--line);text-align:center}
+.foot-brand{margin:0;font-size:15px;font-weight:900;color:var(--text);line-height:1.5}
+.foot-copy{margin:0;font-size:12px;font-weight:400;color:var(--muted);line-height:1.7;text-align:center}
+@media (max-width:640px){
+  .foot-block{gap:4px}
+  .foot-brand{font-size:15px}
+  .foot-copy{font-size:11.5px}
+}
+/* زرار جروب الواتس في الناف بار — برتقالي عشان يبان إنه حاجة تانية */
+.nav a.nav-wa{color:#f0a83a;border:1px solid #5a4525;background:#2a2318;display:inline-flex;align-items:center;gap:6px;font-weight:800}
+.nav a.nav-wa:hover{border-color:#f0a83a;color:#ffc266}
+.nav a.nav-wa .bi{width:1.15em;height:1.15em}
 
 /* ===== responsive ===== */
 @media (max-width:767px){
