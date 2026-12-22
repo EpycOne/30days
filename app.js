@@ -1297,6 +1297,14 @@ async function adminPanel() {
     };
   }).filter(x => x && (x.mode === 'lib' || x.title));
 
+  /* الهدف بقى بيتكست في سطرين لو طويل — بنظبّط ارتفاعه على محتواه */
+  const fitGoalBoxes = (root) => {
+    $$('[data-goal]', root || document).forEach(el => {
+      if (el.tagName !== 'TEXTAREA') return;
+      el.style.height = 'auto';
+      el.style.height = Math.max(24, el.scrollHeight) + 'px';
+    });
+  };
   const paintGoalsRaw = (goals, sources) => {
     const box = $('#goalsEdit');
     if (!box) return;
@@ -1315,7 +1323,7 @@ async function adminPanel() {
         <span class="gnum">${AR(i + 1)}</span>
         <div class="ge-main">
           <div class="ge-goal">
-            <input class="inp" data-goal value="${esc(g)}" placeholder="اكتب الهدف…" autocomplete="off" readonly>
+            <textarea class="inp" data-goal rows="1" readonly spellcheck="false">${esc(g)}</textarea>
             <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
           </div>
           <div class="ge-src ge-src-lib">${srcLine}</div>
@@ -1330,6 +1338,8 @@ async function adminPanel() {
         </span>
       </div>`;
     }).join('');
+
+    fitGoalBoxes(box);
 
     /* ---------- الهدف: فورم بينزل تحت الهدف، تأكيد أو إلغاء، وحذف ---------- */
     const savedGoals = () => ((tasks[day] || {}).goals || []).slice();

@@ -251,12 +251,19 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
 .goal-edit .btn.add-src-big{font-size:17px;padding:11px 15px;border-radius:13px}
 /* الموبايل: صف الهدف بياخد عرض الشاشة — الرقم والزراير في سطر، والهدف ومصادره
    وزرار «+ ضيف مصدر للهدف ده» في سطر تحته بعرض الصفحة زي «ضيف هدف لليوم ده». */
+/* الهدف: بيتكست في أكتر من سطر بدل ما يتقص */
+.ge-goal textarea[data-goal]{resize:none;overflow:hidden;padding:0;background:transparent;border-color:transparent;line-height:1.65;min-height:0}
 @media (max-width:767px){
-  .goal-edit{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"num main" "num acts";align-items:start;gap:8px 10px}
-  .goal-edit>.gnum{grid-area:num;margin-top:6px}
-  .goal-edit>.ge-main{grid-area:main;min-width:0;width:100%}
-  .goal-edit>.goal-acts{grid-area:acts;justify-self:start;display:flex;gap:8px;margin:0}
-  .goal-edit .inp{width:100%}
+  /* الموبايل: الاسم في سطر لوحده كامل، والزراير تحته، والمصادر وزرار الإضافة بعرض الشاشة */
+  .goal-edit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px 10px}
+  .goal-edit>.ge-main{display:contents}
+  .goal-edit>.gnum{grid-column:1;grid-row:1;margin-top:6px}
+  .goal-edit>.ge-main>.ge-goal{grid-column:2;grid-row:1;min-width:0}
+  .goal-edit>.goal-acts{grid-column:2;grid-row:2;justify-self:start;display:flex;gap:8px;margin:0}
+  .goal-edit>.ge-main>.ge-src{grid-column:1 / -1;grid-row:3}
+  .goal-edit>.ge-main>.ge-staged{grid-column:1 / -1;grid-row:4}
+  .goal-edit>.ge-main>.ge-srcadd{grid-column:1 / -1;grid-row:5}
+  .goal-edit>.ge-main>.goal-edit-form{grid-column:1 / -1;grid-row:6}
   .goal-edit .btn.add-src-big{font-size:16px;padding:13px 15px;width:100%;white-space:nowrap}
 }
 /* فورم تعديل المصدر: بيفتح تحت المصدر نفسه */
