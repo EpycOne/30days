@@ -365,7 +365,7 @@ async function pageProgress() {
     const podHost = EPISODES[D]
       ? `<div class="podline">
            <button class="btn ghost sm pod-link" type="button" id="podBtn">البودكاست</button>
-           <div class="podbox" id="podHost" hidden><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
+           <div class="podbox" id="podHost"><audio controls preload="metadata" src="audio-d${D}.mp3"></audio></div>
          </div>`
       : '';
 
@@ -438,7 +438,6 @@ async function pageProgress() {
     if (podBtn && podBox) {
       const player = podBox.querySelector('audio');
       podBtn.onclick = () => {
-        podBox.hidden = false;
         if (player) {
           if (player.paused) { const p = player.play(); if (p && p.catch) p.catch(() => { }); }
           else player.pause();
