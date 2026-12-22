@@ -278,6 +278,9 @@ window.DB = (() => {
           try { return await rpc('admin_set_member_disabled', { p_token: token(), p_id: id, p_disabled: !!disabled }); }
           catch (e) { return { ok: false, error: 'needs_sql' }; }
         },
+        async revokeSession(id) {
+          return rpc('admin_revoke_session', { p_token: token(), p_id: id });
+        },
         async deleteMember(id) {
           try { return await rpc('admin_delete_member', { p_token: token(), p_id: id }); }
           catch (e) { return { ok: false, error: 'needs_sql' }; }
@@ -594,6 +597,8 @@ window.DB = (() => {
           try { return await rpc('admin_delete_member', { p_token: token(), p_id: id }); }
           catch (e) { return { ok: false, error: 'needs_sql' }; }
         },
+        /* إلغاء جلسات عضو: بيلفّ التوكن على القاعدة فكل أجهزته تخرج */
+        async revokeSession(id) { return rpc('admin_revoke_session', { p_token: token(), p_id: id }); },
         async resetPin(id) { return rpc('admin_reset_pin', { p_token: token(), p_member_id: id }); },
         /* فك القفل: بيرجّع {ok:true} وبيصفّر المحاولات. لو الدالة لسه مش على القاعدة النداء بيرمي خطأ. */
         async unlock(id) { return rpc('admin_unlock_member', { p_token: token(), p_member_id: id }); },

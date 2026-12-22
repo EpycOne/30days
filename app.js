@@ -420,6 +420,7 @@ const ERRS = {
   too_many: 'التسجيل مقفول دلوقتي — جرّب تاني بعد شوية.',
   locked: 'جرّبت كتير. استنى ١٠ دقايق وجرب تاني.',
   disabled: 'حسابك متوقف. كلّم أدمن المجموعة عشان يرجّعه.',
+  rate_limited: 'محاولات كتير من الجهاز ده. استنى ربع ساعة وجرّب تاني.',
   failed: 'حصلت مشكلة، جرّب تاني.'
 };
 
@@ -2565,6 +2566,7 @@ async function renderMembers() {
         <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'ترجيع الحساب' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
+        <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
         <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </td>
@@ -2577,6 +2579,7 @@ async function renderMembers() {
         <button class="btn ghost sm" data-rename="${m.id}">تغيير الاسم</button>
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
+        <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
         <button class="btn ghost sm btn-red" data-reset="${m.id}">تصفير الرقم السري</button>
       </div>
@@ -2651,6 +2654,17 @@ async function renderMembers() {
     if (r && r.error) { toast('مش حصل: ' + errMsg(r.error)); return; }
     toast('فك القفل لسه مش متفعّل على القاعدة — نفّذ 03-admin-unlock-and-pin.sql الأول.');
   });
+  /* إلغاء الجلسات: بيلفّ توكن العضو فكل أجهزته تخرج، وبيدخل تاني بالاسم والرقم */
+  $$('[data-revoke]').forEach(b => b.onclick = () => askDelete(b, async () => {
+    const id = b.dataset.revoke;
+    const m = members.find(x => x.id === id);
+    b.disabled = true;
+    const r = await DB.admin.revokeSession(id).catch(() => null);
+    b.disabled = false;
+    if (r && r.ok) { toast('اتلغت جلسات ' + (m ? m.name : 'العضو') + ' — لازم يدخل تاني'); return; }
+    toast('مش حصل: ' + errMsg(r && r.error));
+  }, { title: 'تأكيد إلغاء الجلسات', detail: 'كل الأجهزة اللي داخلة بالحساب ده هتخرج، وهو هيدخل تاني بنفس الاسم والرقم السري' }));
+
   $$('[data-del]').forEach(b => b.onclick = () => askDelete(b, async () => {
     const id = b.dataset.del;
     const m = members.find(x => x.id === id);
