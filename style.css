@@ -1077,4 +1077,4 @@ body[data-page="admin"] #libAdmin .res-row .t b{font-size:20px}
 
 /* ===== الرئيسية: عناوين السكاشن أبيض (الأخضر للزراير والتمام بس) ===== */
 body[data-page="index"] main section h2{color:var(--text)}
-body[data-page="index"] #joinCta .who-name{color:var(--text)}
+body[data-page="index"] #joinCta .who-name{color:var(--accent)}
