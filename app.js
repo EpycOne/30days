@@ -1910,12 +1910,10 @@ async function adminPanel() {
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
       const hint = n ? `${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة` : 'مفيش مصادر لسه';
       const open = GE_OPEN.has(day + ':' + i);
-      /* هدف مفيهوش مصادر: السهم شكل تنبيه بس — مفيش فتح/قفل، وكل الزراير ظاهرة على طول */
-      const isEmpty = !n;
       return `
-      <div class="goal-edit${n ? '' : ' miss'}${open || isEmpty ? ' open' : ''}" data-i="${i}"${isEmpty ? ' data-empty="1"' : ''}>
+      <div class="goal-edit${n ? '' : ' miss'}${open ? ' open' : ''}" data-i="${i}">
         <div class="ge-head">
-          <button class="ge-toggle" type="button" aria-expanded="${open || isEmpty ? 'true' : 'false'}" aria-controls="gebody-${i}">
+          <button class="ge-toggle" type="button" aria-expanded="${open ? 'true' : 'false'}" aria-controls="gebody-${i}">
             <span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
             <span class="gnum">${AR(i + 1)}</span>
           </button>
@@ -1929,7 +1927,7 @@ async function adminPanel() {
             <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
           </span>
         </div>
-        <div class="ge-main" id="gebody-${i}"${open || isEmpty ? '' : ' hidden'}>
+        <div class="ge-main" id="gebody-${i}"${open ? '' : ' hidden'}>
           <div class="ge-src ge-src-lib">${srcLine}</div>
           <div class="ge-staged" data-staged></div>
           <div class="ge-srcadd">
@@ -1948,7 +1946,7 @@ async function adminPanel() {
 
     /* فتح وقفل الهدف: من شريط العنوان أو السهم بس — الدوس على الاسم أو أزرار التعديل ميعملش حاجة */
     const toggleGoalRow = (row) => {
-      if (!row || row.dataset.empty === '1') return;
+      if (!row) return;
       const btn = row.querySelector('.ge-toggle');
       const body = row.querySelector('.ge-main');
       if (!btn || !body) return;
@@ -1963,6 +1961,7 @@ async function adminPanel() {
       const row = h.closest('.goal-edit');
       if (!row || row.dataset.editing === '1') return;
       if (ev.target.closest('.goal-acts') || ev.target.closest('.ge-edit-acts')) return;
+      if (ev.target.closest('.gsrc-miss')) return;   /* شارة التحذير مش زرار */
       toggleGoalRow(row);
     }));
 

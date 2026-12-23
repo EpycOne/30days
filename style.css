@@ -1236,7 +1236,7 @@ body[data-page="admin"] .ge-edit-acts{align-self:center}
 body[data-page="admin"] .goal-edit[data-editing="1"] .ge-hint{display:none}
 body[data-page="admin"] .goal-edit[data-editing="1"] .ge-titlewrap{align-self:center}
 body[data-page="admin"] .goal-acts[hidden]{display:none}
-body[data-page="admin"] .goal-edit:not(.open):not([data-empty="1"]) .goal-acts{display:none}
+body[data-page="admin"] .goal-edit:not(.open) .goal-acts{display:none}
 @media (max-width:767px){
   body[data-page="admin"] .ge-head{flex-wrap:wrap;gap:6px 8px}
   /* وقت التعديل: الخانة و✓/✕ في سطر واحد على الموبايل كمان */
@@ -1266,9 +1266,13 @@ body[data-page="admin"] #resForm textarea.inp{resize:none;overflow:hidden}
 body[data-page="admin"] .nav a{font-size:14px;padding:8px 11px}
 @media (max-width:767px){body[data-page="admin"] .nav a{font-size:13px;padding:7px 10px}}
 
-/* هدف مفيهوش مصادر: السهم شكل تنبيه مش زرار — مفيش pointer ومفيش دوس */
-body[data-page="admin"] .goal-edit[data-empty="1"] .ge-head,
-body[data-page="admin"] .goal-edit[data-empty="1"] .ge-toggle,
-body[data-page="admin"] .goal-edit[data-empty="1"] .ge-name,
-body[data-page="admin"] .goal-edit[data-empty="1"] .ge-hint{cursor:default}
-body[data-page="admin"] .goal-edit[data-empty="1"] .ge-toggle{pointer-events:none}
+/* عناصر التحذير والمعلومات مش أزرار: مؤشر عادي بدل الإيد/المؤشر النصّي */
+body[data-page="admin"] .gsrc-miss,
+body[data-page="admin"] .muted,
+body[data-page="admin"] .note,
+body[data-page="admin"] .srcbar-total,
+body[data-page="admin"] .srcbar-miss,
+body[data-page="admin"] .err,
+body[data-page="admin"] .empty,
+body[data-page="admin"] .loading,
+body[data-page="admin"] .lib-head{cursor:default}
