@@ -406,7 +406,7 @@ function ytMount(box) {
   if (!box || box.dataset.ytOn) return;
   box.dataset.ytOn = '1';
   const id = box.dataset.yt || YT_ID;
-  box.innerHTML = `<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1" title="${YT_TITLE}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  box.innerHTML = `<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&vq=hd720" title="${YT_TITLE}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 function wireYt(root) {
   $$('[data-yt]', root || document).forEach(box => {
@@ -415,10 +415,16 @@ function wireYt(root) {
     box.onclick = () => ytMount(box);
   });
 }
+/* نافذة الفيديو: عريضة على الديسكتوب (الفيديو يتعرض بجودة 720) وبتفضل معقولة على الموبايل */
+function wideSheet() {
+  const sh = document.querySelector('#overlay .sheet');
+  if (sh) sh.classList.add('sheet-video');
+}
 function openHowTo() {
   modal(`<h3 id="mTitle">إزاي تستعمل الموقع؟</h3>
     <p class="sub">دقيقة واحدة تشرح الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</p>
     ${ytBoxMarkup()}`);
+  wideSheet();
   wireYt(document);
 }
 /* نافذة أول زيارة بعد التسجيل — مرة واحدة في عمر العضو، والحالة محفوظة على سجله
@@ -434,6 +440,7 @@ function maybeWelcome(me) {
       <button class="btn" id="wWatch">اتفرج على الفيديو</button>
       <button class="btn ghost" id="wStart">ابدأ اليوم الأول</button>
     </div>`);
+  wideSheet();
   wireYt(document);
   const w = $('#wWatch'), st = $('#wStart');
   if (w) w.onclick = () => { ytMount($('#overlay .ytbox')); w.hidden = true; };

@@ -1119,6 +1119,10 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 .ytbox:hover .ytplay{transform:scale(1.06);background:rgba(14,18,24,.88)}
 .ytbox .ytplay svg{width:30px;height:30px;margin-inline-start:3px}
 .ytframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+/* نافذة الفيديو: عريضة على الديسكتوب عشان الفيديو يتعرض بجودة عالية (٧٢٠) */
+.sheet.sheet-video{max-width:min(1280px,94vw)}
+.sheet.sheet-video .ytbox{margin-top:4px}
+@media (max-width:767px){ .sheet.sheet-video{max-width:96vw;padding:16px} }
 .howto-row{margin:0 0 18px}
 /* زرار «إزاي تستعمل الموقع؟»: نفس حجم سطر «٠ يوم خلصته من ٣٠»، زرار أساسي أخضر، والنص يمين والأيقونة على شماله */
 .howto-btn{font-size:clamp(15px,2.25vw,19.5px);font-weight:900;padding:9px 15px;border-radius:11px;display:inline-flex;align-items:center;gap:7px}
