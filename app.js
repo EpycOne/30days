@@ -393,7 +393,7 @@ const closeModal = () => {
 };
 
 /* ---------- فيديو الشرح (YouTube): صورة مصغّرة + زرار، والـiframe بيتحمّل بعد الدوس بس ---------- */
-const YT_ID = 'aFZj2dirA_s';
+const YT_ID = 'KK0v5ZF5dog';
 const YT_TITLE = 'شرح استخدام الموقع في دقيقة';
 function ytBoxMarkup(cls) {
   return `<div class="ytbox${cls ? ' ' + cls : ''}" data-yt="${YT_ID}">
