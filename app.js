@@ -2541,7 +2541,8 @@ function askDelete(btn, run, opts) {
 }
 
 let editingRes = null, editingPath = null, editingUrl = null, editingTopic = null, editingDay = null, libItems = [];
-const libF = { cat: '', kind: '', page: 1 };
+/* فلتر مكتبة الأدمن: kinds مجموعة أنواع (مالتي سيلكت)، ومجموعة فاضية = «الكل» */
+const libF = { cat: '', kinds: new Set(), page: 1 };
 
 function catOptions(selected) {
   return libCats().map(c =>
@@ -2683,7 +2684,8 @@ async function wireResources() {
       return known.concat(rest);
     })();
 
-    const filtered = libItems.filter(it => (!libF.kind || (it.kind || 'link') === libF.kind));
+    /* اتحاد الأنواع المختارة: مفيش اختيار = كل حاجة */
+    const filtered = libItems.filter(it => (!libF.kinds.size || libF.kinds.has(it.kind || 'link')));
     const per = 5;
     const pages = Math.max(1, Math.ceil(filtered.length / per));
     if (libF.page > pages) libF.page = pages;
@@ -2693,8 +2695,8 @@ async function wireResources() {
 
     const fbar = `<div class="libf-adm">
       <div class="chips-row"><span class="lbl">النوع</span>
-        <button type="button" class="chip${libF.kind ? '' : ' on'}" data-lf-kind="">الكل</button>
-        ${kindOpts.map(o => `<button type="button" class="chip${libF.kind === o.k ? ' on' : ''}" data-lf-kind="${esc(o.k)}">${esc(o.t)}</button>`).join('')}
+        <button type="button" class="chip${libF.kinds.size ? '' : ' on'}" data-lf-kind="" aria-pressed="${libF.kinds.size ? 'false' : 'true'}">الكل</button>
+        ${kindOpts.map(o => `<button type="button" class="chip${libF.kinds.has(o.k) ? ' on' : ''}" data-lf-kind="${esc(o.k)}" aria-pressed="${libF.kinds.has(o.k) ? 'true' : 'false'}">${esc(o.t)}</button>`).join('')}
       </div>
     </div>`;
 
@@ -2714,7 +2716,15 @@ async function wireResources() {
       host.innerHTML = fbar + `<div class="res">${slice.map(resRowHtml).join('')}</div>` + pager;
     }
 
-    $$('[data-lf-kind]', host).forEach(b => b.onclick = () => { libF.kind = b.dataset.lfKind; libF.page = 1; paint(false); });
+    /* كل دوسة بتضيف/تشيل نوع، والرسم من الذاكرة (paint(false)) من غير أي نداء سيرفر */
+    $$('[data-lf-kind]', host).forEach(b => b.onclick = () => {
+      const k = b.dataset.lfKind || '';
+      if (!k) libF.kinds.clear();                        /* «الكل» بيلغي كل الاختيارات */
+      else if (libF.kinds.has(k)) libF.kinds.delete(k);  /* شيل النوع */
+      else libF.kinds.add(k);                            /* ضيف النوع */
+      libF.page = 1;                                     /* آخر اختيار فاضي = «الكل» تلقائيًا */
+      paint(false);
+    });
     $$('[data-pg]', host).forEach(b => b.onclick = () => {
       const a = b.dataset.pg;
       if (a === 'first') libF.page = 1;

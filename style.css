@@ -1262,9 +1262,12 @@ body[data-page="admin"] .card.flash{animation:resFlash 1.6s ease-out 1;border-co
 /* مربع النص في بلوك المصادر: مفيش مقبض تكبير، وبيطول نفسه على قد النص (مفيش سكرول داخلي) */
 body[data-page="admin"] #resForm textarea.inp{resize:none;overflow:hidden}
 
-/* لينكات تنقّل لوحة الإدارة: نص أقصر وخط أصغر شوية عشان تتسع في الشريط */
-body[data-page="admin"] .nav a{font-size:14px;padding:8px 11px}
-@media (max-width:767px){body[data-page="admin"] .nav a{font-size:13px;padding:7px 10px}}
+/* لينكات تنقّل لوحة الإدارة: نفس حجم «حسابي» و«خروج» بالظبط — ١٦px ديسكتوب، و١٤.٥px على الموبايل */
+body[data-page="admin"] .nav a{font-size:16px;padding:8px 11px}
+/* من ٧٦٨ لـ١٠٢٣ بادينج أقل شوية عشان اللينكات تفضل في سطر واحد جنب اسم العضو */
+@media (min-width:768px) and (max-width:1023px){body[data-page="admin"] .nav a{padding:8px 8px}}
+@media (max-width:767px){body[data-page="admin"] .nav a{padding:7px 10px}}
+@media (max-width:640px){body[data-page="admin"] .nav a{font-size:14.5px}}
 
 /* عناصر التحذير والمعلومات مش أزرار: مؤشر عادي بدل الإيد/المؤشر النصّي */
 body[data-page="admin"] .gsrc-miss,
