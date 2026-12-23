@@ -894,7 +894,7 @@ function clipNum(x) {
 }
 function clipBtn(v) {
   const s0 = clipNum(v.startSec), e0 = clipNum(v.endSec);
-  return `<button class="btn vid-btn" type="button" data-clip-id="${esc(ytIdFromUrl(v.url))}" data-clip-start="${s0 === null ? '' : s0}" data-clip-end="${e0 === null ? '' : e0}" data-clip-title="${esc(v.title || '')}" data-clip-meta="${esc(v.meta || '')}">افتح الفيديو${BICON.play}</button>`;
+  return `<button class="btn vid-btn" type="button" data-clip-id="${esc(ytIdFromUrl(v.url))}" data-clip-start="${s0 === null ? '' : s0}" data-clip-end="${e0 === null ? '' : e0}" data-clip-title="${esc(v.title || '')}" data-clip-goal="${esc(v.goal || '')}" data-clip-meta="${esc(v.meta || '')}">افتح الفيديو${BICON.play}</button>`;
 }
 function openClip(v) {
   const id = v.id || ytIdFromUrl(v.url);
@@ -902,9 +902,11 @@ function openClip(v) {
   const s0 = clipNum(v.startSec), e0 = clipNum(v.endSec);
   const start = s0;
   const end = (e0 !== null && (start === null || e0 > start)) ? e0 : null;
-  const meta = dedupeMeta(v.meta || '') || '';
-  modal(`<h3 id="mTitle">${esc(v.title || 'فيديو')}</h3>
-    ${meta ? `<p class="sub">${esc(meta)}</p>` : ''}
+  const goalName = String(v.goal || '').trim();
+  modal(`<div class="clip-h" id="mTitle">
+      ${goalName ? `<b class="clip-goal">${esc(goalName)}</b>` : ''}
+      <span class="clip-title">${esc(v.title || 'فيديو')}</span>
+    </div>
     <div class="ytbox">
       <iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(v.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>`);
@@ -917,7 +919,7 @@ document.addEventListener('click', ev => {
   ev.preventDefault();
   openClip({
     id: b.dataset.clipId, title: b.dataset.clipTitle || '', meta: b.dataset.clipMeta || '',
-    startSec: b.dataset.clipStart, endSec: b.dataset.clipEnd
+    goal: b.dataset.clipGoal || '', startSec: b.dataset.clipStart, endSec: b.dataset.clipEnd
   });
 });
 
@@ -1133,7 +1135,7 @@ function goalSources(D, g, goalTitle) {
   const ordered = list.filter(r => r.kind === 'text').concat(list.filter(r => r.kind !== 'text'));
   return ordered.map((r, i) => {
     const n = i + 1;
-    if (r.kind === 'video') return videoCardHtml(r, n);
+    if (r.kind === 'video') return videoCardHtml(r, n, goalTitle);
     if (r.kind === 'image') return imageCardHtml(r, n);
     if (r.kind === 'audio') return audioCardHtml(r, n);
     if (r.kind === 'file') return fileCardHtml(r, n);
@@ -1172,10 +1174,11 @@ function whyLine(why) {
   return t ? `<p class="vid-why">ليه: ${esc(t)}</p>` : '';
 }
 
-function videoCardHtml(r, n) {
+function videoCardHtml(r, n, goalTitle) {
   const v = {
     title: r.title || '', url: r.url || '',
     channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || '',
+    goal: goalTitle || '',
     startSec: (r.startSec === null || r.startSec === undefined) ? null : r.startSec,
     endSec: (r.endSec === null || r.endSec === undefined) ? null : r.endSec
   };
