@@ -390,6 +390,8 @@ window.DB = (() => {
       logout: async () => clearSession(),
       /* حسابي: تغيير الاسم والرقم السري — التحقق من الرقم القديم بيحصل على القاعدة */
       async account() { return rpc('my_account', { p_token: token() }); },
+      /* علّم إن العضو شاف نافذة الترحيب — مرة واحدة في عمره */
+      async seenWelcome() { return rpc('member_seen_welcome', { p_token: token() }); },
       async renameMe(name) { return rpc('member_rename', { p_token: token(), p_name: name }); },
       async changePin(oldPin, newPin) { return rpc('member_change_pin', { p_token: token(), p_old_pin: oldPin, p_new_pin: newPin }); },
       /* الشاشة الإجبارية: بتشتغل بس لما الرقم مؤقت، ومش محتاجة الرقم القديم */

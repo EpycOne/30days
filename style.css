@@ -1119,13 +1119,11 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 .ytbox:hover .ytplay{transform:scale(1.06);background:rgba(14,18,24,.88)}
 .ytbox .ytplay svg{width:30px;height:30px;margin-inline-start:3px}
 .ytframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:center;margin-top:22px}
-.hero-join,.hero-media{min-width:0}
 .howto-row{margin:0 0 18px}
+/* كارت الفيديو اللي بيقف مكان كارت الانضمام للعضو المسجّل */
+.video-card .ytbox{max-width:560px;margin-top:2px}
 @media (max-width:767px){
-  .hero-grid{grid-template-columns:1fr;gap:14px}
-  .hero-join{order:1}
-  .hero-media{order:2}
+  .video-card .ytbox{max-width:100%}
   .ytbox .ytplay{width:58px;height:58px}
   .ytbox .ytplay svg{width:26px;height:26px}
 }
