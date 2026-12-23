@@ -1258,3 +1258,6 @@ body[data-page="admin"] .card .libnav{margin:12px 0 0}
 /* إبراز فورم المصدر لما تدوس «تعديل» على مصدر محفوظ */
 @keyframes resFlash{0%{box-shadow:0 0 0 0 rgba(90,217,168,.55)}70%{box-shadow:0 0 0 12px rgba(90,217,168,0)}100%{box-shadow:0 0 0 0 rgba(90,217,168,0)}}
 body[data-page="admin"] .card.flash{animation:resFlash 1.6s ease-out 1;border-color:var(--accent)}
+
+/* مربع النص في بلوك المصادر: مفيش مقبض تكبير، وبيطول نفسه على قد النص (مفيش سكرول داخلي) */
+body[data-page="admin"] #resForm textarea.inp{resize:none;overflow:hidden}
