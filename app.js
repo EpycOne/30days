@@ -878,6 +878,51 @@ async function pageProgress() {
   loadDay(openDay);
 }
 
+/* ---------- مقاطع فيديو المكتبة: نافذة بمشغّل مضمّن بيبدأ ويقف على المقطع ---------- */
+function ytIdFromUrl(u) {
+  const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+function clipEmbedUrl(id, start, end) {
+  const p = new URLSearchParams({ autoplay: '1', rel: '0', modestbranding: '1', vq: 'hd1080', hl: 'ar', cc_lang_pref: 'ar', playsinline: '1' });
+  if (start !== null && start !== undefined && start !== '') p.set('start', String(start));
+  if (end !== null && end !== undefined && end !== '') p.set('end', String(end));
+  return `https://www.youtube-nocookie.com/embed/${id}?${p.toString()}`;
+}
+function clipNum(x) {
+  if (x === null || x === undefined || x === '') return null;
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+}
+function clipBtn(v) {
+  const s0 = clipNum(v.startSec), e0 = clipNum(v.endSec);
+  return `<button class="btn vid-btn" type="button" data-clip-id="${esc(ytIdFromUrl(v.url))}" data-clip-start="${s0 === null ? '' : s0}" data-clip-end="${e0 === null ? '' : e0}" data-clip-title="${esc(v.title || '')}" data-clip-meta="${esc(v.meta || '')}">افتح الفيديو${BICON.play}</button>`;
+}
+function openClip(v) {
+  const id = v.id || ytIdFromUrl(v.url);
+  if (!id) { toast('اللينك ده مش فيديو يوتيوب', 'warn'); return; }
+  const s0 = clipNum(v.startSec), e0 = clipNum(v.endSec);
+  const start = s0;
+  const end = (e0 !== null && (start === null || e0 > start)) ? e0 : null;
+  const meta = dedupeMeta(v.meta || '') || '';
+  modal(`<h3 id="mTitle">${esc(v.title || 'فيديو')}</h3>
+    ${meta ? `<p class="sub">${esc(meta)}</p>` : ''}
+    <div class="ytbox">
+      <iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(v.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>`);
+  wideSheet();
+}
+/* أي كارت فيديو في الموقع بيفتح النافذة دي */
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-clip-id]');
+  if (!b) return;
+  ev.preventDefault();
+  openClip({
+    id: b.dataset.clipId, title: b.dataset.clipTitle || '', meta: b.dataset.clipMeta || '',
+    startSec: b.dataset.clipStart, endSec: b.dataset.clipEnd
+  });
+});
+
 /* ---------- group ---------- */
 async function pageGroup() {
   await renderHeader();
@@ -1061,7 +1106,9 @@ function materialFor(D, g) {
 function videosFor(D, g) {
   return libFor(D, g).filter(r => r.kind === 'video').map(r => ({
     day: Number(r.day), goal: Number(g), title: r.title || '', url: r.url || '',
-    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || ''
+    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || '',
+    startSec: (r.startSec === null || r.startSec === undefined) ? null : r.startSec,
+    endSec: (r.endSec === null || r.endSec === undefined) ? null : r.endSec
   }));
 }
 function goalVideos(D, g, startN) {
@@ -1074,8 +1121,7 @@ function goalVideos(D, g, startN) {
       <p class="vid-meta">${meta}</p>
       ${whyLine(v.why)}
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(safeUrl(v.url) || '#')}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
-        <span class="vid-new">يفتح في تاب جديد</span>
+        ${clipBtn(v)}
       </div>
     </div>`;
   }).join('');
@@ -1131,7 +1177,9 @@ function whyLine(why) {
 function videoCardHtml(r, n) {
   const v = {
     title: r.title || '', url: r.url || '',
-    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || ''
+    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || '',
+    startSec: (r.startSec === null || r.startSec === undefined) ? null : r.startSec,
+    endSec: (r.endSec === null || r.endSec === undefined) ? null : r.endSec
   };
   /* الوصف بيتعدّي على dedupeMeta عشان أرقام المدة تطلع عربية-هندية زي صفحة المصادر */
   const meta = esc(dedupeMeta(v.meta) || v.channel || '');
@@ -1140,8 +1188,7 @@ function videoCardHtml(r, n) {
       <p class="vid-meta">${meta}</p>
       ${whyLine(v.why)}
       <div class="vid-act">
-        <a class="btn vid-btn" href="${esc(safeUrl(v.url) || '#')}" target="_blank" rel="noopener">افتح الفيديو${BICON.play}</a>
-        <span class="vid-new">يفتح في تاب جديد</span>
+        ${clipBtn(v)}
       </div>
     </div>`;
 }
@@ -2385,6 +2432,8 @@ async function wireResources() {
     $('#rUrlWrap').hidden = isFileKind(k) || k === 'text';
     $('#rBodyWrap').hidden = k !== 'text';
     $('#rFileWrap').hidden = !isFileKind(k);
+    /* حقول المقطع (بداية/نهاية بالثواني) للفيديو بس */
+    const cw = $('#rClipWrap'); if (cw) cw.hidden = k !== 'video';
   };
   kindSel.onchange = syncKind;
 
@@ -2420,7 +2469,7 @@ async function wireResources() {
 
   const reset = (keepCat) => {
     editingRes = null; editingPath = null; editingUrl = null; editingTopic = null; editingDay = null;
-    ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rSort'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
+    ['rTitle', 'rUrl', 'rMeta', 'rBody', 'rSort', 'rStart', 'rEnd'].forEach(id => { const el = $('#' + id); if (el) el.value = ''; });
     const fi = $('#rFile'); if (fi) fi.value = '';
     const fn = $('#rFileName'); if (fn) { fn.textContent = 'مفيش ملف مختار'; fn.classList.remove('has'); }
     const cat = $('#rCat');
@@ -2511,6 +2560,9 @@ async function wireResources() {
       kindSel.value = it.kind || 'link';
       $('#rUrl').value = it.url || '';
       $('#rMeta').value = it.meta || '';
+      /* المقطع المحفوظ بيتفتح في الحقلين زي ما هو */
+      if ($('#rStart')) $('#rStart').value = (it.startSec === null || it.startSec === undefined) ? '' : it.startSec;
+      if ($('#rEnd')) $('#rEnd').value = (it.endSec === null || it.endSec === undefined) ? '' : it.endSec;
       $('#rBody').value = it.body || '';
       /* اليوم والهدف بقوا حقول في الفورم: بنفتحهم على المسجّل للمصدر */
       const gIdx = (() => { const m = String(it.topic || '').match(/^g(\d+)$/); return m ? Number(m[1]) : null; })();
@@ -2540,7 +2592,7 @@ async function wireResources() {
 
   $('#rFileBtn').onclick = () => $('#rFile').click();
   /* Enter في حقول المصدر = حفظ. الـtextarea مستثناة (سطر جديد عادي). */
-  ['rTitle', 'rMeta', 'rUrl'].forEach(id => {
+  ['rTitle', 'rMeta', 'rUrl', 'rStart', 'rEnd'].forEach(id => {
     const el = $('#' + id);
     if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = $('#rSave'); if (b) b.click(); } });
   });
@@ -2568,7 +2620,9 @@ async function wireResources() {
       body: $('#rBody').value.trim(),
       topic: goalIdx ? 'g' + goalIdx : null,
       day: dayVal,
-      path: editingPath || null
+      path: editingPath || null,
+      startSec: $('#rStart') && $('#rStart').value.trim() !== '' ? Number($('#rStart').value) : null,
+      endSec: $('#rEnd') && $('#rEnd').value.trim() !== '' ? Number($('#rEnd').value) : null
     };
     err.textContent = '';
     if (!dayVal) { err.textContent = 'اختار اليوم.'; return; }
@@ -2577,6 +2631,15 @@ async function wireResources() {
     if (!category) { err.textContent = 'اختار التصنيف.'; return; }
     if (!r.title) { err.textContent = 'اكتب اسم المصدر.'; return; }
     if (kind === 'text' && !r.body) { err.textContent = 'اكتب النص.'; return; }
+    /* المقطع: أرقام ثواني، والنهاية بعد البداية */
+    if (kind === 'video') {
+      if ((r.startSec !== null && (!Number.isFinite(r.startSec) || r.startSec < 0)) || (r.endSec !== null && (!Number.isFinite(r.endSec) || r.endSec < 0))) {
+        err.textContent = 'البداية والنهاية بالثواني (أرقام موجبة).'; return;
+      }
+      if (r.startSec !== null && r.endSec !== null && r.endSec <= r.startSec) {
+        err.textContent = 'نهاية المقطع لازم تكون بعد بدايته.'; return;
+      }
+    }
     if (!fileKind && kind !== 'text' && !r.url) { err.textContent = 'اكتب الرابط.'; return; }
     /* الرابط لازم http/https — javascript: و data: مرفوضين من الأصل */
     if (!fileKind && kind !== 'text' && r.url && !/^https?:\/\//i.test(String(r.url).trim())) {

@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
 <script src="gate.js?v=26bd46bc"></script>
-<link rel="stylesheet" href="style.css?v=261b5091">
+<link rel="stylesheet" href="style.css?v=5c355262">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -127,6 +127,12 @@
           </div>
           <input id="rFile" class="filehide" type="file" accept="image/*,application/pdf,audio/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"></div>
         <div class="field" id="rUrlWrap" hidden><label for="rUrl">الرابط</label><input class="inp" id="rUrl" dir="ltr" placeholder="https://..."></div>
+        <div class="field" id="rClipWrap" hidden><label>مقطع الفيديو (بالثواني)</label>
+          <div class="clip2">
+            <label class="clipf" for="rStart">البداية<input class="inp" id="rStart" type="number" inputmode="numeric" min="0" step="1" dir="ltr" placeholder="0"></label>
+            <label class="clipf" for="rEnd">النهاية<input class="inp" id="rEnd" type="number" inputmode="numeric" min="0" step="1" dir="ltr" placeholder="مثال: 285"></label>
+          </div>
+          <span class="muted" style="font-size:12px">الفيديو بيبدأ من «البداية» وبيقف لوحده عند «النهاية». سيبه فاضي لو عايز الفيديو كله.</span></div>
         <div class="field" id="rBodyWrap" hidden><label for="rBody">النص</label><textarea class="inp" id="rBody" rows="6" placeholder="اكتب النص هنا..."></textarea></div>
         <div class="err" id="rErr"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -156,7 +162,7 @@
   </div>
 </main>
 <script src="config.js?v=b1f99fe5"></script>
-<script src="db.js?v=7c8defe2"></script>
-<script src="app.js?v=e1457a81"></script>
+<script src="db.js?v=e2ca0787"></script>
+<script src="app.js?v=53b81114"></script>
 </body>
 </html>

@@ -12,6 +12,11 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* نفس الحارس: الروابط اللي مش http/https مبتتعرضش كلينك */
   function safeUrl(u) { var v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; }
+  /* آي دي فيديو يوتيوب من اللينك (watch / youtu.be / embed / shorts) */
+  function ytId(u) {
+    var m = String(u == null ? '' : u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : '';
+  }
 
   function chip(label, key, val, extra) {
     return '<button type="button" class="chip' + (extra ? ' ' + extra : '') + '" data-key="' + key + '" data-val="' + esc(val) + '">' + esc(label) + '</button>';
@@ -65,7 +70,9 @@
       return {
         day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
         title: r.title || '', body: r.body || '', org: AR(String(r.meta || '').replace(/^الجهة:\s*/, '')),
-        src: r.path ? DB.publicUrl(r.path) : '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام'
+        src: r.path ? DB.publicUrl(r.path) : '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام',
+        startSec: (r.startSec === null || r.startSec === undefined) ? '' : r.startSec,
+        endSec: (r.endSec === null || r.endSec === undefined) ? '' : r.endSec
       };
     });
   }
@@ -124,6 +131,9 @@
       inner = '<div class="file-actions"><a class="btn" href="' + esc(safeUrl(it.src) || '#') + '" target="_blank" rel="noopener">' +
         (isPdf ? 'افتح الـPDF' : 'افتح الملف') + '</a>' +
         '<a class="btn ghost" href="' + esc(safeUrl(it.src) || '#') + '" download>تحميل</a></div>';
+    } else if (it.kind === 'video' && it.url && ytId(it.url)) {
+      /* فيديو يوتيوب: بيتفتح في نافذة بمشغّل مضمّن على المقطع المحفوظ */
+      inner = '<button class="btn" type="button" data-clip-id="' + esc(ytId(it.url)) + '" data-clip-start="' + esc(it.startSec) + '" data-clip-end="' + esc(it.endSec) + '" data-clip-title="' + esc(it.title || '') + '" data-clip-meta="' + esc(it.meta || '') + '">افتح الفيديو</button>';
     } else if ((it.kind === 'video' || it.kind === 'link' || it.kind === 'image' || it.kind === 'audio') && it.url) {
       inner = '<a class="btn" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener">' + (it.kind === 'video' ? 'افتح الفيديو' : 'افتح المادة') + '</a>';
     } else if (it.kind === 'link' && it.url) {

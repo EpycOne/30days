@@ -1161,3 +1161,10 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 .sort-label{font-size:16.25px;font-weight:800;color:var(--muted);margin-inline-end:2px}
 .sortbar .btn.sm{padding:8px 14px}
 .sortbar .btn.on{background:var(--accent);color:var(--accent-ink);border:0}
+
+/* مقطع الفيديو في فورم المصادر (بداية/نهاية بالثواني) */
+.clip2{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.clip2 .clipf{flex:1 1 140px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+
+/* المشغّل ١٦:٩ في وسط نافذة الفيديو (كان بيسيب مساحة سودا تحته على الموبايل) */
+.sheet.sheet-video .ytbox{flex:0 0 auto;aspect-ratio:16/9;margin:auto 0}

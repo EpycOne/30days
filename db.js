@@ -506,6 +506,13 @@ window.DB = (() => {
       async library() {
         /* قايمة مسطّحة بالتصنيف. لو الدالة الجديدة لسه مش موجودة بنحوّل الشكل القديم. */
         try {
+          const r = await rpc('list_library_v4', { p_token: token() });
+          if (Array.isArray(r)) {
+            return r.map(x => Object.assign({}, x, { category: x.category || 'عام' }))
+              .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+          }
+        } catch (e) { }
+        try {
           const r = await rpc('list_library_v3', { p_token: token() });
           if (Array.isArray(r)) {
             /* الترتيب بتاريخ الإضافة، الأقدم الأول */
@@ -622,6 +629,10 @@ window.DB = (() => {
             p_url: r.url || null, p_meta: r.meta || null, p_body: r.body || null,
             p_day: r.day || null, p_topic: r.topic || null, p_path: r.path || null
           };
+          args.p_start_sec = (r.startSec === null || r.startSec === undefined || r.startSec === '') ? null : Number(r.startSec);
+          args.p_end_sec = (r.endSec === null || r.endSec === undefined || r.endSec === '') ? null : Number(r.endSec);
+          try { return await rpc('admin_save_resource_v5', args); }
+          catch (e) { }
           try { return await rpc('admin_save_resource_v4', args); }
           catch (e) { return rpc('admin_save_resource_v3', Object.assign({ p_sort: 0 }, args)); }
         },
