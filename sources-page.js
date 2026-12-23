@@ -26,6 +26,14 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* نفس الحارس: الروابط اللي مش http/https مبتتعرضش كلينك */
   function safeUrl(u) { var v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; }
+  /* مسار ملف جوّه الموقع نفسه (زي audio/ep-d05.mp3) — safeUrl بيرفضه لأنه نسبي */
+  function mediaSrc(u) {
+    var v = String(u == null ? '' : u).trim();
+    if (!v) return '';
+    if (/^https?:\/\//i.test(v)) return v;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v) || v.indexOf('//') === 0) return '';
+    return v.replace(/^\.?\//, '');
+  }
   /* آي دي فيديو يوتيوب من اللينك (watch / youtu.be / embed / shorts) */
   function ytId(u) {
     var m = String(u == null ? '' : u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
@@ -144,7 +152,7 @@
       inner = '<video controls preload="metadata" src="' + esc(safeUrl(it.src)) + '"></video>';
     } else if (it.kind === 'audio' && (it.src || it.url)) {
       /* المصادر الصوتية بتوصل من الداتابيز في it.url (مفيش it.src)، فكانت بتطلع لينك «افتح المادة» بدل مشغل */
-      inner = '<audio controls preload="metadata" src="' + esc(safeUrl(it.src || it.url)) + '" style="width:100%"></audio>';
+      inner = '<audio controls preload="metadata" src="' + esc(mediaSrc(it.src || it.url)) + '" style="width:100%"></audio>';
     } else if (it.kind === 'file' && it.src) {
       var isPdf = /\.pdf(\?|$)/i.test(it.src);
       inner = '<div class="file-actions"><a class="btn" href="' + esc(safeUrl(it.src) || '#') + '" target="_blank" rel="noopener">' +
