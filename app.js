@@ -964,7 +964,25 @@ document.addEventListener('click', ev => {
   box.dataset.playing = '1';
   const start = clipNum(box.dataset.start), end = clipNum(box.dataset.end);
   box.innerHTML = `<iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(box.dataset.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  /* الـiframe بياخد الفوكس، وأول كليك على الصفحة بعد كده بيتاكل.
+     لما الماوس يخرج من صندوق الفيديو بنرجّع الفوكس للصفحة على طول. */
+  const ifr = box.querySelector('iframe');
+  if (ifr) {
+    ifr.addEventListener('mouseleave', () => { try { window.focus(); } catch (e) { } });
+  }
 });
+
+/* الفيديو بيتقفل لما يخرج من الشاشة: مفيش iframe شغال وأنت بتقرا مصدر تاني */
+function resetOffscreenPlayers() {
+  const vh = window.innerHeight || 0;
+  document.querySelectorAll('[data-src-play][data-playing]').forEach(b => {
+    const r = b.getBoundingClientRect();
+    const seen = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    if (seen < Math.min(r.height * 0.35, 120)) resetPlayBox(b);
+  });
+}
+window.addEventListener('scroll', resetOffscreenPlayers, { passive: true });
+window.addEventListener('resize', resetOffscreenPlayers);
 
 document.addEventListener('click', ev => {
   const h = ev.target.closest && ev.target.closest('.src-h');
