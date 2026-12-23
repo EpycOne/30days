@@ -743,17 +743,34 @@ async function pageProgress() {
     const el = rows[idx];
     const head = document.querySelector('.site-head');
     const off = (head ? head.offsetHeight : 0) + 14;
+    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const goTo = (top) => {
+      window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+      /* لو المتصفح مش بيعمل سكرول ناعم، منسيبش العضو فوق — ننزل على الهدف مباشرة */
+      setTimeout(() => { if (window.scrollY < 4 && top > 40) window.scrollTo(0, top); }, 600);
+    };
+    const mark = () => {
+      el.classList.add('goal-now');
+      setTimeout(() => el.classList.remove('goal-now'), 2800);
+    };
+    /* الهدف الأول لسه مخلصوش؟ يبقى مانزلش عليه — نقف عند رأس «أهداف اليوم»
+       عشان بلوك البودكاست اللي فوقه يبان تحته على طول. */
+    if (st(0) !== 'done') {
+      const th = document.querySelector('.task > .taskhead');
+      if (th) {
+        const top = Math.max(0, Math.round(th.getBoundingClientRect().top + window.scrollY - off));
+        goTo(top);
+        mark();
+        return;
+      }
+    }
     /* الهدف يتوسّط الشاشة تقريبًا، فيبان فوقه عنوان «أهداف اليوم» وتحته باقي الأهداف */
     const vh = window.innerHeight || 800;
     const rh = el.getBoundingClientRect().height || 90;
     const lead = Math.max(off, Math.round((vh - rh) / 2) - 30);
     const target = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - lead));
-    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    window.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
-    /* لو المتصفح مش بيعمل سكرول ناعم، منسيبش العضو فوق — ننزل على الهدف مباشرة */
-    setTimeout(() => { if (window.scrollY < 4 && target > 40) window.scrollTo(0, target); }, 600);
-    el.classList.add('goal-now');
-    setTimeout(() => el.classList.remove('goal-now'), 2800);
+    goTo(target);
+    mark();
   };
 
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط
