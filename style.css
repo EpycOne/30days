@@ -1312,3 +1312,7 @@ body[data-page="admin"] .lib-head{cursor:default}
 .podrow .pod-title{flex:0 0 auto}
 .podrow .podhead{margin:0;flex:1 1 200px;min-width:0;font-weight:800;font-size:15px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word;text-align:right;color:var(--txt,#fff)}
 .podblock .podbox{margin:0}
+
+/* عنوان الحلقة بنفس حجم وخط عنوان الهدف في صفحة اليوم (24px/700/1.5 — نفس قاعدة
+   body[data-page="progress"] .goal-row .t b) */
+body[data-page="progress"] .podrow .podhead{font-size:24px;font-weight:700;line-height:1.5;color:var(--text)}
