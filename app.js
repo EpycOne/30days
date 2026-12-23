@@ -1917,8 +1917,10 @@ async function adminPanel() {
             <span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
             <span class="gnum">${AR(i + 1)}</span>
           </button>
-          <textarea class="ge-name" data-goal rows="1" readonly tabindex="-1" spellcheck="false">${esc(g)}</textarea>
-          <span class="ge-hint">${esc(hint)}</span>
+          <span class="ge-titlewrap">
+            <textarea class="ge-name" data-goal rows="1" readonly tabindex="-1" spellcheck="false">${esc(g)}</textarea>
+            <span class="ge-hint">${esc(hint)}</span>
+          </span>
           <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
           <span class="goal-acts" data-acts>
             <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
@@ -1956,8 +1958,10 @@ async function adminPanel() {
       if (open) GE_OPEN.delete(key); else GE_OPEN.add(key);
     };
     $$('.ge-head', box).forEach(h => h.addEventListener('click', ev => {
-      if (ev.target.closest('.ge-name') || ev.target.closest('.goal-acts') || ev.target.closest('.ge-edit-acts')) return;
-      toggleGoalRow(h.closest('.goal-edit'));
+      const row = h.closest('.goal-edit');
+      if (!row || row.dataset.editing === '1') return;
+      if (ev.target.closest('.goal-acts') || ev.target.closest('.ge-edit-acts')) return;
+      toggleGoalRow(row);
     }));
 
     /* ---------- الهدف: فورم بينزل تحت الهدف، تأكيد أو إلغاء، وحذف ---------- */
