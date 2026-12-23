@@ -1147,6 +1147,6 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 
 /* شريط ترتيب أعضاء المجموعة */
 .sortbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.sort-label{font-size:13px;font-weight:800;color:var(--muted);margin-inline-end:2px}
+.sort-label{font-size:16.25px;font-weight:800;color:var(--muted);margin-inline-end:2px}
 .sortbar .btn.sm{padding:8px 14px}
 .sortbar .btn.on{background:var(--accent);color:var(--accent-ink);border:0}
