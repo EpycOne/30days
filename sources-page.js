@@ -215,7 +215,8 @@
     order.forEach(function (k) {
       var g = groups[k];
       g.filter(function (x) { return x.kind === 'text'; })
-       .concat(g.filter(function (x) { return x.kind !== 'text'; }))
+       .concat(g.filter(function (x) { return x.kind === 'image'; }))
+       .concat(g.filter(function (x) { return x.kind !== 'text' && x.kind !== 'image'; }))
        .forEach(function (x) { sorted.push(x); });
     });
     return { list: sorted, term: term, days: days, kinds: kinds, plats: plats };

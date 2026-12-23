@@ -1299,7 +1299,10 @@ function srcPanelHtml(r, n, goalTitle) {
 function goalSources(D, g, goalTitle) {
   const list = libFor(D, g);
   if (!list.length) return SRC_PENDING;
-  const ordered = list.filter(r => r.kind === 'text').concat(list.filter(r => r.kind !== 'text'));
+  /* الترتيب جوه الهدف: النصوص الأول، بعدين الصور، بعدين الفيديوهات وباقي الأنواع */
+  const ordered = list.filter(r => r.kind === 'text')
+    .concat(list.filter(r => r.kind === 'image'))
+    .concat(list.filter(r => r.kind !== 'text' && r.kind !== 'image'));
   return ordered.map((r, i) => srcPanelHtml(r, i + 1, goalTitle)).join('');
 }
 
