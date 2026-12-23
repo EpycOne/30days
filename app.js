@@ -613,9 +613,9 @@ async function pageProgress() {
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
   const wantDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : null;
   /* نداء واحد بيجيب العضو وأيامه وعدّاد التقدم وهدف اليوم، والمكتبة بتتحمّل معاه بالتوازي */
+  /* مفيش تحميل للمكتبة كلها هنا: loadDay بيجيب مصادر اليوم المفتوح بس */
   const [boot] = await Promise.all([
-    DB.progressPage(wantDay).catch(() => null),
-    loadLib()
+    DB.progressPage(wantDay).catch(() => null)
   ]);
   if (boot && boot.me) ME_CACHE = boot.me;
   await renderHeader();
@@ -758,6 +758,8 @@ async function pageProgress() {
   const loadDay = async (day) => {
     const D = day;
     host.innerHTML = '<p class="loading">بيحمّل…</p>';
+    /* مصادر اليوم ده بس — مش المكتبة كلها */
+    await ensureDaySources(D);
     const [task, st] = await Promise.all([
       (boot && boot.day === D && boot.task) ? Promise.resolve(normTask(boot.task)) : DB.task(D).catch(() => undefined),
       stateFor(D).catch(() => undefined)
@@ -1150,7 +1152,20 @@ function goalSource(s, D, i) {
 /* مادة الهدف: صوت/فيديو/نص — كلها بتشتغل جوه الصفحة، ومفيش لينك بيطلّع العضو بره. */
 /* كل المصادر بقت من قاعدة البيانات (نفس اللي لوحة الإدارة بتقرا منه) */
 let LIB = [];
+/* الأيام اللي مصادرها اتحمّلت لوحدها (صفحة اليوم ما بتحمّلش المكتبة كلها) */
+const LIB_DAYS = new Set();
+async function ensureDaySources(day) {
+  const d = Number(day);
+  if (!d || LIB_DAYS.has(d)) return;
+  try {
+    const rows = await DB.dayResources(d);
+    if (!Array.isArray(rows)) return;
+    LIB = LIB.filter(r => Number(r.day) !== d).concat(rows);
+    LIB_DAYS.add(d);
+  } catch (e) { }
+}
 async function loadLib() {
+  LIB_DAYS.clear();
   try { LIB = (await DB.library()) || []; } catch (e) { LIB = []; }
   /* قايمة «اختار من المكتبة» بتتبني من libItems، فلازم تتحدّث مع كل تحميل
      عشان المصدر الجديد أو المنسوخ يبان فيها على طول من غير reload */

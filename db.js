@@ -193,6 +193,17 @@ window.DB = (() => {
         }
         return db.platforms.map(p => ({ id: p.id, name: p.name }));
       },
+      /* مصادر يوم واحد بس — نفس شكل صفوف المكتبة */
+      async dayResources(day) {
+        try {
+          const r = await rpc('list_day_resources_v1', { p_token: token(), p_day: Number(day) });
+          if (Array.isArray(r)) {
+            return r.map(x => Object.assign({}, x, { category: x.category || 'عام' }))
+              .sort((a, b) => (Date.parse(a.createdAt) || 0) - (Date.parse(b.createdAt) || 0));
+          }
+        } catch (e) { }
+        return null;
+      },
       async library() {
         /* قايمة مسطّحة: كل مصدر ومعاه تصنيفه الواحد */
         const db = load();
