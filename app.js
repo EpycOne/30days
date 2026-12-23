@@ -2170,6 +2170,7 @@ const BICON = {
   on: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
   off: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M7.5 7.2a7 7 0 1 0 9 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" opacity=".75"/><path d="M4 20L20 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   copy: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M15 6.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  eraser: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 4.6l4.2 4.2a2 2 0 0 1 0 2.8l-6.6 6.6H8.4l-3.9-3.9a2 2 0 0 1 0-2.8l8-8a2 2 0 0 1 2.7 0z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.2 9.2l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 20h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   out: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M17 8.5l3.5 3.5L17 15.5M20.5 12H11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   up: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   prev: '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -2201,6 +2202,7 @@ const ICON_YT = '<svg class="bi bi-yt" viewBox="0 0 24 24" aria-hidden="true">' 
 function btnIconFor(txt) {
   const t = String(txt || '').replace(/\s+/g, ' ').trim();
   if (!t || t.length < 2) return '';
+  if (/^مسح/.test(t)) return BICON.eraser;
   if (/^حذف/.test(t)) return BICON.del;
   if (/^تعديل/.test(t)) return BICON.edit;
   if (/^تصفير/.test(t)) return BICON.reset;
