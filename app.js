@@ -407,18 +407,34 @@ function restoreScroll() {
 }
 const closeModal = () => {
   const ov = $('#overlay');
-  if (ov) { ov.hidden = true; if (ov._clean) ov._clean(); }
+  if (ov) { killPlayers(ov); ov.hidden = true; if (ov._clean) ov._clean(); }
   document.body.classList.remove('modal-open');
 };
 
 /* ---------- فيديو الشرح (YouTube): صورة مصغّرة + زرار، والـiframe بيتحمّل بعد الدوس بس ---------- */
 const YT_ID = 'KK0v5ZF5dog';
 const YT_TITLE = 'شرح استخدام الموقع في دقيقة';
+function ytPosterHtml(id) {
+  return `<img src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" alt="${YT_TITLE}" width="1280" height="720" loading="lazy">
+    <button class="ytplay" type="button" aria-label="شغّل فيديو الشرح"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>`;
+}
 function ytBoxMarkup(cls) {
-  return `<div class="ytbox${cls ? ' ' + cls : ''}" data-yt="${YT_ID}">
-    <img src="https://i.ytimg.com/vi/${YT_ID}/maxresdefault.jpg" alt="${YT_TITLE}" width="1280" height="720" loading="lazy">
-    <button class="ytplay" type="button" aria-label="شغّل فيديو الشرح"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
-  </div>`;
+  return `<div class="ytbox${cls ? ' ' + cls : ''}" data-yt="${YT_ID}">${ytPosterHtml(YT_ID)}</div>`;
+}
+/* المشغّل بيتمسح خالص لما النافذة تتقفل (✕ / Esc / ضغطة على الخلفية):
+   بنفضّي الـsrc وبعدين بنشيل الـiframe، وبنرجّع الصورة المصغّرة مكانه.
+   من غير ده كان الصوت بيفضل شغّال في الخلفية لحد ما الصفحة تتعمل refresh. */
+function killPlayers(root) {
+  if (!root) return;
+  root.querySelectorAll('iframe').forEach(f => {
+    try { f.src = 'about:blank'; } catch (e) { }
+    f.remove();
+  });
+  root.querySelectorAll('[data-yt]').forEach(box => {
+    if (!box.dataset.ytOn) return;
+    delete box.dataset.ytOn;
+    box.innerHTML = ytPosterHtml(box.dataset.yt || YT_ID);
+  });
 }
 /* مفيش تشغيل تلقائي ومفيش صوت قبل ما المستخدم يدوس: الـiframe مايتخلقش غير بالدوسة */
 function ytMount(box) {
