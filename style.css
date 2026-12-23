@@ -385,11 +385,6 @@ tbody th small.ok{color:var(--muted)}
 .gcard-foot .ok{color:var(--accent)}
 
 /* ===== app additions ===== */
-/* قرار نور: شكل المؤشر يفضل سهم المتصفح الافتراضي في كل حاجة —
-   مش فوق الزراير ولا اللينكات ولا الشيبس ولا الحقول ولا النص المحدد.
-   قاعدة واحدة عامة بدل ما كل عنصر يحدد الكيرسور بتاعه. */
-html, body, body *{cursor:default !important}
-
 a.btn{text-decoration:none}
 .btn[disabled]{opacity:.45}
 /* زر بقى له معنى دلوقتي: باهت ومقفول وهو زي المحفوظ، أخضر واضح أول ما يتغيّر */
