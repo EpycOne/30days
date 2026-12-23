@@ -488,7 +488,7 @@ function openAuth(mode = 'join') {
   modal(`
     <h3 id="mTitle">${isJoin ? 'انضم للمجموعة' : 'ادخل على حسابك'}</h3>
     <p class="sub">${isJoin
-      ? 'اكتب اسمك واختار رقم سري من ٦ أرقام. الرقم ده بيفتح تقدمك من أي جهاز، فمتنساه.'
+      ? 'اكتب اسمك واختار رقم سري من ٦ أرقام. الرقم ده بيفتح تقدمك من أي جهاز، فما تنساهوش.'
       : 'اكتب نفس الاسم والرقم السري اللي اخترتهم أول مرة.'}</p>
     <div class="field"><label>الاسم (٢٤ حرف كحد أقصى)</label><input class="inp" id="jName" autocomplete="off" maxlength="24" placeholder="مثال: أحمد"></div>
     ${isJoin ? `<div class="field"><label>كود الدعوة (لو الأدمن مفعّله)</label><input class="inp" id="jCode" autocomplete="off" placeholder="سيبه فاضي لو مفيش كود"></div>` : ''}
