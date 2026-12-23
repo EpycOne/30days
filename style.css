@@ -1206,3 +1206,6 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
   .src-h{padding:10px}
   .mat.src .src-c{padding:0 10px 10px}
 }
+
+/* رقم المصدر بنفس حجم عنوانه بالظبط، والبادج متظبّط على الحجم ده */
+.src-h .mat-n{font-size:15px;min-width:26px;height:26px;padding:0 8px;border-radius:8px;line-height:1}
