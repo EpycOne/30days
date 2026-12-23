@@ -792,7 +792,11 @@ async function pageProgress() {
 
     /* مصادر على مستوى اليوم نفسه (مش تابعة لهدف) — زي حلقة البودكاست.
        بتتحفظ بـtopic = 'day' وبتتعرض فوق الأهداف. */
-    const dayRows = LIB.filter(r => Number(r.day) === Number(D) && String(r.topic || '') === 'day');
+    const isEp = r => /(^|\/)ep-d\d+\.mp3$/i.test(String(r.url || r.path || ''));
+    /* حلقة اليوم نفسها مش بتتعرض ككارت في صفحة اليوم — بلوك البودكاست القديم هو مكانها،
+       وبنستخدم صفها في شريط العنوان بس */
+    const epRow = LIB.find(r => Number(r.day) === Number(D) && String(r.topic || '') === 'day' && isEp(r));
+    const dayRows = LIB.filter(r => Number(r.day) === Number(D) && String(r.topic || '') === 'day' && !isEp(r));
     const dayBlock = dayRows.length
       ? `<div class="daysrc" id="daySrcBlock">
            <div class="taskhead"><span class="tag">مصادر اليوم</span></div>
@@ -828,7 +832,10 @@ async function pageProgress() {
     host.innerHTML = `
       <div class="task">
         ${head}
-      ${dayRows.some(r => r.kind === 'audio' && /(^|\/)ep-d\d+\.mp3/i.test(String(r.url || r.path || ''))) ? '' : podHost}
+      <div class="podblock">
+        ${epRow && epRow.title ? `<div class="podhead">${esc(epRow.title)}</div>` : ''}
+        ${podHost}
+      </div>
         ${dayBlock}
         ${body}
         <div class="taskacts"></div>

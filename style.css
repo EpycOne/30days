@@ -1300,3 +1300,8 @@ body[data-page="admin"] .lib-head{cursor:default}
 .src-h.is-static{cursor:default}
 .src-h.is-static:hover{background:transparent}
 .mat.src.is-open .src-c,.pitem.is-open .src-c{display:block}
+
+/* شريط عنوان الحلقة فوق بلوك البودكاست في صفحة اليوم */
+.podblock{margin:12px 0 6px}
+.podhead{font-weight:800;font-size:15px;color:var(--txt,#fff);line-height:1.5;margin:0 0 6px;text-align:right}
+.podblock .podline{margin-top:0}
