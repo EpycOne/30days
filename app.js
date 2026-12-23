@@ -2634,7 +2634,6 @@ async function wireResources() {
     setBtnLabel($('#rSave'), 'إضافة المصدر');
     setBtnLabel($('#rCancel'), 'مسح الحقول');
     const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
-    const sub = $('#resFormSub'); if (sub) sub.textContent = 'ضيف مصدر جديد للمكتبة، وبعدين اربطه بالهدف من لوحة الإدارة';
     growBody();
     err.textContent = '';
   };
@@ -2741,7 +2740,6 @@ async function wireResources() {
       setBtnLabel($('#rSave'), 'تأكيد التعديل');
       setBtnLabel($('#rCancel'), 'إلغاء');
       const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
-      const sub = $('#resFormSub'); if (sub) sub.textContent = 'عدّل على مصدر موجود بالفعل';
       growBody();
       err.textContent = '';
       rememberScroll();
