@@ -543,6 +543,9 @@ async function pageIndex() {
       if (l) l.onclick = () => openAuth('login');
     }
   }
+  /* أي زرار انضمام/تسجيل في صفحة التعريف بيظهر للزائر بس — العضو المسجّل داخل المجموعة خلاص */
+  const bottomCta = document.querySelector('.join-cta');
+  if (bottomCta) bottomCta.hidden = !!me;
   const qs = new URLSearchParams(location.search);
   if (!me && qs.get('join')) openAuth('join');
   else if (!me && qs.get('login')) {
