@@ -1110,3 +1110,27 @@ body[data-page="admin"] #libAdmin .res-row .t b{font-size:20px}
 /* ===== الرئيسية: عناوين السكاشن أبيض (الأخضر للزراير والتمام بس) ===== */
 body[data-page="index"] main section h2{color:var(--text)}
 body[data-page="index"] #joinCta .who-name{color:var(--accent)}
+
+/* ---------- فيديو الشرح (YouTube): صورة مصغّرة + زرار تشغيل ---------- */
+.ytbox{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#0b0f14;border:1px solid var(--line);cursor:pointer}
+.ytbox img{display:block;width:100%;height:100%;object-fit:cover;opacity:.9}
+.ytbox:hover img{opacity:1}
+.ytbox .ytplay{position:absolute;inset:0;margin:auto;width:70px;height:70px;border-radius:50%;border:0;background:rgba(14,18,24,.72);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s ease,background .15s ease;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.ytbox:hover .ytplay{transform:scale(1.06);background:rgba(14,18,24,.88)}
+.ytbox .ytplay svg{width:30px;height:30px;margin-inline-start:3px}
+.ytframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:center;margin-top:22px}
+.hero-join,.hero-media{min-width:0}
+.howto-row{margin:0 0 18px}
+@media (max-width:767px){
+  .hero-grid{grid-template-columns:1fr;gap:14px}
+  .hero-join{order:1}
+  .hero-media{order:2}
+  .ytbox .ytplay{width:58px;height:58px}
+  .ytbox .ytplay svg{width:26px;height:26px}
+}
+/* كارت الانضمام بقى في عمود جنب الفيديو: يتكدّس رأسيًا بدل الصف الواحد */
+body[data-page="index"] .hero-join .join{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;padding:22px}
+body[data-page="index"] .hero-join .join h2{flex:0 0 auto}
+body[data-page="index"] .hero-join .join p{flex:0 0 auto;max-width:none;margin:0}
+body[data-page="index"] .hero-join .join > div{flex:0 0 auto}

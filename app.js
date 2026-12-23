@@ -392,6 +392,55 @@ const closeModal = () => {
   document.body.classList.remove('modal-open');
 };
 
+/* ---------- فيديو الشرح (YouTube): صورة مصغّرة + زرار، والـiframe بيتحمّل بعد الدوس بس ---------- */
+const YT_ID = 'aFZj2dirA_s';
+const YT_TITLE = 'شرح استخدام الموقع في دقيقة';
+function ytBoxMarkup(cls) {
+  return `<div class="ytbox${cls ? ' ' + cls : ''}" data-yt="${YT_ID}">
+    <img src="https://i.ytimg.com/vi/${YT_ID}/maxresdefault.jpg" alt="${YT_TITLE}" width="1280" height="720" loading="lazy">
+    <button class="ytplay" type="button" aria-label="شغّل فيديو الشرح"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+  </div>`;
+}
+/* مفيش تشغيل تلقائي ومفيش صوت قبل ما المستخدم يدوس: الـiframe مايتخلقش غير بالدوسة */
+function ytMount(box) {
+  if (!box || box.dataset.ytOn) return;
+  box.dataset.ytOn = '1';
+  const id = box.dataset.yt || YT_ID;
+  box.innerHTML = `<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1" title="${YT_TITLE}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+}
+function wireYt(root) {
+  $$('[data-yt]', root || document).forEach(box => {
+    if (box.dataset.ytWired) return;
+    box.dataset.ytWired = '1';
+    box.onclick = () => ytMount(box);
+  });
+}
+function openHowTo() {
+  modal(`<h3 id="mTitle">إزاي تستعمل الموقع؟</h3>
+    <p class="sub">دقيقة واحدة تشرح الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</p>
+    ${ytBoxMarkup()}`);
+  wireYt(document);
+}
+/* نافذة أول زيارة بعد التسجيل — مرة واحدة لكل عضو على الجهاز ده.
+   سجل العضو في القاعدة مفيهوش حقل للترحيب، فالتخزين محلي بمفتاح فيه id العضو. */
+function welcomeKey(id) { return 'f30welcome:' + id; }
+function maybeWelcome(me) {
+  if (!me || !me.id) return;
+  try { if (localStorage.getItem(welcomeKey(me.id))) return; } catch (e) { return; }
+  try { localStorage.setItem(welcomeKey(me.id), String(Date.now())); } catch (e) { }
+  modal(`<h3 id="mTitle">أهلاً بيك في الـ٣٠ يوم</h3>
+    <p class="sub">فيديو دقيقة واحدة يوريك الموقع بيشتغل إزاي. تقدر تبدأ على طول، وتتفرج عليه بعدين من زرار «إزاي تستعمل الموقع؟».</p>
+    ${ytBoxMarkup()}
+    <div class="actions">
+      <button class="btn" id="wWatch">اتفرج على الفيديو</button>
+      <button class="btn ghost" id="wStart">ابدأ اليوم الأول</button>
+    </div>`);
+  wireYt(document);
+  const w = $('#wWatch'), st = $('#wStart');
+  if (w) w.onclick = () => { ytMount($('#overlay .ytbox')); w.hidden = true; };
+  if (st) st.onclick = closeModal;
+}
+
 function openAuth(mode = 'join') {
   const isJoin = mode === 'join';
   modal(`
@@ -470,6 +519,7 @@ async function submitLogin() {
 /* ---------- index ---------- */
 async function pageIndex() {
   await renderHeader();
+  wireYt(document);
   const me = await DB.me().catch(() => null);
   const cta = $('#joinCta');
   if (cta) {
@@ -506,6 +556,10 @@ async function pageProgress() {
   await renderHeader();
   const me = (boot && boot.me) || await DB.me().catch(() => null);
   if (!me) { location.href = 'index.html?login=1'; return; }
+  const howBtn = $('#howToBtn');
+  if (howBtn) howBtn.onclick = openHowTo;
+  /* الترحيب بيظهر بعد ما الصفحة ترسم، ومش بيوقف حاجة */
+  setTimeout(() => maybeWelcome(me), 700);
 
   const doneCount = Math.min(me.doneCount || 0, DAYS);
   const finished = doneCount >= DAYS;
