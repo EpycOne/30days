@@ -613,9 +613,10 @@ async function pageProgress() {
   const fromHash = (location.hash || '').match(/^#d(\d+)$/);
   const wantDay = fromHash ? Math.min(Math.max(+fromHash[1], 1), DAYS) : null;
   /* نداء واحد بيجيب العضو وأيامه وعدّاد التقدم وهدف اليوم، والمكتبة بتتحمّل معاه بالتوازي */
-  /* مفيش تحميل للمكتبة كلها هنا: loadDay بيجيب مصادر اليوم المفتوح بس */
+  /* المكتبة بتتحمّل مع الصفحة (مصادر اليوم بتتجاب كمان في loadDay) */
   const [boot] = await Promise.all([
-    DB.progressPage(wantDay).catch(() => null)
+    DB.progressPage(wantDay).catch(() => null),
+    loadLib()
   ]);
   if (boot && boot.me) ME_CACHE = boot.me;
   await renderHeader();
