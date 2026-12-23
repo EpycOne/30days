@@ -525,8 +525,8 @@ async function pageIndex() {
     if (me) {
       /* العضو المسجّل مش محتاج ينضم تاني: شريط صغير مكان كارت الانضمام، والفيديو بيفتح في نافذة */
       cta.innerHTML = `<div class="howto-strip">
-        <div class="howto-txt"><b>إزاي تستعمل الموقع؟</b><span>فيديو دقيقة واحدة يوريك الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</span></div>
-        <button class="btn howto-btn" type="button" id="homeHowTo"><span>شوف الفيديو</span><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+        <div class="howto-txt"><h2 class="journey-title">إزاي تستعمل الموقع؟</h2><p class="journey-sub">فيديو دقيقة واحدة يوريك الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</p></div>
+        <button class="btn" type="button" id="homeHowTo"><span>شوف الفيديو</span><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
       </div>`;
       const hh = $('#homeHowTo');
       if (hh) hh.onclick = openHowTo;
