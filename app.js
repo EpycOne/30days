@@ -806,8 +806,12 @@ async function pageProgress() {
 
     const podSrc = `audio/ep-d${String(D).padStart(2, '0')}.mp3`;
     /* «البودكاست» عنوان ثابت مش زرار — الكلمة + أيقونة الهيدفون، والمشغل اللي تحته بيتحكم في كل حاجة */
-    const podHost = `<div class="podline">
-           <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px">البودكاست${BICON.pod}</span>
+    /* سطر واحد فوق: [🎧 البودكاست · عنوان الحلقة] — وتحته المشغل بعرض البلوك */
+    const podHost = `<div class="podblock">
+           <div class="podrow">
+             <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px">البودكاست${BICON.pod}</span>
+             ${epRow && epRow.title ? `<span class="podhead">${esc(epRow.title)}</span>` : ''}
+           </div>
            <div class="podbox" id="podHost"><audio controls preload="metadata" src="${podSrc}"></audio></div>
          </div>`;
 
@@ -832,10 +836,7 @@ async function pageProgress() {
     host.innerHTML = `
       <div class="task">
         ${head}
-      <div class="podblock">
-        ${epRow && epRow.title ? `<div class="podhead">${esc(epRow.title)}</div>` : ''}
-        ${podHost}
-      </div>
+      ${podHost}
         ${dayBlock}
         ${body}
         <div class="taskacts"></div>
