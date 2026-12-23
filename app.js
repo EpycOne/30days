@@ -903,14 +903,27 @@ function openClip(v) {
   const start = s0;
   const end = (e0 !== null && (start === null || e0 > start)) ? e0 : null;
   const goalName = String(v.goal || '').trim();
+  /* زي نافذة الشرح: صورة الفيديو الأول وزرار تشغيل، والمشغّل مايتحمّلش غير بالدوسة */
   modal(`<div class="clip-h" id="mTitle">
       ${goalName ? `<b class="clip-goal">${esc(goalName)}</b>` : ''}
       <span class="clip-title">${esc(v.title || 'فيديو')}</span>
     </div>
-    <div class="ytbox">
-      <iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(v.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="ytbox clip-poster">
+      <img src="https://i.ytimg.com/vi/${esc(id)}/maxresdefault.jpg" alt="${esc(v.title || 'فيديو')}" width="1280" height="720" loading="eager">
+      <button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
     </div>`);
   wideSheet();
+  const pbox = document.querySelector('#overlay .clip-poster');
+  if (pbox) {
+    /* مش كل فيديو له صورة maxres — نرجع للصورة العادية */
+    const pimg = pbox.querySelector('img');
+    if (pimg) pimg.onerror = () => { pimg.onerror = null; pimg.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
+    pbox.onclick = () => {
+      if (pbox.dataset.playing) return;
+      pbox.dataset.playing = '1';
+      pbox.innerHTML = `<iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(v.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    };
+  }
 }
 /* أي كارت فيديو في الموقع بيفتح النافذة دي */
 document.addEventListener('click', ev => {
