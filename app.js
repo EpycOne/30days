@@ -311,7 +311,6 @@ function waModal() {
     '</div>';
   document.body.appendChild(m);
 
-  wireBackdropClose(m, closeWaModal);
   m.querySelector('.wam-x').addEventListener('click', closeWaModal);
 
   const copyBtn = m.querySelector('.wam-copy');
@@ -373,27 +372,8 @@ function wireWhatsApp() {
 }
 
 /* ---------- modal ---------- */
-/* القفل بالضغط على الخلفية: لازم الضغطة نفسها تكون بدأت على الخلفية.
-   قبل كده كان click.target === الخلفية كفاية، والـclick بتتحسب على أقرب أصل
-   مشترك للضغط والإفلات، فلو الضغط بدأ جوه النافذة وخرج بره (سحب) كانت بتتقفل غلط. */
-function wireBackdropClose(el, onClose) {
-  let startedOnBack = false;
-  const onDown = e => { startedOnBack = e.target === el; };
-  const onCancel = () => { startedOnBack = false; };
-  const onClick = e => {
-    const ok = startedOnBack && e.target === el;
-    startedOnBack = false;
-    if (ok) onClose();
-  };
-  el.addEventListener('pointerdown', onDown, true);
-  el.addEventListener('pointercancel', onCancel, true);
-  el.addEventListener('click', onClick);
-  return () => {
-    el.removeEventListener('pointerdown', onDown, true);
-    el.removeEventListener('pointercancel', onCancel, true);
-    el.removeEventListener('click', onClick);
-  };
-}
+/* مفيش قفل بالضغط على الخلفية في أي نافذة (قرار نور): الضغط بره النافذة مش بيقفلها
+   عشان الفورم الناقص مايضيعش. القفل بـ✕ أو «إلغاء» أو زرار الحفظ/التأكيد، وEsc زي ما هو. */
 function modal(html) {
   let ov = $('#overlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'overlay'; ov.className = 'overlay'; document.body.appendChild(ov); }
@@ -402,12 +382,10 @@ function modal(html) {
   document.body.classList.add('modal-open');
   /* قفل النافذة بـEsc، وبالضغط على الخلفية، وبزرار ✕ — والتمرير وراها بيقف */
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); closeModal(); } };
-  const offBack = wireBackdropClose(ov, closeModal);
   document.addEventListener('keydown', onKey, true);
   const x = $('#mClose'); if (x) x.onclick = closeModal;
   ov._clean = () => {
     document.removeEventListener('keydown', onKey, true);
-    offBack();
   };
   return ov;
 }
@@ -2311,7 +2289,6 @@ function cfHost() {
       '<button type="button" class="btn ghost" id="cfNo">إلغاء</button>' +
     '</div></div>';
   document.body.appendChild(back);
-  wireBackdropClose(back, cfClose);
   back.querySelector('#cfNo').onclick = cfClose;
   /* Enter = تأكيد، Esc = إلغاء (Esc متظبط في cfEsc) */
   back.addEventListener('keydown', e => {
