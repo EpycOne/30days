@@ -165,25 +165,44 @@ function openAccount(focusPin) {
   const digits = v => String(v || '').replace(/\D/g, '');
   $('#acClose').onclick = closeModal;
 
-  $('#acNameSave').onclick = async (ev) => {
-    const btn = ev.currentTarget;
-    const nm = String($('#acName').value || '').trim();
+  /* زر حفظ الاسم: مقفول وباهت طول ما الاسم زي المحفوظ،
+     وبيتفتح بلونه الأخضر أول ما الاسم يتغيّر فعلًا.
+     والقاعدة كمان بترفض أي اسم فاضي (member_rename). */
+  const nameInp = $('#acName');
+  const nameBtn = $('#acNameSave');
+  let storedName = String(s.name || '').trim();
+  const nameNow = () => String(nameInp.value || '').trim();
+  const syncNameBtn = () => {
+    const dirty = nameNow().length >= 2 && nameNow() !== storedName;
+    nameBtn.disabled = !dirty;
+    nameBtn.classList.toggle('btn-armed', dirty);
+    nameBtn.setAttribute('aria-disabled', dirty ? 'false' : 'true');
+  };
+  nameInp.addEventListener('input', syncNameBtn);
+  syncNameBtn();
+
+  nameBtn.onclick = async () => {
+    const nm = nameNow();
     err.textContent = '';
     if (nm.length < 2) { err.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
     if (nm.length > 24) { err.textContent = 'الاسم أقصى حاجة ٢٤ حرف.'; return; }
-    btn.disabled = true;
+    if (nm === storedName) return; /* مفيش تغيير: مفيش حفظ ومفيش نداء للقاعدة */
+    nameBtn.disabled = true;
     const r = await DB.renameMe(nm).catch(() => null);
-    btn.disabled = false;
-    if (r && r.ok) {
-      const ss = JSON.parse(localStorage.getItem('f30session') || '{}');
-      ss.name = r.name || nm;
-      localStorage.setItem('f30session', JSON.stringify(ss));
-      toast('اتغيّر الاسم', 'ok');
-      closeModal();
-      setTimeout(() => location.reload(), 500);
+    if (!r || !r.ok) {
+      err.textContent = r && r.error ? accMsg(r.error) : 'الحفظ لسه مش متفعّل على القاعدة.';
+      syncNameBtn();
       return;
     }
-    err.textContent = r && r.error ? accMsg(r.error) : 'الحفظ لسه مش متفعّل على القاعدة.';
+    storedName = String(r.name || nm);
+    const ss = JSON.parse(localStorage.getItem('f30session') || '{}');
+    ss.name = storedName;
+    localStorage.setItem('f30session', JSON.stringify(ss));
+    if (ME_CACHE) { ME_CACHE.name = storedName; paintUser(ME_CACHE); }
+    const g = document.querySelector('#greet .who-name');
+    if (g) g.textContent = storedName;
+    toast('اتغيّر الاسم', 'ok');
+    syncNameBtn(); /* بقى مطابق للمحفوظ ⇒ يرجع باهت ومقفول */
   };
 
   $('#acPinSave').onclick = async (ev) => {

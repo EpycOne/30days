@@ -387,6 +387,8 @@ tbody th small.ok{color:var(--muted)}
 /* ===== app additions ===== */
 a.btn{text-decoration:none}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
+/* زر بقى له معنى دلوقتي: باهت ومقفول وهو زي المحفوظ، أخضر واضح أول ما يتغيّر */
+.btn.btn-armed{box-shadow:0 0 0 2px rgba(90,217,168,.32),0 8px 20px rgba(90,217,168,.16)}
 .member-chip{display:flex;align-items:center;gap:8px}
 .member-chip .out{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--text);background:none;border:0;font-family:inherit;cursor:pointer;padding:4px 6px;white-space:nowrap}
 .member-chip .out .bi{width:1.2em;height:1.2em}
