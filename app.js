@@ -796,7 +796,7 @@ async function pageProgress() {
     const dayBlock = dayRows.length
       ? `<div class="daysrc" id="daySrcBlock">
            <div class="taskhead"><span class="tag">مصادر اليوم</span></div>
-           ${dayRows.map((r, i) => srcPanelHtml(r, i + 1, '')).join('')}
+           ${dayRows.map((r, i) => (r.kind === 'audio' ? dayAudioCardHtml(r, i + 1) : srcPanelHtml(r, i + 1, ''))).join('')}
          </div>`
       : '';
 
@@ -1328,6 +1328,23 @@ function resetPlayBox(b) {
 function resetInlinePlayer(panel) {
   if (!panel) return;
   panel.querySelectorAll('[data-src-play][data-playing]').forEach(resetPlayBox);
+}
+
+/* مصدر صوتي على مستوى اليوم (البودكاست / الرحلة): كارت مفتوح على طول —
+   مفيش سهم ولا زرار فتح وقفل، لأن ده أول حاجة العضو بيسمعها في اليوم */
+function dayAudioCardHtml(r, n) {
+  const k = SRC_KIND_META[r.kind] || SRC_KIND_META.text;
+  const meta = srcMetaLine(r);
+  const desc = String(r.body || '').trim();
+  return `<div class="mat src is-open">
+      <div class="src-h is-static">
+        <span class="mat-n">${AR(n)}</span>
+        <span class="mat-k ${k.cls}">${k.label}</span>
+        <span class="mat-t">${esc(r.title || '')}</span>
+        ${meta ? `<span class="src-meta">${esc(meta)}</span>` : ''}
+      </div>
+      <div class="src-c">${desc ? `<p class="vid-why">${esc(desc)}</p>` : ''}${srcBodyHtml(r, '')}</div>
+    </div>`;
 }
 
 function srcPanelHtml(r, n, goalTitle) {

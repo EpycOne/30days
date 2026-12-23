@@ -1295,3 +1295,8 @@ body[data-page="admin"] .lib-head{cursor:default}
 .daysrc{margin:14px 0 4px}
 .daysrc .taskhead{margin-bottom:8px}
 .daysrc .mat.src + .mat.src{margin-top:8px}
+
+/* مصدر اليوم الصوتي: كارت مفتوح دايمًا — الهيدر مش زرار */
+.src-h.is-static{cursor:default}
+.src-h.is-static:hover{background:transparent}
+.mat.src.is-open .src-c,.pitem.is-open .src-c{display:block}

@@ -90,7 +90,7 @@
     return (rows || []).map(function (r) {
       var gnum = String(r.topic || '').replace(/^g/, '');
       return {
-        day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text',
+        day: Number(r.day) || 0, goal: Number(gnum) || 0, kind: r.kind || 'text', topic: String(r.topic || ''),
         title: r.title || '', body: r.body || '', org: AR(String(r.meta || '').replace(/^الجهة:\s*/, '')),
         src: r.path ? DB.publicUrl(r.path) : '', url: r.url || '', meta: r.meta || '', cat: r.category || 'عام',
         startSec: (r.startSec === null || r.startSec === undefined) ? '' : r.startSec,
@@ -142,8 +142,12 @@
     }
     var metaHtml = meta.length ? '<span class="src-meta">' + esc(meta.join(' · ')) + '</span>' : '';
     var pid = 'libc-' + (++LIB_SEQ);
-    var head = '<button class="pitem-h src-h" type="button" aria-expanded="false" aria-controls="' + pid + '">' +
-      '<span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</button>';
+    /* مصادر اليوم الصوتية (topic=day) بتظهر مفتوحة على طول — من غير سهم قفل وفتح */
+    var dayAudio = (it.topic === 'day' && it.kind === 'audio');
+    var head = dayAudio
+      ? '<div class="pitem-h src-h is-static"><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</div>'
+      : '<button class="pitem-h src-h" type="button" aria-expanded="false" aria-controls="' + pid + '">' +
+        '<span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</button>';
 
     var inner = '';
     if (it.kind === 'image' && it.src) {
@@ -187,6 +191,10 @@
     if (it.day && it.goal) {
       var aid = 'd' + it.day + '-goal' + it.goal;
       if (!USED_IDS[aid]) { USED_IDS[aid] = 1; anchor = ' id="' + aid + '"'; }
+    }
+    if (dayAudio) {
+      if (it.body) inner = '<p class="pitem-desc">' + esc(it.body) + '</p>' + inner;
+      return '<article class="pitem is-open"' + anchor + '>' + head + '<div class="src-c" id="' + pid + '">' + inner + '</div></article>';
     }
     return '<article class="pitem"' + anchor + '>' + head + '<div class="src-c" id="' + pid + '" hidden>' + inner + '</div></article>';
   }
