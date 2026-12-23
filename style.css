@@ -1290,3 +1290,8 @@ body[data-page="admin"] .lib-head{cursor:default}
   .nav a{ display:inline-flex; align-items:center; }
   .src-h{ padding-top:10px; padding-bottom:10px; }
 }
+
+/* مصادر اليوم نفسه (فوق الأهداف) — زي حلقة البودكاست */
+.daysrc{margin:14px 0 4px}
+.daysrc .taskhead{margin-bottom:8px}
+.daysrc .mat.src + .mat.src{margin-top:8px}

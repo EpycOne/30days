@@ -790,6 +790,16 @@ async function pageProgress() {
         ${D !== currentDay ? `<p class="quiet">${D < currentDay ? 'انت بتشوف يوم فات' : 'انت بتشوف يوم لسه جاي'}</p>` : ''}
         ${(finished && D === currentDay) ? `<p class="quiet">خلصت الـ٣٠ يوم. تقدر ترجع تراجع أي يوم من الشريط.</p>` : ''}`;
 
+    /* مصادر على مستوى اليوم نفسه (مش تابعة لهدف) — زي حلقة البودكاست.
+       بتتحفظ بـtopic = 'day' وبتتعرض فوق الأهداف. */
+    const dayRows = LIB.filter(r => Number(r.day) === Number(D) && String(r.topic || '') === 'day');
+    const dayBlock = dayRows.length
+      ? `<div class="daysrc" id="daySrcBlock">
+           <div class="taskhead"><span class="tag">مصادر اليوم</span></div>
+           ${dayRows.map((r, i) => srcPanelHtml(r, i + 1, '')).join('')}
+         </div>`
+      : '';
+
     const podSrc = `audio/ep-d${String(D).padStart(2, '0')}.mp3`;
     /* «البودكاست» عنوان ثابت مش زرار — الكلمة + أيقونة الهيدفون، والمشغل اللي تحته بيتحكم في كل حاجة */
     const podHost = `<div class="podline">
@@ -819,6 +829,7 @@ async function pageProgress() {
       <div class="task">
         ${head}
       ${podHost}
+        ${dayBlock}
         ${body}
         <div class="taskacts"></div>
       </div>`;
