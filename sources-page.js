@@ -121,7 +121,7 @@
     var metaHtml = meta.length ? '<span class="src-meta">' + esc(meta.join(' · ')) + '</span>' : '';
     var pid = 'libc-' + (++LIB_SEQ);
     var head = '<button class="pitem-h src-h" type="button" aria-expanded="false" aria-controls="' + pid + '">' +
-      '<span class="src-arrow" aria-hidden="true">▾</span><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</button>';
+      '<span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</button>';
 
     var inner = '';
     if (it.kind === 'image' && it.src) {

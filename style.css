@@ -1190,8 +1190,9 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 .src-h:hover{background:rgba(255,255,255,.035)}
 .src-h:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .src-h .mat-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
-.src-arrow{flex:0 0 auto;color:var(--muted);font-size:13px;line-height:1;transition:transform .18s ease}
-.src-h[aria-expanded="true"] .src-arrow{transform:rotate(180deg);color:var(--accent)}
+.src-arrow{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;color:var(--accent);transition:transform .18s ease;transform:rotate(90deg)}
+.src-arrow svg{display:block;width:26px;height:26px}
+.src-h[aria-expanded="true"] .src-arrow{transform:rotate(0deg)}
 .src-meta{flex:1 1 100%;color:var(--muted);font-size:13px;line-height:1.6;margin:2px 0 0;font-weight:400}
 .src-c{display:block;padding:10px 0 0;border-top:1px solid var(--line);margin-top:2px}
 .mat.src .src-c{padding:0 12px 12px}

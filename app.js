@@ -1240,7 +1240,7 @@ function srcPanelHtml(r, n, goalTitle) {
   const open = SRC_OPEN.has(key);
   return `<div class="mat src">
       <button class="src-h" type="button" data-src-id="${esc(key)}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${esc(cid)}">
-        <span class="src-arrow" aria-hidden="true">▾</span>
+        <span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
         <span class="mat-n">${AR(n)}</span>
         <span class="mat-k ${k.cls}">${k.label}</span>${k.yt ? '<span class="mat-k yt">YouTube</span>' : ''}
         <span class="mat-t">${esc(r.title || '')}</span>
