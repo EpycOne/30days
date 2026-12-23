@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
 <script src="gate.js?v=26bd46bc"></script>
-<link rel="stylesheet" href="style.css?v=7b525bd0">
+<link rel="stylesheet" href="style.css?v=340f7dde">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -64,39 +64,8 @@
       </div>
     </section>
 
-    <section id="members">
-      <h2>إدارة الأعضاء</h2>
-      <p class="muted" style="margin-bottom:14px">من هنا بتدير كل الأعضاء: تشوف مين سجّل وواقف فين، تغيّر اسمه، تعطّل حسابه أو ترجّعه، تفك القفل، تصفّر رقمه السري، أو تحذفه.</p>
-      <div id="membersHost"><p class="loading">بيحمّل…</p></div>
-    </section>
-
-    <section id="platforms">
-      <h2>المنصات</h2>
-      <p class="muted" style="margin-bottom:14px">المنصات اللي بتضيفها هنا هي اللي بتظهر في فلتر المكتبة، وفي قايمة «التصنيف» وقت إضافة مصدر أو تعديله. «عام» ثابت، مش بيتحذف ولا بيتغيّر اسمه.</p>
-      <div class="card">
-        <div class="field">
-          <label for="platName">اسم المنصة</label>
-          <div class="platadd">
-            <input class="inp" id="platName" placeholder="مثال: Outlier" autocomplete="off">
-            <button class="btn" id="platAdd" type="button">ضيف منصة</button>
-          </div>
-          <div class="err" id="platErr"></div>
-        </div>
-        <div class="platlist" id="platList"><p class="loading">بيحمّل…</p></div>
-      </div>
-    </section>
-
-    <section id="resources">
-      <div class="sechead">
-        <h2>مصادر التعلم</h2>
-      </div>
-      <p class="muted" style="margin-bottom:14px">كل مصدر بيتحط تحت تصنيف واحد بس: «عام» أو منصة. التصنيف بيتختار من القايمة، مفيش كتابة يدوية.</p>
-
-      <a class="btn ghost sm btn-green lib-cta" href="library.html">شوف المكتبة زي العضو</a>
-      <h2 class="lib-head" style="margin-top:0">مصادر التعلّم المحفوظة</h2>
-      <div class="card"><div id="libAdmin"></div></div>
-
-      <h2 id="resFormHead" class="lib-head" style="margin-top:34px">إضافة مصدر</h2>
+    <section id="resNew">
+      <h2 id="resFormHead" class="lib-head" style="margin-top:0">إضافة مصدر</h2>
       <p class="muted" style="margin-bottom:14px">ضيف مصدر جديد للمكتبة، وبعدين اربطه بالهدف من صفحة اليوم.</p>
       <div class="card" id="resForm">
         <div class="editbar" id="editBar" hidden></div>
@@ -142,6 +111,39 @@
       </div>
     </section>
 
+    <section id="resources">
+      <div class="sechead">
+        <h2>مصادر التعلم</h2>
+      </div>
+      <p class="muted" style="margin-bottom:14px">كل مصدر بيتحط تحت تصنيف واحد بس: «عام» أو منصة. التصنيف بيتختار من القايمة، مفيش كتابة يدوية.</p>
+
+      <a class="btn ghost sm btn-green lib-cta" href="library.html">شوف المكتبة زي العضو</a>
+      <h2 class="lib-head" style="margin-top:0">مصادر التعلّم المحفوظة</h2>
+      <div class="card"><div id="libAdmin"></div></div>
+    </section>
+
+    <section id="platforms">
+      <h2>المنصات</h2>
+      <p class="muted" style="margin-bottom:14px">المنصات اللي بتضيفها هنا هي اللي بتظهر في فلتر المكتبة، وفي قايمة «التصنيف» وقت إضافة مصدر أو تعديله. «عام» ثابت، مش بيتحذف ولا بيتغيّر اسمه.</p>
+      <div class="card">
+        <div class="field">
+          <label for="platName">اسم المنصة</label>
+          <div class="platadd">
+            <input class="inp" id="platName" placeholder="مثال: Outlier" autocomplete="off">
+            <button class="btn" id="platAdd" type="button">ضيف منصة</button>
+          </div>
+          <div class="err" id="platErr"></div>
+        </div>
+        <div class="platlist" id="platList"><p class="loading">بيحمّل…</p></div>
+      </div>
+    </section>
+
+    <section id="members">
+      <h2>إدارة الأعضاء</h2>
+      <p class="muted" style="margin-bottom:14px">من هنا بتدير كل الأعضاء: تشوف مين سجّل وواقف فين، تغيّر اسمه، تعطّل حسابه أو ترجّعه، تفك القفل، تصفّر رقمه السري، أو تحذفه.</p>
+      <div id="membersHost"><p class="loading">بيحمّل…</p></div>
+    </section>
+
     <section id="link">
       <h2>لينك الانضمام</h2>
       <div class="card">
@@ -163,6 +165,6 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=e2ca0787"></script>
-<script src="app.js?v=8a732080"></script>
+<script src="app.js?v=2b9a895f"></script>
 </body>
 </html>

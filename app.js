@@ -2623,6 +2623,7 @@ async function wireResources() {
     kindSel.value = 'text'; syncKind();
     if (daySel) { daySel.value = '1'; fillGoals(1, null); }
     setBtnLabel($('#rSave'), 'إضافة المصدر');
+    setBtnLabel($('#rCancel'), 'مسح الحقول');
     const head = $('#resFormHead'); if (head) head.textContent = 'إضافة مصدر';
     const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
     err.textContent = '';
@@ -2718,13 +2719,26 @@ async function wireResources() {
       const fi = $('#rFile'); if (fi) fi.value = '';
       const fn = $('#rFileName'); if (fn) { fn.textContent = it.path ? 'الملف الحالي محفوظ — اختار ملف تاني لو عايز تبدله' : 'مفيش ملف مختار'; fn.classList.toggle('has', !!it.path); }
       syncKind();
-      setBtnLabel($('#rSave'), 'حفظ التعديل');
+      setBtnLabel($('#rSave'), 'تأكيد التعديل');
+      setBtnLabel($('#rCancel'), 'إلغاء');
       const head = $('#resFormHead'); if (head) head.textContent = 'تعديل مصدر محفوظ';
+      /* سطر صغير فوق الفورم: رقم المصدر ونوعه وعنوانه */
+      const libNum = libItems.findIndex(x => x.id === it.id) + 1;
+      const kindAr = (KIND[it.kind] || KIND.link).t;
       const bar = $('#editBar');
-      if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل: <b>${esc(it.title || '')}</b> — الحفظ بيحدّث نفس المصدر.`; }
+      if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل المصدر ${AR(libNum)} · ${esc(kindAr)} — <b>${esc(it.title || '')}</b>`; }
       err.textContent = '';
       rememberScroll();
-      adminScrollTo($('#resForm') || $('#rTitle'));
+      const formCard = $('#resForm') || $('#rTitle');
+      adminScrollTo(formCard);
+      /* الفورم كان بعيد في آخر الصفحة — بعد الترتيب بقى تحت الأهداف، وبنبرزه عشان يبان على طول */
+      if (formCard && formCard.classList) {
+        formCard.classList.remove('flash');
+        void formCard.offsetWidth;
+        formCard.classList.add('flash');
+        clearTimeout(window.__resFlashT);
+        window.__resFlashT = setTimeout(() => formCard.classList.remove('flash'), 1900);
+      }
     };
     window.__adminEditResource = openEdit;
     $$('[data-edit]', host).forEach(b => b.onclick = () => openEdit(b.dataset.edit));
