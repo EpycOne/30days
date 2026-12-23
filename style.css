@@ -1230,11 +1230,19 @@ body[data-page="admin"] .ge-head .goal-acts{cursor:default}
 body[data-page="admin"] .ge-head .goal-acts .btn{cursor:pointer}
 body[data-page="admin"] .ge-main{cursor:auto}
 body[data-page="admin"] .goal-edit[data-editing="1"] .ge-head{cursor:default}
-body[data-page="admin"] .ge-edit-acts .btn{min-width:44px;justify-content:center;font-size:15px;line-height:1;padding:8px 10px}
+body[data-page="admin"] .ge-edit-acts .btn{min-width:44px;height:38px;min-height:0;justify-content:center;font-size:15px;line-height:1;padding:0 10px}
+body[data-page="admin"] .ge-edit-acts{align-self:center}
+/* وقت تعديل الاسم: الهينت بيتشال عشان ✓ و✕ يتسنتروا مع خانة الكتابة بالظبط */
+body[data-page="admin"] .goal-edit[data-editing="1"] .ge-hint{display:none}
+body[data-page="admin"] .goal-edit[data-editing="1"] .ge-titlewrap{align-self:center}
 body[data-page="admin"] .goal-acts[hidden]{display:none}
 body[data-page="admin"] .goal-edit:not(.open) .goal-acts{display:none}
 @media (max-width:767px){
   body[data-page="admin"] .ge-head{flex-wrap:wrap;gap:6px 8px}
+  /* وقت التعديل: الخانة و✓/✕ في سطر واحد على الموبايل كمان */
+  body[data-page="admin"] .goal-edit[data-editing="1"] .ge-toggle{display:none}
+  body[data-page="admin"] .goal-edit[data-editing="1"] .ge-titlewrap{order:1;flex:1 1 0;min-width:0}
+  body[data-page="admin"] .goal-edit[data-editing="1"] .ge-edit-acts{order:2;flex:0 0 auto;align-self:center}
   body[data-page="admin"] .ge-titlewrap{order:3;flex:1 1 100%}
   body[data-page="admin"] .ge-head .gsrc-miss{order:5}
   body[data-page="admin"] .goal-acts,body[data-page="admin"] .ge-edit-acts{order:6;flex:1 1 100%;justify-content:flex-start}
