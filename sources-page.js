@@ -295,10 +295,17 @@
   function filtCount() {
     return Object.keys(SEL.day).length + Object.keys(SEL.kind).length + Object.keys(SEL.plat).length + (q.value.trim() ? 1 : 0);
   }
+  /* بنغيّر النص وبنسيب الأيقونة مكانها — textContent لوحده بيمسح الـsvg اللي جوه الزرار */
+  function setLabelKeepIcon(btn, txt) {
+    if (!btn) return;
+    var icon = btn.querySelector('svg');
+    btn.textContent = txt;
+    if (icon) btn.appendChild(icon);
+  }
   function syncFiltBtn() {
     if (!filtBtn) return;
     var n = filtCount();
-    filtBtn.textContent = n ? 'فلتر · ' + AR(n) : 'فلتر';
+    setLabelKeepIcon(filtBtn, n ? 'فلتر · ' + AR(n) : 'فلتر');
     filtBtn.setAttribute('aria-expanded', filters.classList.contains('open') ? 'true' : 'false');
   }
   if (filtBtn && filters) {

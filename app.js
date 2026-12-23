@@ -334,9 +334,11 @@ function waModal() {
   const linkEl = m.querySelector('.wam-link');
   copyBtn.addEventListener('click', () => {
     const done = () => {
+      const icon = copyBtn.querySelector('svg');
       const old = copyBtn.textContent;
-      copyBtn.textContent = 'تم النسخ';
-      setTimeout(() => { copyBtn.textContent = old; }, 2000);
+      const set = t => { copyBtn.textContent = t; if (icon) copyBtn.appendChild(icon); };
+      set('تم النسخ');
+      setTimeout(() => set(old), 2000);
     };
     const fallback = () => {
       const r = document.createRange();
