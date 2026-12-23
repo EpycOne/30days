@@ -473,13 +473,11 @@ function maybeWelcome(me) {
     <p class="sub">فيديو دقيقة واحدة يوريك الموقع بيشتغل إزاي. تقدر تبدأ على طول، وتتفرج عليه بعدين من زرار «إزاي تستعمل الموقع؟».</p>
     ${ytBoxMarkup()}
     <div class="actions">
-      <button class="btn" id="wWatch">اتفرج على الفيديو</button>
-      <button class="btn ghost" id="wStart">ابدأ اليوم الأول</button>
+      <button class="btn" id="wStart">ابدأ اليوم الأول</button>
     </div>`);
   wideSheet();
   wireYt(document);
-  const w = $('#wWatch'), st = $('#wStart');
-  if (w) w.onclick = () => { ytMount($('#overlay .ytbox')); w.hidden = true; };
+  const st = $('#wStart');
   if (st) st.onclick = closeModal;
 }
 
