@@ -2638,8 +2638,14 @@ async function wireResources() {
     err.textContent = '';
   };
 
-  const paint = async () => {
-    libItems = await DB.library().catch(() => []);
+  /* fetchFresh=false معناها: الفلتر/الصفحة بس اتغيروا — بنعيد الرسم من اللي في الذاكرة
+     بدل ما ننزّل المكتبة كلها (٩٤ كيلو) من السيرفر مع كل دوسة */
+  let libLoaded = false;
+  const paint = async (fetchFresh = true) => {
+    if (fetchFresh || !libLoaded) {
+      libItems = await DB.library().catch(() => libItems || []);
+      libLoaded = true;
+    }
     if (!Object.keys(tasksCache).length) {
       tasksCache = await DB.admin.tasks().catch(() => ({}));
       fillDays();
@@ -2707,14 +2713,14 @@ async function wireResources() {
       host.innerHTML = fbar + `<div class="res">${slice.map(resRowHtml).join('')}</div>` + pager;
     }
 
-    $$('[data-lf-kind]', host).forEach(b => b.onclick = () => { libF.kind = b.dataset.lfKind; libF.page = 1; paint(); });
+    $$('[data-lf-kind]', host).forEach(b => b.onclick = () => { libF.kind = b.dataset.lfKind; libF.page = 1; paint(false); });
     $$('[data-pg]', host).forEach(b => b.onclick = () => {
       const a = b.dataset.pg;
       if (a === 'first') libF.page = 1;
       else if (a === 'prev') libF.page = Math.max(1, libF.page - 1);
       else if (a === 'next') libF.page = Math.min(pages, libF.page + 1);
       else libF.page = pages;
-      paint();
+      paint(false);
     });
 
     const openEdit = (id) => {
@@ -2856,7 +2862,9 @@ async function wireResources() {
   };
 
   refreshResources = paint;
-  window.__libPaint = paint;
+  /* بعد أي تعديل/حذف: reloadLibViews بيقرأ المكتبة من الداتابيز قبلها، فالرسم بيعيد
+     استخدام البيانات الجديدة من غير طلب شبكة تاني */
+  window.__libPaint = () => paint(false);
   syncKind();
   paint();
 }
