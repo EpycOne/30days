@@ -1167,7 +1167,7 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 .clip2 .clipf{flex:1 1 140px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 
 /* المشغّل ١٦:٩ في وسط نافذة الفيديو (كان بيسيب مساحة سودا تحته على الموبايل) */
-.sheet.sheet-video .ytbox{flex:0 0 auto;aspect-ratio:16/9;margin:auto 0}
+.sheet.sheet-video .ytbox{flex:0 0 auto;aspect-ratio:16/9;margin:auto 0;max-height:calc(75vh - 200px)}
 
 /* عنوان نافذة الفيديو: سطرين يمين — الهدف اللي المصدر تابع له فوق واسم المصدر تحته.
    padding-inline-end بيسيب مكان زرار ✕ (اللي قاعد في آخر السطر) فالاسم ما يعديش تحته. */
