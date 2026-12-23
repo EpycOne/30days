@@ -2624,7 +2624,8 @@ async function wireResources() {
     if (daySel) { daySel.value = '1'; fillGoals(1, null); }
     setBtnLabel($('#rSave'), 'إضافة المصدر');
     setBtnLabel($('#rCancel'), 'مسح الحقول');
-    const head = $('#resFormHead'); if (head) head.textContent = 'إضافة مصدر';
+    const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
+    const sub = $('#resFormSub'); if (sub) sub.textContent = 'ضيف مصدر جديد للمكتبة، وبعدين اربطه بالهدف من لوحة الإدارة';
     const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
     err.textContent = '';
   };
@@ -2721,7 +2722,8 @@ async function wireResources() {
       syncKind();
       setBtnLabel($('#rSave'), 'تأكيد التعديل');
       setBtnLabel($('#rCancel'), 'إلغاء');
-      const head = $('#resFormHead'); if (head) head.textContent = 'تعديل مصدر محفوظ';
+      const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
+      const sub = $('#resFormSub'); if (sub) sub.textContent = 'عدّل على مصدر موجود بالفعل';
       /* سطر صغير فوق الفورم: رقم المصدر ونوعه وعنوانه */
       const libNum = libItems.findIndex(x => x.id === it.id) + 1;
       const kindAr = (KIND[it.kind] || KIND.link).t;
