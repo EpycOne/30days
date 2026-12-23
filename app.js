@@ -937,6 +937,17 @@ document.addEventListener('click', ev => {
 });
 
 /* فتح وقفل صندوق المصدر: من شريط العنوان أو السهم بس — الدوس جوه المحتوى ميعملش حاجة */
+/* تشغيل الفيديو مكانه جوه الصف — نفس المقاس وبيانات المقطع، من غير أي نافذة */
+document.addEventListener('click', ev => {
+  const box = ev.target.closest && ev.target.closest('[data-src-play]');
+  if (!box || box.dataset.playing) return;
+  const id = box.dataset.yt || '';
+  if (!id) return;
+  box.dataset.playing = '1';
+  const start = clipNum(box.dataset.start), end = clipNum(box.dataset.end);
+  box.innerHTML = `<iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(box.dataset.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+});
+
 document.addEventListener('click', ev => {
   const h = ev.target.closest && ev.target.closest('.src-h');
   if (!h) return;
@@ -944,7 +955,7 @@ document.addEventListener('click', ev => {
   const box = id ? document.getElementById(id) : null;
   const open = h.getAttribute('aria-expanded') === 'true';
   h.setAttribute('aria-expanded', open ? 'false' : 'true');
-  if (box) box.hidden = open;
+  if (box) { box.hidden = open; if (open) resetInlinePlayer(box); }
   const key = h.getAttribute('data-src-id') || '';
   if (key) { if (open) SRC_OPEN.delete(key); else SRC_OPEN.add(key); }
 });
@@ -1206,10 +1217,12 @@ function srcBodyHtml(r, goalTitle) {
     const id = ytIdFromUrl(r.url);
     const s0 = (r.startSec === null || r.startSec === undefined) ? '' : r.startSec;
     const e0 = (r.endSec === null || r.endSec === undefined) ? '' : r.endSec;
-    const poster = id ? `<div class="ytbox src-poster" data-clip-id="${esc(id)}" data-clip-start="${esc(s0)}" data-clip-end="${esc(e0)}" data-clip-title="${esc(r.title || '')}" data-clip-goal="${esc(goalTitle || '')}" data-clip-meta="${esc(r.meta || '')}">
-        <img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="${esc(r.title || 'فيديو')}" loading="lazy">
-        <button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
-      </div>` : '';
+    /* بروفة اليوم الأول: الفيديو بيشتغل جوه الصف نفسه من غير نافذة.
+       باقي الأيام لسه على النافذة زي ما هي لحد ما نور يوافق. */
+    const inlineOk = Number(r.day) === 1;
+    const poster = id ? (inlineOk
+      ? `<div class="ytbox src-poster" data-src-play data-yt="${esc(id)}" data-start="${esc(s0)}" data-end="${esc(e0)}" data-title="${esc(r.title || '')}">${ytPosterHtml(id, r.title)}</div>`
+      : `<div class="ytbox src-poster" data-clip-id="${esc(id)}" data-clip-start="${esc(s0)}" data-clip-end="${esc(e0)}" data-clip-title="${esc(r.title || '')}" data-clip-goal="${esc(goalTitle || '')}" data-clip-meta="${esc(r.meta || '')}">${ytPosterHtml(id, r.title)}</div>`) : '';
     return whyLine(r.body) + poster;
   }
   if (r.kind === 'image') {
@@ -1230,6 +1243,21 @@ function srcBodyHtml(r, goalTitle) {
     return u ? `<div class="vid-act"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">افتح اللينك</a></div>` : '';
   }
   return srcTextHtml(r);
+}
+
+/* صورة الفيديو وزرار التشغيل — نفس الشكل اللي كان في النافذة */
+function ytPosterHtml(id, title) {
+  return `<img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="${esc(title || 'فيديو')}" loading="lazy">
+        <button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>`;
+}
+
+/* إرجاع الفيديو لصورته (بيوقف الصوت) — بيحصل لما الصندوق يتقفل */
+function resetInlinePlayer(panel) {
+  if (!panel) return;
+  panel.querySelectorAll('[data-src-play][data-playing]').forEach(b => {
+    delete b.dataset.playing;
+    b.innerHTML = ytPosterHtml(b.dataset.yt || '', b.dataset.title || '');
+  });
 }
 
 function srcPanelHtml(r, n, goalTitle) {

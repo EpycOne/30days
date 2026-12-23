@@ -135,9 +135,17 @@
       inner = '<div class="file-actions"><a class="btn" href="' + esc(safeUrl(it.src) || '#') + '" target="_blank" rel="noopener">' +
         (isPdf ? 'افتح الـPDF' : 'افتح الملف') + '</a>' +
         '<a class="btn ghost" href="' + esc(safeUrl(it.src) || '#') + '" download>تحميل</a></div>';
-    } else if (it.kind === 'video' && it.url && ytId(it.url)) {
-      /* فيديو يوتيوب: بيتفتح في نافذة بمشغّل مضمّن على المقطع المحفوظ */
+    } else if (it.kind === 'video' && it.url && ytId(it.url) && Number(it.day) !== 1) {
+      /* باقي الأيام: زي ما هي — النافذة المنبثقة */
       inner = '<button class="btn" type="button" data-clip-id="' + esc(ytId(it.url)) + '" data-clip-start="' + esc(it.startSec) + '" data-clip-end="' + esc(it.endSec) + '" data-clip-title="' + esc(it.title || '') + '" data-clip-goal="' + esc(it.goalName || '') + '" data-clip-meta="' + esc(it.meta || '') + '">افتح الفيديو</button>';
+    } else if (it.kind === 'video' && it.url && ytId(it.url)) {
+      /* اليوم الأول: بيشتغل مكانه جوه الكارت — من غير أي نافذة منبثقة */
+      var vid = ytId(it.url);
+      var st0 = (it.startSec === null || it.startSec === undefined) ? '' : it.startSec;
+      var en0 = (it.endSec === null || it.endSec === undefined) ? '' : it.endSec;
+      inner = '<div class="ytbox src-poster" data-src-play data-yt="' + esc(vid) + '" data-start="' + esc(st0) + '" data-end="' + esc(en0) + '" data-title="' + esc(it.title || '') + '">' +
+        '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="' + esc(it.title || 'فيديو') + '" loading="lazy">' +
+        '<button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div>';
     } else if ((it.kind === 'video' || it.kind === 'link' || it.kind === 'image' || it.kind === 'audio') && it.url) {
       inner = '<a class="btn" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener">' + (it.kind === 'video' ? 'افتح الفيديو' : 'افتح المادة') + '</a>';
     } else if (it.kind === 'link' && it.url) {
