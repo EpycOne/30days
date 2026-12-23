@@ -10,6 +10,21 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 /* أي رابط جاي من المستخدم لازم http/https — غير كده ميتعرضش كلينك */
 const safeUrl = u => { const v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; };
 
+/* الفتح والقفل بالماوس/اللمس بس — إنتر والمسطرة على عناصر التوجل ميعملوش حاجة.
+   إنتر جوه input/textarea بيفضل شغال (تأكيد تعديل اسم الهدف بالإنتر). */
+(() => {
+  const TOGGLE = '.src-h,[data-src-toggle],.ge-toggle,.filtbtn';
+  const KEY = { Enter: 1, ' ': 1, Spacebar: 1 };
+  document.addEventListener('keydown', ev => {
+    if (!KEY[ev.key]) return;
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+    if (!t.closest(TOGGLE)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  }, true);
+})();
 
 const STATES = [{ k: 'todo', t: 'لسه', c: 's0' }, { k: 'doing', t: 'شغال عليه', c: 's1' }, { k: 'done', t: 'خلص', c: 's2' }];
 

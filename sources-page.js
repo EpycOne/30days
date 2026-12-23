@@ -9,6 +9,19 @@
   var dayChips = document.getElementById('dayChips'), kindChips = document.getElementById('kindChips'), platChips = document.getElementById('platChips');
   var SEL = { day: {}, kind: {}, plat: {} };
 
+  /* الفتح والقفل بالماوس/اللمس بس — إنتر والمسطرة على عناصر التوجل ميعملوش حاجة */
+  (function () {
+    var TOGGLE = '.src-h,.pitem-h,[data-src-toggle],.filtbtn';
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+      if (!t.closest(TOGGLE)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  })();
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* نفس الحارس: الروابط اللي مش http/https مبتتعرضش كلينك */
