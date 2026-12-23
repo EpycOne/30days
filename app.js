@@ -406,7 +406,7 @@ function ytMount(box) {
   if (!box || box.dataset.ytOn) return;
   box.dataset.ytOn = '1';
   const id = box.dataset.yt || YT_ID;
-  box.innerHTML = `<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&vq=hd720" title="${YT_TITLE}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  box.innerHTML = `<iframe class="ytframe" src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&vq=hd1080" title="${YT_TITLE}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 function wireYt(root) {
   $$('[data-yt]', root || document).forEach(box => {
