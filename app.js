@@ -1314,7 +1314,8 @@ function srcBodyHtml(r, goalTitle) {
   if (r.kind === 'link') {
     const u = String(r.url || '').trim();
     const descTxt = String(r.body || '').trim();
-    const desc = descTxt ? `<p class="vid-why">${esc(descTxt)}</p>` : '';
+    /* وصف اللينك بنفس حجم ولون وخط متن مصدر النص (.mat-body) */
+    const desc = descTxt ? `<div class="mat-body"><p>${esc(descTxt)}</p></div>` : '';
     const btn = u ? `<div class="vid-act"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">افتح اللينك</a></div>` : '';
     return desc + btn;
   }

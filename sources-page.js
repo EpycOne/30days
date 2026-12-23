@@ -167,7 +167,7 @@
         '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" alt="' + esc(it.title || 'فيديو') + '" loading="lazy">' +
         '<button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div>';
     } else if (it.kind === 'link' && it.url) {
-      inner = (it.body ? '<p class="pitem-desc">' + esc(it.body) + '</p>' : '') +
+      inner = (it.body ? '<div class="mat-body"><p>' + esc(it.body) + '</p></div>' : '') +
         '<a class="btn" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener">افتح اللينك</a>';
     } else if ((it.kind === 'video' || it.kind === 'image' || it.kind === 'audio') && it.url) {
       inner = '<a class="btn" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener">' + (it.kind === 'video' ? 'افتح الفيديو' : 'افتح المادة') + '</a>';
