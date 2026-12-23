@@ -857,8 +857,15 @@ async function pageGroup() {
   /* الحساب المعطّل مش بيظهر في صفحة المجموعة خالص — الفلترة على حالة الحساب
      نفسها (disabled) قبل أي رسم، مش إخفاء بصري */
   members = members.filter(m => !m.disabled);
-  /* ترتيب الأعضاء: الأدمن الأول دايمًا، وبعده ترتيب الانضمام — الأقدم انضمامًا الأول */
-  members.sort((a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || (new Date(a.createdAt || 0) - new Date(b.createdAt || 0)));
+  /* الترتيب: الأدمن مثبّت الأول في الوضعين. «الافتراضي» = الأقدم انضمامًا،
+     و«التقدم» = الأكتر تقدمًا الأول (والأقدم انضمامًا بيفصل في التعادل). */
+  const byJoin = (a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+  const sorters = {
+    def: (a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || byJoin(a, b),
+    progress: (a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || ((b.doneCount || 0) - (a.doneCount || 0)) || byJoin(a, b)
+  };
+  let sortMode = 'def';
+  members.sort(sorters[sortMode]);
 
   if (!members.length) {
     chips.innerHTML = '';
@@ -874,6 +881,7 @@ async function pageGroup() {
   for (let d = 1; d <= DAYS; d++) head += `<th>${AR(d)}</th>`;
   head += '</tr></thead>';
 
+  const paintMembers = () => {
   const rows = members.map(m => {
     const done = Math.min(m.doneCount || 0, DAYS), cur = done + 1;
     let cells = '';
@@ -897,6 +905,26 @@ async function pageGroup() {
   }).join('');
 
   host.innerHTML = `<div class="tbl-scroll"><table>${head}<tbody>${rows}</tbody></table></div><div class="gcards">${cards}</div>`;
+  };
+
+  paintMembers();
+
+  /* زراير الترتيب: الافتراضي (محدد من الأول) والتقدم */
+  $$('[data-gsort]').forEach(b => {
+    b.onclick = () => {
+      const mode = b.dataset.gsort === 'progress' ? 'progress' : 'def';
+      if (mode === sortMode) return;
+      sortMode = mode;
+      members.sort(sorters[sortMode]);
+      $$('[data-gsort]').forEach(x => {
+        const on = x === b;
+        x.classList.toggle('on', on);
+        x.classList.toggle('ghost', !on);
+        x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      paintMembers();
+    };
+  });
 }
 
 /* ---------- library ---------- */
