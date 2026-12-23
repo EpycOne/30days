@@ -828,7 +828,7 @@ async function pageProgress() {
     host.innerHTML = `
       <div class="task">
         ${head}
-      ${dayRows.some(r => r.kind === 'audio') ? '' : podHost}
+      ${dayRows.some(r => r.kind === 'audio' && /(^|\/)ep-d\d+\.mp3/i.test(String(r.url || r.path || ''))) ? '' : podHost}
         ${dayBlock}
         ${body}
         <div class="taskacts"></div>
