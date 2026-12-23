@@ -1279,3 +1279,14 @@ body[data-page="admin"] .err,
 body[data-page="admin"] .empty,
 body[data-page="admin"] .loading,
 body[data-page="admin"] .lib-head{cursor:default}
+
+/* ---------- موبايل: أهداف لمس ٤٤px على الأقل ----------
+   كل القواعد دي جوه ٧٦٧px وبس — الديسكتوب ما بيتغيّرش فيه ولا بكسل. */
+@media (max-width:767px){
+  .btn, button, a.btn, .nav a, .pgbtn, .src-h, .pitem-h, .lfsel, select.inp{
+    min-height:44px;
+  }
+  .macts .btn, .acard .macts .btn, .libnav-btns .btn{ min-height:44px; min-width:44px; }
+  .nav a{ display:inline-flex; align-items:center; }
+  .src-h{ padding-top:10px; padding-bottom:10px; }
+}
