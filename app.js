@@ -2995,21 +2995,49 @@ async function wirePlatforms() {
 
 /* الرقم المؤقت بيظهر مرة واحدة: نافذة بأرقام واضحة + نسخ */
 function showTempPin(name, pin) {
+  const nm = String(name || '').trim() || 'العضو';
+  const msg = 'أهلاً ' + nm + ' \u{1F44B}\n' +
+    'ده رقم سري مؤقت لحسابك على «٣٠ يوم فريلانس»: ' + pin + '\n' +
+    'ادخل بيه من نفس اسمك، والموقع هيطلب منك تحط رقم جديد على طول.\n' +
+    'الرقم ده للدخول بس، فغيّره أول ما تدخل.';
   modal(`
-    <h3 id="mTitle">رقم سري مؤقت</h3>
-    <p class="sub">${name ? 'الرقم الجديد لـ<b>' + esc(name) + '</b>.' : 'الرقم الجديد.'} قوله للعضو يدخل بيه بنفس الاسم، وبعدها يغيّره.</p>
+    <h3 id="mTitle">استرجاع PIN</h3>
+    <p class="sub">الرقم المؤقت لـ<b>${esc(nm)}</b>. بيظهر مرة واحدة بس — انسخه أو ابعت الرسالة دلوقتي.</p>
     <div style="direction:ltr;text-align:center;letter-spacing:10px;font-size:40px;font-weight:800;padding:18px 12px;border-radius:14px;background:#161b22;border:1px solid #2a3240;margin:6px 0 10px">${esc(pin)}</div>
-    <p class="sub" style="color:#ffb86b;margin-top:0">الرقم ده بيظهر مرة واحدة بس — انسخه أو ابعته دلوقتي.</p>
     <div class="actions">
       <button class="btn" id="pinCopy" type="button">انسخ الرقم</button>
       <button class="btn ghost" id="pinClose" type="button">تمام</button>
+    </div>
+    <label class="sub" for="pinMsg" style="display:block;margin:16px 0 6px">رسالة جاهزة تبعتها للعضو</label>
+    <textarea id="pinMsg" class="inp" rows="4" readonly style="width:100%;resize:vertical;line-height:1.9;font-size:15px">${esc(msg)}</textarea>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn" id="pinMsgCopy" type="button">انسخ الرسالة</button>
     </div>`);
-  const cp = $('#pinCopy'), cl = $('#pinClose');
+  const cp = $('#pinCopy'), cl = $('#pinClose'), mc = $('#pinMsgCopy'), ta = $('#pinMsg');
   if (cl) cl.onclick = closeModal;
-  if (cp) cp.onclick = async () => {
-    try { await navigator.clipboard.writeText(String(pin)); setBtnLabel(cp, 'اتنسخ ✓'); }
-    catch (e) { setBtnLabel(cp, 'انسخه بإيدك'); }
+  /* نسخ: المحاولة الأولى بالـclipboard API، ولو مش متاح أو اترفض بنحدد النص ونجرب الأمر القديم */
+  const copyText = async (text, btn, okLabel) => {
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch (e) { done = false; }
+    if (!done) {
+      try {
+        const t = document.createElement('textarea');
+        t.value = text;
+        t.setAttribute('readonly', '');
+        t.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+        document.body.appendChild(t);
+        t.select();
+        t.setSelectionRange(0, t.value.length);
+        done = document.execCommand('copy');
+        t.remove();
+      } catch (e2) { done = false; }
+    }
+    if (done) { if (btn) setBtnLabel(btn, okLabel); return; }
+    if (ta) { ta.focus(); ta.select(); }
+    if (btn) setBtnLabel(btn, 'اتحدد — انسخه بإيدك');
   };
+  if (cp) cp.onclick = () => copyText(String(pin), cp, 'اتنسخ ✓');
+  if (mc) mc.onclick = () => copyText(msg, mc, 'اتنسخت ✓');
 }
 
 /* ---------- ترقيم الصفحات (نفس شكل ترقيم المكتبة بالظبط) ---------- */
@@ -3072,7 +3100,7 @@ async function renderMembers() {
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'ترجيع الحساب' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
-        <button class="btn ghost sm btn-warn" data-reset="${m.id}">تصفير الرقم السري</button>
+        <button class="btn ghost sm btn-warn" data-reset="${m.id}">استرجاع PIN</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
       </td>
     </tr>`).join('');
@@ -3085,7 +3113,7 @@ async function renderMembers() {
         <button class="btn ghost sm ${m.disabled ? 'btn-green' : ''}" data-toggle="${m.id}">${m.disabled ? 'تنشيط' : 'تعطيل'}</button>
         <button class="btn ghost sm" data-unlock="${m.id}">فك القفل</button>
         <button class="btn ghost sm" data-revoke="${m.id}">أنهِ الجلسات</button>
-        <button class="btn ghost sm btn-warn" data-reset="${m.id}">تصفير الرقم السري</button>
+        <button class="btn ghost sm btn-warn" data-reset="${m.id}">استرجاع PIN</button>
         <button class="btn ghost sm btn-red" data-del="${m.id}">حذف</button>
       </div>
     </div>`).join('');
