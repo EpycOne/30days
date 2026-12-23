@@ -135,9 +135,6 @@
       inner = '<div class="file-actions"><a class="btn" href="' + esc(safeUrl(it.src) || '#') + '" target="_blank" rel="noopener">' +
         (isPdf ? 'افتح الـPDF' : 'افتح الملف') + '</a>' +
         '<a class="btn ghost" href="' + esc(safeUrl(it.src) || '#') + '" download>تحميل</a></div>';
-    } else if (it.kind === 'video' && it.url && ytId(it.url) && Number(it.day) !== 1) {
-      /* باقي الأيام: زي ما هي — النافذة المنبثقة */
-      inner = '<button class="btn" type="button" data-clip-id="' + esc(ytId(it.url)) + '" data-clip-start="' + esc(it.startSec) + '" data-clip-end="' + esc(it.endSec) + '" data-clip-title="' + esc(it.title || '') + '" data-clip-goal="' + esc(it.goalName || '') + '" data-clip-meta="' + esc(it.meta || '') + '">افتح الفيديو</button>';
     } else if (it.kind === 'video' && it.url && ytId(it.url)) {
       /* اليوم الأول: بيشتغل مكانه جوه الكارت — من غير أي نافذة منبثقة */
       var vid = ytId(it.url);

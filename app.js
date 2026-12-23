@@ -943,6 +943,8 @@ document.addEventListener('click', ev => {
   if (!box || box.dataset.playing) return;
   const id = box.dataset.yt || '';
   if (!id) return;
+  /* فيديو واحد بس شغال في الصفحة كلها */
+  document.querySelectorAll('[data-src-play][data-playing]').forEach(b => { if (b !== box) resetPlayBox(b); });
   box.dataset.playing = '1';
   const start = clipNum(box.dataset.start), end = clipNum(box.dataset.end);
   box.innerHTML = `<iframe class="ytframe" src="${esc(clipEmbedUrl(id, start, end))}" title="${esc(box.dataset.title || 'فيديو')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
@@ -1217,12 +1219,8 @@ function srcBodyHtml(r, goalTitle) {
     const id = ytIdFromUrl(r.url);
     const s0 = (r.startSec === null || r.startSec === undefined) ? '' : r.startSec;
     const e0 = (r.endSec === null || r.endSec === undefined) ? '' : r.endSec;
-    /* بروفة اليوم الأول: الفيديو بيشتغل جوه الصف نفسه من غير نافذة.
-       باقي الأيام لسه على النافذة زي ما هي لحد ما نور يوافق. */
-    const inlineOk = Number(r.day) === 1;
-    const poster = id ? (inlineOk
-      ? `<div class="ytbox src-poster" data-src-play data-yt="${esc(id)}" data-start="${esc(s0)}" data-end="${esc(e0)}" data-title="${esc(r.title || '')}">${ytPosterHtml(id, r.title)}</div>`
-      : `<div class="ytbox src-poster" data-clip-id="${esc(id)}" data-clip-start="${esc(s0)}" data-clip-end="${esc(e0)}" data-clip-title="${esc(r.title || '')}" data-clip-goal="${esc(goalTitle || '')}" data-clip-meta="${esc(r.meta || '')}">${ytPosterHtml(id, r.title)}</div>`) : '';
+    /* الفيديو بيشتغل جوه الصف نفسه — مفيش نافذة منبثقة في أي يوم */
+    const poster = id ? `<div class="ytbox src-poster" data-src-play data-yt="${esc(id)}" data-start="${esc(s0)}" data-end="${esc(e0)}" data-title="${esc(r.title || '')}">${ytPosterHtml(id, r.title)}</div>` : '';
     return whyLine(r.body) + poster;
   }
   if (r.kind === 'image') {
@@ -1251,13 +1249,15 @@ function ytPosterHtml(id, title) {
         <button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>`;
 }
 
-/* إرجاع الفيديو لصورته (بيوقف الصوت) — بيحصل لما الصندوق يتقفل */
+/* إرجاع صندوق الفيديو لصورته — بيتنادى لما الصف يتقفل أو لما فيديو تاني يشتغل */
+function resetPlayBox(b) {
+  if (!b || !b.dataset.playing) return;
+  delete b.dataset.playing;
+  b.innerHTML = ytPosterHtml(b.dataset.yt || '', b.dataset.title || '');
+}
 function resetInlinePlayer(panel) {
   if (!panel) return;
-  panel.querySelectorAll('[data-src-play][data-playing]').forEach(b => {
-    delete b.dataset.playing;
-    b.innerHTML = ytPosterHtml(b.dataset.yt || '', b.dataset.title || '');
-  });
+  panel.querySelectorAll('[data-src-play][data-playing]').forEach(resetPlayBox);
 }
 
 function srcPanelHtml(r, n, goalTitle) {
