@@ -1261,3 +1261,7 @@ body[data-page="admin"] .card.flash{animation:resFlash 1.6s ease-out 1;border-co
 
 /* مربع النص في بلوك المصادر: مفيش مقبض تكبير، وبيطول نفسه على قد النص (مفيش سكرول داخلي) */
 body[data-page="admin"] #resForm textarea.inp{resize:none;overflow:hidden}
+
+/* لينكات تنقّل لوحة الإدارة: نص أقصر وخط أصغر شوية عشان تتسع في الشريط */
+body[data-page="admin"] .nav a{font-size:14px;padding:8px 11px}
+@media (max-width:767px){body[data-page="admin"] .nav a{font-size:13px;padding:7px 10px}}
