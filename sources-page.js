@@ -142,8 +142,9 @@
       inner = '<img class="mat-img" src="' + esc(safeUrl(it.src)) + '" alt="' + esc(it.title || 'مادة') + '" loading="lazy">';
     } else if (it.kind === 'video' && it.src) {
       inner = '<video controls preload="metadata" src="' + esc(safeUrl(it.src)) + '"></video>';
-    } else if (it.kind === 'audio' && it.src) {
-      inner = '<audio controls preload="metadata" src="' + esc(safeUrl(it.src)) + '" style="width:100%"></audio>';
+    } else if (it.kind === 'audio' && (it.src || it.url)) {
+      /* المصادر الصوتية بتوصل من الداتابيز في it.url (مفيش it.src)، فكانت بتطلع لينك «افتح المادة» بدل مشغل */
+      inner = '<audio controls preload="metadata" src="' + esc(safeUrl(it.src || it.url)) + '" style="width:100%"></audio>';
     } else if (it.kind === 'file' && it.src) {
       var isPdf = /\.pdf(\?|$)/i.test(it.src);
       inner = '<div class="file-actions"><a class="btn" href="' + esc(safeUrl(it.src) || '#') + '" target="_blank" rel="noopener">' +
