@@ -10,6 +10,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 /* أي رابط جاي من المستخدم لازم http/https — غير كده ميتعرضش كلينك */
 const safeUrl = u => { const v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; };
 
+
 const STATES = [{ k: 'todo', t: 'لسه', c: 's0' }, { k: 'doing', t: 'شغال عليه', c: 's1' }, { k: 'done', t: 'خلص', c: 's2' }];
 
 /* ---------- خانة الرقم السري ---------- */
@@ -1171,6 +1172,8 @@ function goalVideos(D, g, startN) {
 /* المصادر كلها مقفولة افتراضيًا، والفتح من شريط العنوان أو السهم بس.
    اللي فاتح بيفضل فاتح لو الصفحة أعادت الرسم (تغيير حالة الهدف مثلًا). */
 const SRC_OPEN = new Set();
+/* أهداف اليوم في لوحة الإدارة: مفتوح/مقفول بيفضل زي ما هو لحد الريفريش */
+const GE_OPEN = new Set();
 const SRC_KIND_META = {
   video: { label: 'فيديو', cls: 'vid', yt: true },
   text:  { label: 'نص',    cls: 'txt' },
@@ -1890,66 +1893,117 @@ async function adminPanel() {
         ? `<span class="ge-src-ok">${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة:</span>` +
           `<ol class="ge-src-list">${ordered.map(r => `<li data-lib="${esc(r.id)}"><span class="li-t">${esc(r.title || r.kind)}</span><span class="li-acts"><button type="button" class="btn ghost sm xs" data-edit-lib="${esc(r.id)}">تعديل</button><button type="button" class="btn ghost sm xs" data-del-lib="${esc(r.id)}" title="احذف المصدر">حذف</button></span></li>`).join('')}</ol>`
         : `<span class="gsrc-miss" data-miss>مفيش مصادر لسه</span>`;
+      const hint = n ? `${AR(n)} ${n === 1 ? 'مصدر' : 'مصادر'} في المكتبة` : 'مفيش مصادر لسه';
+      const open = GE_OPEN.has(day + ':' + i);
       return `
-      <div class="goal-edit${n ? '' : ' miss'}" data-i="${i}">
-        <span class="gnum">${AR(i + 1)}</span>
-        <div class="ge-main">
-          <div class="ge-goal">
-            <textarea class="inp" data-goal rows="1" readonly spellcheck="false">${esc(g)}</textarea>
-            <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
-          </div>
+      <div class="goal-edit${n ? '' : ' miss'}${open ? ' open' : ''}" data-i="${i}">
+        <div class="ge-head">
+          <button class="ge-toggle" type="button" aria-expanded="${open ? 'true' : 'false'}" aria-controls="gebody-${i}">
+            <span class="src-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+            <span class="gnum">${AR(i + 1)}</span>
+          </button>
+          <textarea class="ge-name" data-goal rows="1" readonly tabindex="-1" spellcheck="false">${esc(g)}</textarea>
+          <span class="ge-hint">${esc(hint)}</span>
+          <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>
+          <span class="goal-acts" data-acts>
+            <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
+            <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
+          </span>
+        </div>
+        <div class="ge-main" id="gebody-${i}"${open ? '' : ' hidden'}>
           <div class="ge-src ge-src-lib">${srcLine}</div>
           <div class="ge-staged" data-staged></div>
           <div class="ge-srcadd">
             <button class="btn ghost add-src-big" type="button" data-add-src>+ ضيف مصدر للهدف ده</button>
           </div>
         </div>
-        <span class="goal-acts" data-acts>
-          <button class="btn ghost sm" type="button" data-edit-goal>تعديل</button>
-          <button class="btn ghost sm" type="button" data-del-goal>حذف</button>
-        </span>
       </div>`;
     }).join('');
 
     fitGoalBoxes(box);
+    /* الاسم بياخد ارتفاعه الطبيعي — الـtextarea مقفول على سطر واحد في القالب */
+    $$('.ge-name', box).forEach(t => { t.style.height = 'auto'; t.style.height = Math.max(24, t.scrollHeight) + 'px'; });
+
+    /* الاسم نفسه ما بياخدش فوكس ولا كيريت — عشان يبقى شكله نص عادي */
+    $$('.ge-name', box).forEach(t => t.addEventListener('mousedown', ev => { if (t.readOnly) ev.preventDefault(); }));
+
+    /* فتح وقفل الهدف: من شريط العنوان أو السهم بس — الدوس على الاسم أو أزرار التعديل ميعملش حاجة */
+    const toggleGoalRow = (row) => {
+      if (!row) return;
+      const btn = row.querySelector('.ge-toggle');
+      const body = row.querySelector('.ge-main');
+      if (!btn || !body) return;
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      body.hidden = open;
+      row.classList.toggle('open', !open);
+      const key = day + ':' + row.dataset.i;
+      if (open) GE_OPEN.delete(key); else GE_OPEN.add(key);
+    };
+    $$('.ge-head', box).forEach(h => h.addEventListener('click', ev => {
+      if (ev.target.closest('.ge-name') || ev.target.closest('.goal-acts') || ev.target.closest('.ge-edit-acts')) return;
+      toggleGoalRow(h.closest('.goal-edit'));
+    }));
 
     /* ---------- الهدف: فورم بينزل تحت الهدف، تأكيد أو إلغاء، وحذف ---------- */
     const savedGoals = () => ((tasks[day] || {}).goals || []).slice();
+    /* تعديل الاسم في مكانه: الاسم نفسه يتحول لخانة كتابة، وتعديل/حذف يختفوا ويظهر ✓ و✕ */
     $$('[data-edit-goal]', box).forEach(b => b.onclick = () => {
       const row = b.closest('.goal-edit');
-      if (!row || row.querySelector('.goal-edit-form')) return;
-      const inp = row.querySelector('[data-goal]');
+      if (!row || row.dataset.editing === '1') return;
+      const nameEl = row.querySelector('[data-goal]');
+      const acts = row.querySelector('[data-acts]');
+      if (!nameEl || !acts) return;
       const i = Number(row.dataset.i);
-      if (!inp) return;
-      rememberScroll();
-      const f = document.createElement('div');
-      f.className = 'goal-edit-form src-edit';
-      f.innerHTML = `<div class="field"><label>اسم الهدف</label><input class="inp" data-g-name value="${esc(inp.value)}"></div>
-        <div class="goal-acts"><button class="btn sm" type="button" data-g-save>تأكيد</button><button class="btn ghost sm" type="button" data-g-cancel>إلغاء</button></div>`;
-      const host = row.querySelector('.ge-main') || row;
-      host.appendChild(f);
-      const nameEl = f.querySelector('[data-g-name]');
+      const prev = nameEl.value;
+      row.dataset.editing = '1';
+      nameEl.readOnly = false;
+      nameEl.classList.add('editing');
+      nameEl.style.pointerEvents = 'auto';
+      acts.hidden = true;
+      const actsBox = document.createElement('span');
+      actsBox.className = 'ge-edit-acts';
+      actsBox.innerHTML = '<button class="btn sm" type="button" data-g-save title="تأكيد" aria-label="تأكيد">✓</button>' +
+        '<button class="btn ghost sm" type="button" data-g-cancel title="إلغاء" aria-label="إلغاء">✕</button>';
+      acts.parentNode.insertBefore(actsBox, acts);
+      const sizeName = () => { nameEl.style.height = 'auto'; nameEl.style.height = Math.max(24, nameEl.scrollHeight) + 'px'; };
+      sizeName();
       nameEl.focus();
       try { nameEl.select(); } catch (e) {}
-      f.querySelector('[data-g-cancel]').onclick = () => { f.remove(); restoreScroll(); };
-      f.querySelector('[data-g-save]').onclick = async (ev) => {
-        const btn = ev.currentTarget;
+      const finish = () => {
+        actsBox.remove();
+        acts.hidden = false;
+        row.dataset.editing = '';
+        nameEl.readOnly = true;
+        nameEl.classList.remove('editing');
+        nameEl.style.pointerEvents = '';
+        nameEl.onkeydown = null;
+        sizeName();
+      };
+      const cancel = () => { nameEl.value = prev; finish(); };
+      const save = async () => {
         const val = String(nameEl.value || '').trim();
         if (!val) { nameEl.focus(); toast('اكتب نص الهدف الأول', 'warn'); return; }
         const goals = savedGoals();
-        if (val === (goals[i] || '')) { f.remove(); restoreScroll(); return; }
-        btn.disabled = true;
-        rememberScroll();
+        if (val === (goals[i] || '')) { finish(); return; }
+        const saveBtn = actsBox.querySelector('[data-g-save]');
+        saveBtn.disabled = true;
         const next = goals.slice();
         next[i] = val;
         const r = await DB.admin.saveTask(day, next, null).catch(() => null);
-        btn.disabled = false;
+        saveBtn.disabled = false;
         if (!r || r.ok === false) { toast('مش اتحفظ، جرّب تاني', 'err'); return; }
         tasks[day] = Object.assign({}, tasks[day] || {}, { goals: next, updatedAt: Date.now() });
         toast('اتحفظ الهدف', 'ok');
+        finish();
         paintGoals(next, (tasks[day].sources || []).slice());
       };
-      f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      actsBox.querySelector('[data-g-save]').onclick = save;
+      actsBox.querySelector('[data-g-cancel]').onclick = cancel;
+      nameEl.onkeydown = (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); save(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+      };
     });
     /* حذف الهدف: هدف عليه مصادر مايتحذفش — لازم مصادره تتشال الأول */
     $$('[data-del-goal]', box).forEach(b => b.onclick = () => {

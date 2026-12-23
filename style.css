@@ -1209,3 +1209,28 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 
 /* رقم المصدر بنفس حجم عنوانه بالظبط، والبادج متظبّط على الحجم ده */
 .src-h .mat-n{font-size:15px;min-width:26px;height:26px;padding:0 8px;border-radius:8px;line-height:1}
+
+/* ===== أهداف اليوم في لوحة الإدارة: شريط عنوان بيتقفل ويتفتح ===== */
+body[data-page="admin"] .goal-edit{display:block;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 12px}
+body[data-page="admin"] .goal-edit.open{border-color:#2f3d4a}
+body[data-page="admin"] .ge-head{display:flex;align-items:center;gap:8px;min-width:0}
+body[data-page="admin"] .ge-toggle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer}
+body[data-page="admin"] .ge-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+body[data-page="admin"] .ge-toggle[aria-expanded="true"] .src-arrow{transform:rotate(0deg)}
+body[data-page="admin"] .ge-toggle>.gnum{margin-top:0}
+body[data-page="admin"] .ge-name{flex:1 1 auto;min-width:0;width:auto;background:transparent;border:1px solid transparent;border-radius:10px;padding:2px 4px;color:var(--text);font-family:inherit;font-size:16px;font-weight:800;line-height:1.6;resize:none;overflow:hidden;outline:none;box-shadow:none;cursor:default}
+body[data-page="admin"] .ge-name.editing{background:var(--surface2);border-color:var(--accent);padding:6px 10px;cursor:text}
+body[data-page="admin"] .ge-hint{flex:0 0 auto;font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+body[data-page="admin"] .ge-main{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
+body[data-page="admin"] .ge-main[hidden]{display:none}
+body[data-page="admin"] .ge-edit-acts{display:inline-flex;gap:6px;flex:0 0 auto}
+body[data-page="admin"] .ge-edit-acts .btn{min-width:44px;justify-content:center;font-size:15px;line-height:1;padding:8px 10px}
+body[data-page="admin"] .goal-acts[hidden]{display:none}
+body[data-page="admin"] .goal-edit:not(.open) .goal-acts{display:none}
+@media (max-width:767px){
+  body[data-page="admin"] .ge-head{flex-wrap:wrap;gap:6px 8px}
+  body[data-page="admin"] .ge-name{order:3;flex:1 1 100%}
+  body[data-page="admin"] .ge-hint{order:4;flex:1 1 auto;white-space:normal}
+  body[data-page="admin"] .ge-head .gsrc-miss{order:5}
+  body[data-page="admin"] .goal-acts,body[data-page="admin"] .ge-edit-acts{order:6;flex:1 1 100%;justify-content:flex-start}
+}

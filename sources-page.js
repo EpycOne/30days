@@ -9,6 +9,7 @@
   var dayChips = document.getElementById('dayChips'), kindChips = document.getElementById('kindChips'), platChips = document.getElementById('platChips');
   var SEL = { day: {}, kind: {}, plat: {} };
 
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   /* نفس الحارس: الروابط اللي مش http/https مبتتعرضش كلينك */
   function safeUrl(u) { var v = String(u == null ? '' : u).trim(); return /^https?:\/\//i.test(v) ? v : ''; }
