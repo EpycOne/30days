@@ -523,12 +523,13 @@ async function pageIndex() {
   const cta = $('#joinCta');
   if (cta) {
     if (me) {
-      /* العضو المسجّل مش محتاج ينضم تاني: مكان كارت الانضمام بيقف كارت الفيديو */
-      cta.innerHTML = `<div class="join video-card"><h2 style="margin:0">إزاي تستعمل الموقع؟</h2>
-        <p class="muted">أهلاً <span class="who-name">${esc(me.name)}</span> — فيديو دقيقة واحدة يوريك الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</p>
-        ${ytBoxMarkup('yt-home')}
-        <div><a class="btn ghost" href="progress.html">افتح صفحة تقدمي</a></div></div>`;
-      wireYt(cta);
+      /* العضو المسجّل مش محتاج ينضم تاني: شريط صغير مكان كارت الانضمام، والفيديو بيفتح في نافذة */
+      cta.innerHTML = `<div class="howto-strip">
+        <div class="howto-txt"><b>إزاي تستعمل الموقع؟</b><span>فيديو دقيقة واحدة يوريك الموقع من أول التسجيل لحد متابعة أهدافك اليومية.</span></div>
+        <button class="btn howto-btn" type="button" id="homeHowTo"><span>شوف الفيديو</span><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+      </div>`;
+      const hh = $('#homeHowTo');
+      if (hh) hh.onclick = openHowTo;
     } else {
       const b = $('#joinGo'), l = $('#joinLogin');
       if (b) b.onclick = () => openAuth('join');
