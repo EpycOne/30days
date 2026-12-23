@@ -472,7 +472,7 @@ function maybeWelcome(me) {
   modal(`<h3 id="mTitle">أهلاً بيك في الـ٣٠ يوم</h3>
     <p class="sub">فيديو دقيقة واحدة يوريك الموقع بيشتغل إزاي. تقدر تبدأ على طول، وتتفرج عليه بعدين من زرار «إزاي تستعمل الموقع؟».</p>
     ${ytBoxMarkup()}
-    <div class="actions">
+    <div class="actions center">
       <button class="btn" id="wStart">ابدأ اليوم الأول</button>
     </div>`);
   wideSheet();

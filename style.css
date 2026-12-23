@@ -1179,3 +1179,6 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
   /* على الموبايل النافذة تاخد قد المحتوى: عنوان + مشغّل ١٦:٩، مش صندوق طويل فاضي */
   .sheet.sheet-video{height:auto;max-height:92vh}
 }
+
+/* زرار نافذة الترحيب في النص مش على اليمين */
+.sheet .actions.center{justify-content:center}
