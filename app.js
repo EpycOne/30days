@@ -2573,6 +2573,13 @@ async function wireResources() {
   if (!host) return;
 
   const isFileKind = k => k === 'image' || k === 'file' || k === 'audio';
+  /* خانة النص بتطول على قد المحتوى كله — مفيش سكرول جوّاها */
+  const growBody = () => {
+    const el = $('#rBody'); if (!el) return;
+    el.style.overflow = 'hidden';
+    el.style.height = 'auto';
+    el.style.height = Math.max(120, el.scrollHeight + 2) + 'px';
+  };
   const syncKind = () => {
     const k = kindSel.value;
     $('#rUrlWrap').hidden = isFileKind(k) || k === 'text';
@@ -2580,8 +2587,10 @@ async function wireResources() {
     $('#rFileWrap').hidden = !isFileKind(k);
     /* حقول المقطع (بداية/نهاية بالثواني) للفيديو بس */
     const cw = $('#rClipWrap'); if (cw) cw.hidden = k !== 'video';
+    if (k === 'text') growBody();
   };
   kindSel.onchange = syncKind;
+  { const b = $('#rBody'); if (b) b.addEventListener('input', growBody); }
 
   /* اليوم والهدف: المصدر لازم يتسجل تحت يوم وهدف عشان يظهر في صفحة العضو */
   let tasksCache = {};
@@ -2626,7 +2635,7 @@ async function wireResources() {
     setBtnLabel($('#rCancel'), 'مسح الحقول');
     const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
     const sub = $('#resFormSub'); if (sub) sub.textContent = 'ضيف مصدر جديد للمكتبة، وبعدين اربطه بالهدف من لوحة الإدارة';
-    const bar = $('#editBar'); if (bar) { bar.hidden = true; bar.innerHTML = ''; }
+    growBody();
     err.textContent = '';
   };
 
@@ -2655,9 +2664,18 @@ async function wireResources() {
     }
 
     /* فلتر النوع بس + تنقّل. التصنيف بقى وسم جوه الكارت مش تقسيم */
-    const kindsAvail = [];
-    libItems.forEach(it => { const k = it.kind || 'link'; if (!kindsAvail.includes(k)) kindsAvail.push(k); });
     const KIND_AR = { text: 'نص', video: 'فيديو', audio: 'صوت', image: 'صورة', file: 'ملف', link: 'لينك' };
+    /* فلتر النوع بياخد أنواعه من نفس قايمة «النوع» في الفورم — نفس الترتيب المطلوب
+       (الكل، نص، صورة، فيديو، ملف، لينك) وبعدهم أي نوع تاني بنفس ترتيبه في القايمة */
+    const KIND_ORDER = ['text', 'image', 'video', 'file', 'link'];
+    const kindOpts = (() => {
+      const sel = $('#rKind');
+      const all = sel ? [...sel.options].map(o => ({ k: o.value, t: (o.textContent || '').trim() || KIND_AR[o.value] || o.value })) : [];
+      if (!all.length) return KIND_ORDER.map(k => ({ k, t: KIND_AR[k] || k }));
+      const known = KIND_ORDER.map(k => all.find(o => o.k === k)).filter(Boolean);
+      const rest = all.filter(o => !KIND_ORDER.includes(o.k));
+      return known.concat(rest);
+    })();
 
     const filtered = libItems.filter(it => (!libF.kind || (it.kind || 'link') === libF.kind));
     const per = 5;
@@ -2670,7 +2688,7 @@ async function wireResources() {
     const fbar = `<div class="libf-adm">
       <div class="chips-row"><span class="lbl">النوع</span>
         <button type="button" class="chip${libF.kind ? '' : ' on'}" data-lf-kind="">الكل</button>
-        ${kindsAvail.map(k => `<button type="button" class="chip${libF.kind === k ? ' on' : ''}" data-lf-kind="${esc(k)}">${esc(KIND_AR[k] || k)}</button>`).join('')}
+        ${kindOpts.map(o => `<button type="button" class="chip${libF.kind === o.k ? ' on' : ''}" data-lf-kind="${esc(o.k)}">${esc(o.t)}</button>`).join('')}
       </div>
     </div>`;
 
@@ -2724,11 +2742,7 @@ async function wireResources() {
       setBtnLabel($('#rCancel'), 'إلغاء');
       const head = $('#resFormHead'); if (head) head.textContent = 'إضافة / تعديل مصدر';
       const sub = $('#resFormSub'); if (sub) sub.textContent = 'عدّل على مصدر موجود بالفعل';
-      /* سطر صغير فوق الفورم: رقم المصدر ونوعه وعنوانه */
-      const libNum = libItems.findIndex(x => x.id === it.id) + 1;
-      const kindAr = (KIND[it.kind] || KIND.link).t;
-      const bar = $('#editBar');
-      if (bar) { bar.hidden = false; bar.innerHTML = `بتعدّل المصدر ${AR(libNum)} · ${esc(kindAr)} — <b>${esc(it.title || '')}</b>`; }
+      growBody();
       err.textContent = '';
       rememberScroll();
       const formCard = $('#resForm') || $('#rTitle');

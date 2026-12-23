@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <title>لوحة الإدارة · ٣٠ يوم فريلانس</title>
 <script src="gate.js?v=26bd46bc"></script>
-<link rel="stylesheet" href="style.css?v=340f7dde">
+<link rel="stylesheet" href="style.css?v=aa9c9787">
 </head>
 <body data-page="admin">
 <header class="site-head">
@@ -68,7 +68,6 @@
       <h2 id="resFormHead" class="lib-head" style="margin-top:0">إضافة / تعديل مصدر</h2>
       <p class="muted" id="resFormSub" style="margin-bottom:14px">ضيف مصدر جديد للمكتبة، وبعدين اربطه بالهدف من لوحة الإدارة</p>
       <div class="card" id="resForm">
-        <div class="editbar" id="editBar" hidden></div>
         <div class="field"><label for="rTitle">اسم المصدر</label><input class="inp" id="rTitle" placeholder="مثال: شرح التسجيل على Outlier"></div>
         <div class="rgrid">
           <div class="field"><label for="rDay">اليوم</label><select class="inp" id="rDay"></select></div>
@@ -117,8 +116,10 @@
       </div>
       <p class="muted" style="margin-bottom:14px">كل مصدر بيتحط تحت تصنيف واحد بس: «عام» أو منصة. التصنيف بيتختار من القايمة، مفيش كتابة يدوية.</p>
 
-      <a class="btn ghost sm btn-green lib-cta" href="library.html">شوف المكتبة زي العضو</a>
-      <h2 class="lib-head" style="margin-top:0">مصادر التعلّم المحفوظة</h2>
+      <div class="lib-head-row">
+        <h2 class="lib-head" style="margin-top:0">مصادر التعلّم المحفوظة</h2>
+        <a class="btn ghost sm btn-green lib-cta" href="library.html">شوف المكتبة زي العضو</a>
+      </div>
       <div class="card"><div id="libAdmin"></div></div>
     </section>
 
@@ -165,6 +166,6 @@
 </main>
 <script src="config.js?v=b1f99fe5"></script>
 <script src="db.js?v=e2ca0787"></script>
-<script src="app.js?v=c0212580"></script>
+<script src="app.js?v=8713f6bd"></script>
 </body>
 </html>
