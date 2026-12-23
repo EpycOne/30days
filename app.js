@@ -173,7 +173,9 @@ function openAccount(focusPin) {
   let storedName = String(s.name || '').trim();
   const nameNow = () => String(nameInp.value || '').trim();
   const syncNameBtn = () => {
-    const dirty = nameNow().length >= 2 && nameNow() !== storedName;
+    /* الزر بيولّع مع أي تغيير في الخانة زي ما هي — حتى مسافة في الآخر.
+       التقصير و«مفيش تغيير» بيتقرروا وقت الحفظ بس. */
+    const dirty = nameInp.value !== storedName;
     nameBtn.disabled = !dirty;
     nameBtn.classList.toggle('btn-armed', dirty);
     nameBtn.setAttribute('aria-disabled', dirty ? 'false' : 'true');
@@ -186,7 +188,7 @@ function openAccount(focusPin) {
     err.textContent = '';
     if (nm.length < 2) { err.textContent = 'اكتب اسمك (حرفين على الأقل).'; return; }
     if (nm.length > 24) { err.textContent = 'الاسم أقصى حاجة ٢٤ حرف.'; return; }
-    if (nm === storedName) return; /* مفيش تغيير: مفيش حفظ ومفيش نداء للقاعدة */
+    if (nm === storedName) { nameInp.value = storedName; syncNameBtn(); return; } /* مفيش تغيير بعد التقصير: مفيش حفظ */
     nameBtn.disabled = true;
     const r = await DB.renameMe(nm).catch(() => null);
     if (!r || !r.ok) {
@@ -195,6 +197,7 @@ function openAccount(focusPin) {
       return;
     }
     storedName = String(r.name || nm);
+    nameInp.value = storedName;
     const ss = JSON.parse(localStorage.getItem('f30session') || '{}');
     ss.name = storedName;
     localStorage.setItem('f30session', JSON.stringify(ss));
