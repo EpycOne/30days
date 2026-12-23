@@ -772,7 +772,7 @@ async function pageProgress() {
     const podSrc = `audio/ep-d${String(D).padStart(2, '0')}.mp3`;
     /* «البودكاست» عنوان ثابت مش زرار — الكلمة + أيقونة الهيدفون، والمشغل اللي تحته بيتحكم في كل حاجة */
     const podHost = `<div class="podline">
-           <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px;cursor:default">البودكاست${BICON.pod}</span>
+           <span class="pod-title" style="display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;color:var(--warn);font-weight:800;font-size:15px">البودكاست${BICON.pod}</span>
            <div class="podbox" id="podHost"><audio controls preload="metadata" src="${podSrc}"></audio></div>
          </div>`;
 
