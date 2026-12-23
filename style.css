@@ -1248,8 +1248,8 @@ body[data-page="admin"] .goal-edit:not(.open) .goal-acts{display:none}
   body[data-page="admin"] .goal-acts,body[data-page="admin"] .ge-edit-acts{order:6;flex:1 1 100%;justify-content:flex-start}
 }
 
-/* المنصات: الباجر جوّه الكارت كان واخد مارجن أسفل ٩٠px من .libnav — بنشيله هنا بس */
-#platList .libnav{margin:12px 0 0}
+/* الباجر جوّه أي كارت في لوحة الإدارة: كان واخد مارجن أسفل ٩٠px من صفحة المكتبة — بنشيله هنا بس */
+body[data-page="admin"] .card .libnav{margin:12px 0 0}
 /* زرار «شوف المكتبة زي العضو»: ملزوق فوق بلوك المصادر المحفوظة */
 .lib-head-row{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:18px 0 10px}
 .lib-head-row .lib-head{margin:0}
