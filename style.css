@@ -1183,3 +1183,25 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
 
 /* زرار نافذة الترحيب في النص مش على اليمين */
 .sheet .actions.center{justify-content:center}
+
+/* ---------- صندوق المصدر: مقفول افتراضيًا، والفتح من الشريط أو السهم ---------- */
+.mat.src{padding:0;overflow:hidden}
+.src-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin:0;padding:12px;background:none;border:0;border-radius:12px;font:inherit;color:inherit;text-align:right;cursor:pointer}
+.src-h:hover{background:rgba(255,255,255,.035)}
+.src-h:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.src-h .mat-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.src-arrow{flex:0 0 auto;color:var(--muted);font-size:13px;line-height:1;transition:transform .18s ease}
+.src-h[aria-expanded="true"] .src-arrow{transform:rotate(180deg);color:var(--accent)}
+.src-meta{flex:1 1 100%;color:var(--muted);font-size:13px;line-height:1.6;margin:2px 0 0;font-weight:400}
+.src-c{display:block;padding:10px 0 0;border-top:1px solid var(--line);margin-top:2px}
+.mat.src .src-c{padding:0 12px 12px}
+.src-c[hidden]{display:none}
+.src-poster{margin-top:10px}
+.src-ul{margin:0 0 10px;padding:0 18px 0 0;color:#dbe6f0;font-size:15.5px;line-height:1.95}
+.src-ul li{margin:0 0 6px}
+.src-ref{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 4px}
+.src-refs-h{color:var(--muted);font-size:13px;font-weight:800;margin:14px 0 6px}
+@media (max-width:640px){
+  .src-h{padding:10px}
+  .mat.src .src-c{padding:0 10px 10px}
+}

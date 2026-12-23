@@ -99,6 +99,7 @@
 
   /* أول مادة لكل (يوم + هدف) بس اللي بتاخد id — عشان مايبقاش فيه id مكرر */
   var USED_IDS = {};
+  var LIB_SEQ = 0;
 
   function itemHtml(it) {
     var tags = '';
@@ -107,7 +108,6 @@
     (it.plats || []).forEach(function (p) { tags += '<span class="ptag plat">' + esc(p) + '</span>'; });
     if (it.kind === 'video' && it.url && /youtu/.test(it.url)) tags += '<span class="ptag src">YouTube</span>';
 
-    var head = '<div class="pitem-h"><b>' + esc(it.title || 'مادة') + '</b>' + tags + '</div>';
     var meta = [];
     if (it.goal) meta.push('الهدف ' + AR(it.goal));
     var raw = dedupeMeta(it.meta || '');
@@ -118,7 +118,10 @@
       if (it.org) meta.push('الجهة: ' + it.org);
       if (raw) meta.push(raw);
     }
-    var metaHtml = meta.length ? '<p class="pitem-meta">' + esc(meta.join(' · ')) + '</p>' : '';
+    var metaHtml = meta.length ? '<span class="src-meta">' + esc(meta.join(' · ')) + '</span>' : '';
+    var pid = 'libc-' + (++LIB_SEQ);
+    var head = '<button class="pitem-h src-h" type="button" aria-expanded="false" aria-controls="' + pid + '">' +
+      '<span class="src-arrow" aria-hidden="true">▾</span><b>' + esc(it.title || 'مادة') + '</b>' + tags + metaHtml + '</button>';
 
     var inner = '';
     if (it.kind === 'image' && it.src) {
@@ -140,7 +143,8 @@
     } else if (it.kind === 'link' && it.url) {
       inner = '<a class="btn" href="' + esc(safeUrl(it.url) || '#') + '" target="_blank" rel="noopener">افتح المادة</a>';
     } else if (it.body) {
-      var line = it.org ? '<p class="mat-org">النص ده منقول من المصدر الرسمي: ' + esc(it.org) + '</p>' : '';
+      /* الجهة/المصدر بقت في شريط العنوان المقفول — مش بنكرّرها جوه النص */
+      var line = '';
       var ps = String(it.body).split(/\n+/).filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
       inner = '<div class="mat"><div class="mat-open">' + line + '<div class="mat-body">' + ps + '</div></div></div>';
     } else if (it.url) {
@@ -153,7 +157,7 @@
       var aid = 'd' + it.day + '-goal' + it.goal;
       if (!USED_IDS[aid]) { USED_IDS[aid] = 1; anchor = ' id="' + aid + '"'; }
     }
-    return '<article class="pitem"' + anchor + '>' + head + metaHtml + inner + '</article>';
+    return '<article class="pitem"' + anchor + '>' + head + '<div class="src-c" id="' + pid + '" hidden>' + inner + '</div></article>';
   }
 
   var PER = 5, PAGE = 1;
@@ -181,7 +185,21 @@
       }
       out.push(it);
     });
-    return { list: out, term: term, days: days, kinds: kinds, plats: plats };
+    /* جوه نفس (اليوم + الهدف): النصوص الأول وبعدين الباقي — نفس ترتيب صفحة اليوم */
+    var groups = {}, order = [];
+    out.forEach(function (it) {
+      var k = (it.day || 0) + '|' + (it.goal || 0);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(it);
+    });
+    var sorted = [];
+    order.forEach(function (k) {
+      var g = groups[k];
+      g.filter(function (x) { return x.kind === 'text'; })
+       .concat(g.filter(function (x) { return x.kind !== 'text'; }))
+       .forEach(function (x) { sorted.push(x); });
+    });
+    return { list: sorted, term: term, days: days, kinds: kinds, plats: plats };
   }
 
   function paint() {
@@ -194,6 +212,7 @@
     var slice = list.slice(start, start + PER);
 
     USED_IDS = {};   /* كل رندر بيبدأ من صفحة نضيفة — مفيش id مكرر ومفيش id ناقص */
+    LIB_SEQ = 0;
     var html = slice.map(itemHtml).join('');
     if (!html) {
       html = (f.days.length === 1 && !f.kinds.length && !f.plats.length && !f.term)

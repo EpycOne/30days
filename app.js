@@ -936,6 +936,19 @@ document.addEventListener('click', ev => {
   });
 });
 
+/* فتح وقفل صندوق المصدر: من شريط العنوان أو السهم بس — الدوس جوه المحتوى ميعملش حاجة */
+document.addEventListener('click', ev => {
+  const h = ev.target.closest && ev.target.closest('.src-h');
+  if (!h) return;
+  const id = h.getAttribute('aria-controls') || '';
+  const box = id ? document.getElementById(id) : null;
+  const open = h.getAttribute('aria-expanded') === 'true';
+  h.setAttribute('aria-expanded', open ? 'false' : 'true');
+  if (box) box.hidden = open;
+  const key = h.getAttribute('data-src-id') || '';
+  if (key) { if (open) SRC_OPEN.delete(key); else SRC_OPEN.add(key); }
+});
+
 /* ---------- group ---------- */
 async function pageGroup() {
   await renderHeader();
@@ -1142,19 +1155,106 @@ function goalVideos(D, g, startN) {
 }
 
 /* كل مصادر الهدف زي ما هي مسجلة في المكتبة: النص الأول وبعده الفيديوهات/الصور */
+/* المصادر كلها مقفولة افتراضيًا، والفتح من شريط العنوان أو السهم بس.
+   اللي فاتح بيفضل فاتح لو الصفحة أعادت الرسم (تغيير حالة الهدف مثلًا). */
+const SRC_OPEN = new Set();
+const SRC_KIND_META = {
+  video: { label: 'فيديو', cls: 'vid', yt: true },
+  text:  { label: 'نص',    cls: 'txt' },
+  image: { label: 'صورة',  cls: 'img' },
+  audio: { label: 'صوت',   cls: 'audio' },
+  file:  { label: 'ملف',   cls: 'pdf' },
+  link:  { label: 'لينك',  cls: 'link' }
+};
+let srcSeq = 0;
+
+/* سطر البيانات اللي بيبان في الصف المقفول */
+function srcMetaLine(r) {
+  const raw = String(r.meta || '').replace(/^الجهة:\s*/, '').trim();
+  if (!raw) return '';
+  if (r.kind === 'video') return dedupeMeta(raw) || String(raw).split(' · ')[0] || '';
+  return dedupeMeta(raw);
+}
+
+/* نص المصدر: فقرات ونقط ومراجع، زي ما هو مكتوب */
+function srcTextHtml(r) {
+  const raw = String(r.body || '').trim();
+  if (!raw) return '';
+  const out = [];
+  let ul = null;
+  const flush = () => { if (ul) { out.push('<ul class="src-ul">' + ul.join('') + '</ul>'); ul = null; } };
+  raw.split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) { flush(); return; }
+    if (/^[•\u2022]\s*/.test(t)) {
+      if (!ul) ul = [];
+      ul.push('<li>' + esc(t.replace(/^[•\u2022]\s*/, '')) + '</li>');
+      return;
+    }
+    flush();
+    if (/^المصادر:?$/.test(t)) { out.push('<p class="src-refs-h">' + esc(t) + '</p>'); return; }
+    if (/^-\s+/.test(t)) { out.push('<p class="src-ref">' + esc(t.replace(/^-\s+/, '')) + '</p>'); return; }
+    out.push('<p>' + esc(t) + '</p>');
+  });
+  flush();
+  return '<div class="mat-body">' + out.join('') + '</div>';
+}
+
+/* محتوى المصدر — بيظهر بس لما الصندوق يتفتح */
+function srcBodyHtml(r, goalTitle) {
+  if (r.kind === 'video') {
+    const id = ytIdFromUrl(r.url);
+    const s0 = (r.startSec === null || r.startSec === undefined) ? '' : r.startSec;
+    const e0 = (r.endSec === null || r.endSec === undefined) ? '' : r.endSec;
+    const poster = id ? `<div class="ytbox src-poster" data-clip-id="${esc(id)}" data-clip-start="${esc(s0)}" data-clip-end="${esc(e0)}" data-clip-title="${esc(r.title || '')}" data-clip-goal="${esc(goalTitle || '')}" data-clip-meta="${esc(r.meta || '')}">
+        <img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="${esc(r.title || 'فيديو')}" loading="lazy">
+        <button class="ytplay" type="button" aria-label="شغّل الفيديو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+      </div>` : '';
+    return whyLine(r.body) + poster;
+  }
+  if (r.kind === 'image') {
+    const src = mediaUrl(r);
+    return src ? `<img class="mat-img" src="${esc(src)}" alt="${esc(r.title || '')}" loading="lazy">` : '';
+  }
+  if (r.kind === 'audio') {
+    const src = mediaUrl(r);
+    return src ? `<audio controls preload="metadata" src="${esc(src)}" style="width:100%;margin-top:10px"></audio>` : '';
+  }
+  if (r.kind === 'file') {
+    const src = mediaUrl(r);
+    const pdf = /\.pdf(\?|$)/i.test(src);
+    return src ? `<div class="vid-act"><a class="btn sm" href="${esc(src)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a><a class="btn ghost sm" href="${esc(src)}" download>تحميل</a></div>` : '';
+  }
+  if (r.kind === 'link') {
+    const u = String(r.url || '').trim();
+    return u ? `<div class="vid-act"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">افتح اللينك</a></div>` : '';
+  }
+  return srcTextHtml(r);
+}
+
+function srcPanelHtml(r, n, goalTitle) {
+  const k = SRC_KIND_META[r.kind] || SRC_KIND_META.text;
+  const key = String(r.id || ('x' + (++srcSeq)));
+  const cid = 'srcc-' + key;
+  const meta = srcMetaLine(r);
+  const open = SRC_OPEN.has(key);
+  return `<div class="mat src">
+      <button class="src-h" type="button" data-src-id="${esc(key)}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="${esc(cid)}">
+        <span class="src-arrow" aria-hidden="true">▾</span>
+        <span class="mat-n">${AR(n)}</span>
+        <span class="mat-k ${k.cls}">${k.label}</span>${k.yt ? '<span class="mat-k yt">YouTube</span>' : ''}
+        <span class="mat-t">${esc(r.title || '')}</span>
+        ${meta ? `<span class="src-meta">${esc(meta)}</span>` : ''}
+      </button>
+      <div class="src-c" id="${esc(cid)}"${open ? '' : ' hidden'}>${srcBodyHtml(r, goalTitle)}</div>
+    </div>`;
+}
+
 function goalSources(D, g, goalTitle) {
   const list = libFor(D, g);
   if (!list.length) return SRC_PENDING;
   const ordered = list.filter(r => r.kind === 'text').concat(list.filter(r => r.kind !== 'text'));
-  return ordered.map((r, i) => {
-    const n = i + 1;
-    if (r.kind === 'video') return videoCardHtml(r, n, goalTitle);
-    if (r.kind === 'image') return imageCardHtml(r, n);
-    if (r.kind === 'audio') return audioCardHtml(r, n);
-    if (r.kind === 'file') return fileCardHtml(r, n);
-    if (r.kind === 'link') return linkCardHtml(r, n);
-    return textCardHtml(r, n, goalTitle);
-  }).join('');
+  return ordered.map((r, i) => srcPanelHtml(r, i + 1, goalTitle)).join('');
 }
 
 /* الوصف المخزّن فيه سجلات متكررة — بنعرضه مرة واحدة */
@@ -1185,75 +1285,6 @@ function mediaUrl(r) {
 function whyLine(why) {
   const t = String(why || '').trim();
   return t ? `<p class="vid-why">ليه: ${esc(t)}</p>` : '';
-}
-
-function videoCardHtml(r, n, goalTitle) {
-  const v = {
-    title: r.title || '', url: r.url || '',
-    channel: String(r.meta || '').split(' · ')[0] || '', meta: r.meta || '', why: r.body || '',
-    goal: goalTitle || '',
-    startSec: (r.startSec === null || r.startSec === undefined) ? null : r.startSec,
-    endSec: (r.endSec === null || r.endSec === undefined) ? null : r.endSec
-  };
-  /* الوصف بيتعدّي على dedupeMeta عشان أرقام المدة تطلع عربية-هندية زي صفحة المصادر */
-  const meta = esc(dedupeMeta(v.meta) || v.channel || '');
-  return `<div class="mat">
-      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k vid">فيديو</span><span class="mat-k yt">YouTube</span><span class="mat-t">${esc(v.title)}</span></div>
-      <p class="vid-meta">${meta}</p>
-      ${whyLine(v.why)}
-      <div class="vid-act">
-        ${clipBtn(v)}
-      </div>
-    </div>`;
-}
-
-function imageCardHtml(r, n) {
-  const src = mediaUrl(r);
-  return `<div class="mat">
-      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k img">صورة</span><span class="mat-t">${esc(r.title || '')}</span></div>
-      ${src ? `<img class="mat-img" src="${esc(src)}" alt="${esc(r.title || '')}" loading="lazy">` : ''}
-    </div>`;
-}
-
-/* صوت/ملف/لينك مرفوعين أو مربوطين — كل واحد له شكله وزراره */
-function audioCardHtml(r, n) {
-  const src = mediaUrl(r);
-  return `<div class="mat">
-      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k audio">صوت</span><span class="mat-t">${esc(r.title || '')}</span></div>
-      ${src ? `<audio controls preload="metadata" src="${esc(src)}" style="width:100%;margin-top:8px"></audio>` : ''}
-    </div>`;
-}
-function fileCardHtml(r, n) {
-  const src = mediaUrl(r);
-  const pdf = /\.pdf(\?|$)/i.test(src);
-  return `<div class="mat">
-      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k pdf">ملف</span><span class="mat-t">${esc(r.title || '')}</span></div>
-      ${src ? `<div class="vid-act"><a class="btn sm" href="${esc(src)}" target="_blank" rel="noopener">${pdf ? 'افتح الـPDF' : 'افتح الملف'}</a><a class="btn ghost sm" href="${esc(src)}" download>تحميل</a></div>` : ''}
-    </div>`;
-}
-function linkCardHtml(r, n) {
-  const u = String(r.url || '').trim();
-  return `<div class="mat">
-      <div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k link">لينك</span><span class="mat-t">${esc(r.title || '')}</span></div>
-      ${u ? `<div class="vid-act"><a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">افتح اللينك</a></div>` : ''}
-    </div>`;
-}
-
-function textCardHtml(r, n, goalTitle) {
-  const org = String(r.meta || '').replace(/^الجهة:\s*/, '');
-  /* لو عنوان المادة هو نفسه عنوان الهدف (اللي مكتوب فوق الكارت)، منكرّرش السطر
-     ونعرض الجهة/المصدر مكانه */
-  const norm = x => String(x || '').replace(/\s+/g, ' ').trim();
-  const dup = !!goalTitle && norm(r.title) === norm(goalTitle);
-  const shown = dup ? String(org.split(' · ')[0] || '').trim() : String(r.title || '');
-  const title = shown ? `<span class="mat-t">${esc(shown)}</span>` : '';
-  let textBlock = '';
-  if (String(r.body || '').trim()) {
-    const line = `<p class="mat-org">النص ده منقول من المصدر الرسمي: ${esc(org)}</p>`;
-    const body = String(r.body).split(/\n+/).filter(x => x.trim()).map(x => `<p>${esc(x)}</p>`).join('');
-    textBlock = `<div class="mat-open">${line}<div class="mat-body">${body}</div></div>`;
-  }
-  return `<div class="mat"><div class="mat-h"><span class="mat-n">${AR(n)}</span><span class="mat-k txt">نص</span>${title}</div>${textBlock}</div>`;
 }
 
 function goalMaterial(D, g, n) {
