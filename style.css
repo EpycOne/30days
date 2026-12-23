@@ -1130,8 +1130,8 @@ body[data-page="index"] #joinCta .who-name{color:var(--accent)}
   .ytbox .ytplay{width:58px;height:58px}
   .ytbox .ytplay svg{width:26px;height:26px}
 }
-/* كارت الانضمام بقى في عمود جنب الفيديو: يتكدّس رأسيًا بدل الصف الواحد */
-body[data-page="index"] .hero-join .join{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;padding:22px}
-body[data-page="index"] .hero-join .join h2{flex:0 0 auto}
-body[data-page="index"] .hero-join .join p{flex:0 0 auto;max-width:none;margin:0}
-body[data-page="index"] .hero-join .join > div{flex:0 0 auto}
+/* كارت الفيديو (مكان كارت الانضمام للعضو المسجّل): يتكدّس رأسيًا بدل الصف الواحد */
+body[data-page="index"] .video-card{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;padding:22px}
+body[data-page="index"] .video-card h2{flex:0 0 auto}
+body[data-page="index"] .video-card p{flex:0 0 auto;max-width:none;margin:0}
+body[data-page="index"] .video-card > div{flex:0 0 auto}
