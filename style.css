@@ -917,10 +917,6 @@ body[data-page="admin"] .lib-head{font-size:clamp(16.5px,2.25vw,22.5px)}
   .libf-adm .chip{padding:4px 10px;font-size:12.5px;min-width:0}
   .libf-adm .chips-row{gap:5px}
 }
-.libp-adm{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
-.pg-info{font-size:13px;color:var(--muted)}
-.pg-btns{display:flex;gap:6px;flex-wrap:wrap}
-.pg-btns .btn[disabled]{opacity:.45;cursor:not-allowed}
 
 /* تنقّل المكتبة في صفحة العضو */
 .libnav{display:flex;flex-direction:column;align-items:center;gap:10px;margin:22px 0 90px;text-align:center}
@@ -931,14 +927,10 @@ body[data-page="admin"] .lib-head{font-size:clamp(16.5px,2.25vw,22.5px)}
 .libnav-btns .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
 .libnav-btns .pgbtn svg{display:block}
 .libnav-btns .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}
+/* نفس الترقيم جوه صفحة المجموعة: مسافة أقل لأن تحته الفوتر على طول */
+.libnav.gp-nav{margin:16px 0 26px}
 
 /* تنقّل اللوحة: في النص، أخضر، والمعطّل باهت (بيغلب القاعدة القديمة) */
-.libp-adm{flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;gap:10px;margin-top:16px}
-.libp-adm .pg-info{font-size:13.5px;color:var(--muted);text-align:center}
-.libp-adm .pg-btns{justify-content:center;gap:8px}
-.libp-adm .pgbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;font-size:14.5px}
-.libp-adm .pgbtn svg{display:block}
-.libp-adm .pgbtn[disabled]{opacity:.4;filter:grayscale(.35);cursor:not-allowed}
 
 /* مصادر الهدف من داخل صف الهدف في اللوحة */
 .ge-srcadd{margin-top:8px}

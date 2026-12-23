@@ -900,6 +900,9 @@ async function pageGroup() {
     def: (a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || byJoin(a, b),
     progress: (a, b) => (Number(!!b.isAdmin) - Number(!!a.isAdmin)) || ((b.doneCount || 0) - (a.doneCount || 0)) || byJoin(a, b)
   };
+  /* الترقيم: ٥ أعضاء في الصفحة — نفس رقم مكتبة المصادر ولوحة الإدارة */
+  const GPER = 5;
+  let gPage = 1;
   let sortMode = 'def';
   members.sort(sorters[sortMode]);
 
@@ -918,7 +921,10 @@ async function pageGroup() {
   head += '</tr></thead>';
 
   const paintMembers = () => {
-  const rows = members.map(m => {
+  const pages = Math.max(1, Math.ceil(members.length / GPER));
+  gPage = Math.min(Math.max(1, gPage), pages);
+  const view = members.slice((gPage - 1) * GPER, gPage * GPER);
+  const rows = view.map(m => {
     const done = Math.min(m.doneCount || 0, DAYS), cur = done + 1;
     let cells = '';
     for (let d = 1; d <= DAYS; d++) {
@@ -928,7 +934,7 @@ async function pageGroup() {
     return `<tr><th><span class="who-name">${esc(m.name)}</span><small class="ok">بدأ ${fmtDate(m.createdAt)}</small></th>${cells}</tr>`;
   }).join('');
 
-  const cards = members.map(m => {
+  const cards = view.map(m => {
     const done = Math.min(m.doneCount || 0, DAYS), cur = done + 1;
     let strip = '';
     for (let d = 1; d <= DAYS; d++) {
@@ -940,7 +946,15 @@ async function pageGroup() {
       <div class="strip">${strip}</div><div class="gcard-foot">${where} · بدأ ${fmtDate(m.createdAt)}</div></div>`;
   }).join('');
 
-  host.innerHTML = `<div class="tbl-scroll"><table>${head}<tbody>${rows}</tbody></table></div><div class="gcards">${cards}</div>`;
+  host.innerHTML = `<div class="tbl-scroll"><table>${head}<tbody>${rows}</tbody></table></div><div class="gcards">${cards}</div>`
+    + libNavHtml(view.length, members.length, gPage, pages, 'gp-nav');
+  $$('[data-pg]', host).forEach(b => b.onclick = () => {
+    const a = b.dataset.pg;
+    gPage = a === 'first' ? 1 : a === 'last' ? pages : a === 'prev' ? gPage - 1 : gPage + 1;
+    paintMembers();
+    const nav = host.querySelector('.libnav');
+    if (nav) nav.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
   };
 
   paintMembers();
@@ -951,6 +965,7 @@ async function pageGroup() {
       const mode = b.dataset.gsort === 'progress' ? 'progress' : 'def';
       if (mode === sortMode) return;
       sortMode = mode;
+      gPage = 1;
       members.sort(sorters[sortMode]);
       $$('[data-gsort]').forEach(x => {
         const on = x === b;
@@ -2468,15 +2483,7 @@ async function wireResources() {
       ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>'
       : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
 
-    const pager = `<div class="libp-adm">
-      <span class="pg-info">بتشوف ${AR(slice.length)} من أصل ${AR(filtered.length)} · صفحة ${AR(page)} من ${AR(pages)}</span>
-      <span class="pg-btns">
-        <button class="btn sm pgbtn" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول ${arw(true)}</button>
-        <button class="btn sm pgbtn" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق ${arw(false)}</button>
-        <button class="btn sm pgbtn" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي ${arwL(false)}</button>
-        <button class="btn sm pgbtn" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير ${arwL(true)}</button>
-      </span>
-    </div>`;
+    const pager = libNavHtml(slice.length, filtered.length, page, pages);
 
     if (!filtered.length) {
       host.innerHTML = fbar + `<div class="empty"><b>مفيش نتايج للفلتر ده</b><p>جرّب نوع تاني.</p></div>` + pager;
@@ -2655,13 +2662,13 @@ async function wirePlatforms() {
           <span class="plat-meta">${count(p.name) === null ? '…' : (count(p.name) ? srcCount(count(p.name)) : 'مفيش مصادر')}</span>
           <button class="btn ghost sm" data-del-plat="${p.id}" type="button">حذف</button>
         </div>`).join('') +
-          (pagesP > 1 ? pagerHtml(sliceP.length, list.length, pageP, pagesP) : '');
+          libNavHtml(sliceP.length, list.length, pageP, pagesP);
       })()
         : `<div class="empty" style="padding:16px"><b>مفيش منصات لسه</b><p>ضيف أول منصة من فوق.</p></div>`);
 
     applyPlatCounts();
     /* ترقيم المنصات — ٥ في الصفحة */
-    if (host.querySelector('.libp-adm')) {
+    if (host.querySelector('.libnav')) {
       const pagesP = Math.max(1, Math.ceil(list.length / 5));
       wirePager(host, window.__platPage || 1, pagesP, p => { window.__platPage = p; paint(); });
     }
@@ -2729,15 +2736,20 @@ function showTempPin(name, pin) {
 /* ---------- ترقيم الصفحات (نفس شكل ترقيم المكتبة بالظبط) ---------- */
 const PG_ARW = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M9 5l7 7-7 7"/><path d="M4 5l7 7-7 7"/>' : '<path d="M9 5l7 7-7 7"/>'}</svg>`;
 const PG_ARWL = dbl => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${dbl ? '<path d="M15 5l-7 7 7 7"/><path d="M20 5l-7 7 7 7"/>' : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
-function pagerHtml(shown, total, page, pages) {
-  return `<div class="libp-adm">
-      <span class="pg-info">بتشوف ${AR(shown)} من أصل ${AR(total)} · صفحة ${AR(page)} من ${AR(pages)}</span>
-      <span class="pg-btns">
+/* ترقيم زي مكتبة المصادر بالحرف: سطر العدّاد فوق، وأربع زراير تحته في النص.
+   نفس الشكل مستخدم في صفحة المجموعة ولوحة الإدارة (الأعضاء والمنصات). */
+function libNavHtml(shown, total, page, pages, cls) {
+  return `<div class="libnav${cls ? ' ' + cls : ''}">
+      <div class="libnav-count">
+        <span>بتشوف ${AR(shown)} من أصل ${AR(total)}</span>
+        <span>· صفحة ${AR(page)} من ${AR(pages)}</span>
+      </div>
+      <div class="libnav-btns">
         <button class="btn sm pgbtn" type="button" data-pg="first" ${page === 1 ? 'disabled' : ''}>الأول ${PG_ARW(true)}</button>
         <button class="btn sm pgbtn" type="button" data-pg="prev" ${page === 1 ? 'disabled' : ''}>السابق ${PG_ARW(false)}</button>
         <button class="btn sm pgbtn" type="button" data-pg="next" ${page === pages ? 'disabled' : ''}>التالي ${PG_ARWL(false)}</button>
         <button class="btn sm pgbtn" type="button" data-pg="last" ${page === pages ? 'disabled' : ''}>الأخير ${PG_ARWL(true)}</button>
-      </span>
+      </div>
     </div>`;
 }
 function wirePager(root, page, pages, go) {
@@ -2802,7 +2814,7 @@ async function renderMembers() {
   host.innerHTML = `<div class="atable-wrap"><table class="atable">
       <thead><tr><th>العضو</th><th>حالة الحساب</th><th>بدأ في</th><th>واقف عند</th><th>آخر دخول</th><th>التحكمات</th></tr></thead>
       <tbody>${rows}</tbody></table></div><div class="acards">${cards}</div>` +
-    (pages > 1 ? pagerHtml(view.length, members.length, page, pages) : '');
+    libNavHtml(view.length, members.length, page, pages);
   wirePager(host, page, pages, p => { window.__memPage = p; renderMembers(); });
 
   /* تغيير الاسم بحقل جوه الصف نفسه — من غير نوافذ المتصفح */
