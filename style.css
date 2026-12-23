@@ -385,6 +385,19 @@ tbody th small.ok{color:var(--muted)}
 .gcard-foot .ok{color:var(--accent)}
 
 /* ===== app additions ===== */
+/* قرار نور: الصباع على أي حاجة بتعمل حاجة لما تتضغط — والزراير المقفولة كمان.
+   النص العادي والعناوين والصور اللي مش قابلة للدوس تفضل سهم عادي. */
+a[href], button, select, summary, label[for], [role="button"], [data-yt],
+input[type="button"], input[type="submit"], input[type="reset"],
+input[type="checkbox"], input[type="radio"], input[type="file"],
+[data-pg], [data-gsort], [data-lf-kind], [data-kind], [data-key], [data-act], [data-pdf],
+[data-add-src], [data-src-toggle], [data-rename], [data-rename-ok], [data-rename-no],
+[data-toggle], [data-unlock], [data-revoke], [data-reset],
+[data-del], [data-del-goal], [data-del-lib], [data-del-plat],
+[data-edit], [data-edit-goal], [data-edit-lib],
+[data-g-save], [data-g-cancel], [data-g-name], [data-stage-save], [data-stage-cancel],
+[data-miss], [data-reload], [data-v]{cursor:pointer}
+
 a.btn{text-decoration:none}
 .btn[disabled]{opacity:.45}
 /* زر بقى له معنى دلوقتي: باهت ومقفول وهو زي المحفوظ، أخضر واضح أول ما يتغيّر */
