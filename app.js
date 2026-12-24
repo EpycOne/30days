@@ -749,10 +749,6 @@ async function pageProgress() {
       /* لو المتصفح مش بيعمل سكرول ناعم، منسيبش العضو فوق — ننزل على الهدف مباشرة */
       setTimeout(() => { if (window.scrollY < 4 && top > 40) window.scrollTo(0, top); }, 600);
     };
-    const mark = () => {
-      el.classList.add('goal-now');
-      setTimeout(() => el.classList.remove('goal-now'), 2800);
-    };
     /* الهدف الأول لسه مخلصوش؟ يبقى مانزلش عليه — نقف عند رأس «أهداف اليوم»
        عشان بلوك البودكاست اللي فوقه يبان تحته على طول. */
     if (st(0) !== 'done') {
@@ -760,7 +756,6 @@ async function pageProgress() {
       if (th) {
         const top = Math.max(0, Math.round(th.getBoundingClientRect().top + window.scrollY - off));
         goTo(top);
-        mark();
         return;
       }
     }
@@ -770,7 +765,6 @@ async function pageProgress() {
     const lead = Math.max(off, Math.round((vh - rh) / 2) - 30);
     const target = Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - lead));
     goTo(target);
-    mark();
   };
 
   /* الرندر بياخد رقم اليوم مثبّت (D) مش المتغير المفتوح، عشان ما يحصلش خلط

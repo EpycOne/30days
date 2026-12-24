@@ -1084,7 +1084,6 @@ body[data-page="progress"] .goal-row .gnum{font-size:24px;width:44px;height:44px
 
 /* الهدف اللي العضو واقف عليه: تمييز خفيف بيلف ويختفي */
 .goal-row{transition:border-color .35s ease,box-shadow .35s ease}
-.goal-row.goal-now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 10px 26px rgba(90,217,168,.10)}
 
 /* ===== صفحة المجموعة: عمود «العضو» أضيق — الفراغ جانب الاسم قلّ ٥٠٪ ===== */
 body[data-page="group"] .tbl-scroll table{table-layout:fixed}
