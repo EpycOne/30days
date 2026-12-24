@@ -931,7 +931,7 @@ async function pageProgress() {
     /* أول فتحة للصفحة: ننط على نقطة العضو، إلا لو هو جاي على يوم محدد باللينك */
     if (!focusedOnce) {
       focusedOnce = true;
-      if (!wantDay && readOk) setTimeout(() => focusCurrentGoal(cur), 180);
+      if (!wantDay && readOk) focusCurrentGoal(cur);   /* السكرول في نفس فريم الرند: قبل أول paint للمحتوى */
     }
   };
 
