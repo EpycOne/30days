@@ -744,7 +744,7 @@ async function pageProgress() {
      (الشغال عليه الأول)، بسكرول ناعم وتمييز خفيف. مرة واحدة بس عند الفتح،
      مش لما العضو يتنقل بين الأيام بنفسه. */
   let focusedOnce = false;
-  const focusCurrentGoal = (states, initialFocus) => {
+  const focusCurrentGoal = (states) => {
     const rows = $$('#goalRows .goal-row');
     if (!rows.length) return;
     const st = i => (states && states[i]) || 'todo';
@@ -754,10 +754,7 @@ async function pageProgress() {
     const el = rows[idx];
     const head = document.querySelector('.site-head');
     const off = (head ? head.offsetHeight : 0) + 14;
-    /* أول سكرول بعد فتح الصفحة بيبقى فوري (مفيش أنيميشن): بيحصل قبل ما العضو
-       يلاحظ حاجة، وبيوفّر قفزة الـlayout-shift اللي كانت بتتسجل مع السكرول الناعم
-       وقت ما المحتوى لسه بيترند. أي سكرول تاني (تنقّل بين الأيام) بيفضل ناعم. */
-    const smooth = !initialFocus && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const goTo = (top) => {
       window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
       /* لو المتصفح مش بيعمل سكرول ناعم، منسيبش العضو فوق — ننزل على الهدف مباشرة */
@@ -934,7 +931,7 @@ async function pageProgress() {
     /* أول فتحة للصفحة: ننط على نقطة العضو، إلا لو هو جاي على يوم محدد باللينك */
     if (!focusedOnce) {
       focusedOnce = true;
-      if (!wantDay && readOk) focusCurrentGoal(cur, true);   /* السكرول في نفس فريم الرند: قبل أول paint للمحتوى */
+      if (!wantDay && readOk) focusCurrentGoal(cur);   /* السكرول في نفس فريم الرند: قبل أول paint للمحتوى */
     }
   };
 
