@@ -744,7 +744,20 @@ async function pageProgress() {
      (الشغال عليه الأول)، بسكرول ناعم وتمييز خفيف. مرة واحدة بس عند الفتح،
      مش لما العضو يتنقل بين الأيام بنفسه. */
   let focusedOnce = false;
-  const focusCurrentGoal = (states) => {
+  /* بنستنى ارتفاع اليوم يثبت (٣ فريمات من غير أي تغيير) قبل ما نسكرول:
+     أي نمو في المحتوى بعد السكرول بيتسجل layout shift (CLS)، والسكرول نفسه لأ. */
+  const whenHeightSettles = (el, maxMs) => new Promise(resolve => {
+    const t0 = performance.now();
+    let last = -1, steady = 0;
+    const tick = () => {
+      const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
+      if (h === last) steady++; else { steady = 0; last = h; }
+      if (steady >= 3 || performance.now() - t0 > (maxMs || 1200)) return resolve();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const focusCurrentGoal = async (states) => {
     const rows = $$('#goalRows .goal-row');
     if (!rows.length) return;
     const st = i => (states && states[i]) || 'todo';
@@ -752,6 +765,9 @@ async function pageProgress() {
     if (idx < 0) idx = rows.findIndex((_, i) => st(i) !== 'done');
     if (idx < 0) return;
     const el = rows[idx];
+    /* ننتظر استقرار الارتفاع قبل أي حساب للمواضع */
+    await whenHeightSettles(document.querySelector('#taskSection') || (el && el.parentElement), 1200);
+    if (!document.contains(el)) return;
     const head = document.querySelector('.site-head');
     const off = (head ? head.offsetHeight : 0) + 14;
     const smooth = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
