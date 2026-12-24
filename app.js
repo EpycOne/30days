@@ -2021,7 +2021,7 @@ async function adminPanel() {
             <span class="gnum">${AR(i + 1)}</span>
           </button>
           <span class="ge-titlewrap">
-            <textarea class="ge-name" data-goal rows="1" readonly tabindex="-1" spellcheck="false">${esc(g)}</textarea>
+            <textarea class="ge-name" data-goal rows="1" readonly tabindex="-1" spellcheck="false" aria-label="عنوان الهدف ${AR(i + 1)}">${esc(g)}</textarea>
             <span class="ge-hint">${esc(hint)}</span>
           </span>
           <span class="gsrc-miss" data-miss ${n ? 'hidden' : ''}>مصدر ناقص</span>

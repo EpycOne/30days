@@ -265,9 +265,10 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:20px 0;font-size
   .head-user{font-size:11px;padding:4px 8px}
   .brand small{font-size:11px}
   /* لينكات في صف واحد بيتحرك أفقياً — الهيدر كان بياخد ٣ صفوف و٢٤٦ بكسل */
-  .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav{order:3;flex:0 0 100%;width:100%;flex-wrap:wrap;overflow:visible;gap:6px;padding:2px 0 4px;margin:0;justify-content:flex-start}
   .nav::-webkit-scrollbar{display:none}
-  .nav a{padding:8px 12px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%;flex:0 0 auto}
+  .nav a{padding:8px 12px;font-size:14px;background:var(--surface);border:1px solid var(--line);border-radius:999px;white-space:nowrap;max-width:100%;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+  .nav a.nav-wa{padding:8px 10px;min-height:44px}
   .nav a.on{background:#132a24;border-color:#1f4a3c;color:var(--accent)}
   main{padding-top:18px}
   .tbl-scroll{display:none}
@@ -1315,3 +1316,14 @@ body[data-page="admin"] .lib-head{cursor:default}
 /* عنوان الحلقة بنفس حجم وخط عنوان الهدف في صفحة اليوم (24px/700/1.5 — نفس قاعدة
    body[data-page="progress"] .goal-row .t b) */
 body[data-page="progress"] .podrow .podhead{font-size:24px;font-weight:700;line-height:1.5;color:var(--text)}
+
+/* CLS: مساحة محجوزة للحاويات اللي بترند بعد جلب الداتا — عشان الفوتر واللي تحته
+   مايتحركوش لحظة وصول المحتوى (الصفحة العامة كانت ٠٫٠٥ والسبب ده) */
+#taskSection{min-height:calc(100vh - 200px)}
+#groupHost{min-height:calc(100vh - 220px)}
+#pool{min-height:calc(100vh - 260px)}
+@media (max-width:640px){
+  #taskSection{min-height:calc(100vh - 240px)}
+  #groupHost{min-height:calc(100vh - 260px)}
+  #pool{min-height:calc(100vh - 300px)}
+}
