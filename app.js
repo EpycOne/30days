@@ -541,9 +541,20 @@ const ERRS = {
   too_many: 'التسجيل مقفول دلوقتي — جرّب تاني بعد شوية.',
   locked: 'جرّبت كتير. استنى ١٠ دقايق وجرب تاني.',
   disabled: 'حسابك متوقف. كلّم أدمن المجموعة عشان يرجّعه.',
-  rate_limited: 'محاولات كتير من الجهاز ده. استنى ربع ساعة وجرّب تاني.',
+  rate_limited: 'محاولات كتير من الجهاز ده. استنى شوية وجرّب تاني.',
   failed: 'حصلت مشكلة، جرّب تاني.'
 };
+
+/* رسالة خطأ الدخول: لو القاعدة رجّعت مدة انتظار بالثواني بنقولها بصراحة
+   بدل رسالة عامة، عشان العضو يعرف يستنى قد إيه بالظبط */
+function authErrText(r) {
+  const s = Number((r && r.retryAfter) || 0);
+  if (s > 0) {
+    if (s <= 90) return `محاولات كتير. استنى ${AR(s)} ثانية وجرّب تاني.`;
+    return `محاولات كتير. استنى ${AR(Math.ceil(s / 60))} دقيقة وجرّب تاني.`;
+  }
+  return ERRS[(r && r.error)] || ERRS.failed;
+}
 
 async function submitJoin() {
   const name = $('#jName').value.trim(), pin = $('#jPin').value.trim(), err = $('#jErr');
@@ -556,7 +567,7 @@ async function submitJoin() {
   $('#jGo').disabled = true;
   try {
     const r = await DB.join(name, pin, code);
-    if (!r.ok) { err.textContent = ERRS[r.error] || ERRS.failed; return; }
+    if (!r.ok) { err.textContent = authErrText(r); return; }
     closeModal(); location.href = 'progress.html';
   } catch (e) { err.textContent = ERRS.failed; }
   finally { $('#jGo').disabled = false; }
@@ -570,7 +581,7 @@ async function submitLogin() {
   $('#jGo').disabled = true;
   try {
     const r = await DB.login(name, pin);
-    if (!r.ok) { err.textContent = ERRS[r.error] || ERRS.failed; return; }
+    if (!r.ok) { err.textContent = authErrText(r); return; }
     closeModal(); location.href = 'progress.html';
   } catch (e) { err.textContent = ERRS.failed; }
   finally { $('#jGo').disabled = false; }

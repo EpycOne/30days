@@ -388,13 +388,13 @@ window.DB = (() => {
            تقبله أو ترفضه (bad_code)، ومفيش أي مسار تاني بيبعت من غير الكود. */
         const c = String(code == null ? '' : code).trim();
         const r = await rpc('join_member', { p_name: name.trim(), p_pin: pin, p_code: c });
-        if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
+        if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed', retryAfter: (r && r.retry_after) || 0 };
         writeSession({ id: r.id, name: r.name, token: r.token });
         return { ok: true, member: { id: r.id, name: r.name, doneCount: 0, isAdmin: !!r.isAdmin } };
       },
       async login(name, pin) {
         const r = await rpc('login_member', { p_name: name.trim(), p_pin: pin });
-        if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed' };
+        if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'failed', retryAfter: (r && r.retry_after) || 0 };
         writeSession({ id: r.id, name: r.name, token: r.token });
         return { ok: true, member: { id: r.id, name: r.name, doneCount: r.done_count || 0, isAdmin: !!r.isAdmin } };
       },
