@@ -1110,10 +1110,12 @@ end $$;
 -- Name: admin_tasks_v3(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.admin_tasks_v3(p_token uuid) RETURNS jsonb
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $$
+CREATE OR REPLACE FUNCTION public.admin_tasks_v3(p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
 begin
   if not public._is_admin(p_token) then return '{}'::jsonb; end if;
   return coalesce((
@@ -1122,11 +1124,17 @@ begin
                         when jsonb_typeof(to_jsonb(t) -> 'goals') = 'array' then to_jsonb(t) -> 'goals'
                         else jsonb_build_array(t.main) || to_jsonb(t.sides)
                       end,
-             'sources', coalesce(to_jsonb(t) -> 'goal_sources', '[]'::jsonb),
+             -- goal_sources لازم يرجّع مصفوفة دايمًا: لو العمود اتخزن {} أو null
+             -- الكلاينت كان بيعمل .slice() على أوبجكت ويرمي استثناء، فالواجهة
+             -- كانت بتفضل على أهداف اليوم اللي قبلها (باج يوم ٣٠)
+             'sources', case
+                          when jsonb_typeof(to_jsonb(t) -> 'goal_sources') = 'array' then to_jsonb(t) -> 'goal_sources'
+                          else '[]'::jsonb
+                        end,
              'updatedAt', updated_at))
     from public.day_tasks t
   ), '{}'::jsonb);
-end $$;
+end $function$;
 
 
 --
