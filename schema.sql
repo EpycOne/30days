@@ -578,10 +578,12 @@ CREATE FUNCTION public.admin_rename_member(p_token uuid, p_id uuid, p_name text)
 -- Name: admin_reset_pin(uuid, uuid, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.admin_reset_pin(p_token uuid, p_member_id uuid, p_new_pin text DEFAULT NULL::text) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $_$
+CREATE OR REPLACE FUNCTION public.admin_reset_pin(p_token uuid, p_member_id uuid, p_new_pin text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
 declare v_pin text; m public.members;
 begin
   if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
@@ -591,39 +593,21 @@ begin
     if p_new_pin !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'error', 'bad_pin'); end if;
     v_pin := p_new_pin;
   end if;
+  -- تصفير الرقم السري بيقتل أي جلسة قديمة فورًا: توكن جديد وصلاحية منتهية.
+  -- العضو بيدخل بالرقم الجديد، وlogin_member هي اللي بتدّيه جلسة سارية.
   update public.members
      set pin_hash = crypt(v_pin, gen_salt('bf')),
          needs_pin = false,
          pin_temp = true,
+         token = gen_random_uuid(),
+         token_expires_at = now(),
          failed_attempts = 0,
          locked_until = null
    where id = p_member_id
    returning * into m;
   if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
   return jsonb_build_object('ok', true, 'pin', v_pin);
-end $_$;
-
-
---
--- Name: admin_save_category(uuid, uuid, text, integer); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.admin_save_category(p_token uuid, p_id uuid, p_name text, p_sort integer) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $$
-declare r public.categories;
-begin
-  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
-  if length(btrim(coalesce(p_name,''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_name'); end if;
-  if p_id is null then
-    insert into public.categories (name, sort) values (btrim(p_name), coalesce(p_sort, 0)) returning * into r;
-  else
-    update public.categories set name = btrim(p_name), sort = coalesce(p_sort, 0) where id = p_id returning * into r;
-    if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  end if;
-  return jsonb_build_object('ok', true, 'id', r.id);
-end $$;
+end $function$;
 
 
 --
@@ -1544,28 +1528,62 @@ CREATE OR REPLACE FUNCTION public.login_member(p_name text, p_pin text)
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions'
 AS $function$
-declare m public.members;
+declare
+  m public.members;
+  v_ip text := coalesce(public._client_ip(), 'unknown');
+  v_key text := public._mk(p_name);
+  v_fails int := 0;
+  v_last timestamptz;
+  v_wait int;
+  v_all_fails int := 0;
 begin
-  select * into m from public.members where name_key = public._mk(p_name);
+  select * into m from public.members where name_key = v_key;
 
-  -- مش موجود: نفس الرد بالظبط زي الـPIN الغلط (مافيش تعداد أسماء)
+  -- مش موجود: نفس الرد بالظبط زي الـPIN الغلط (مافيش تعداد أسماء)،
+  -- وبنعدّ المحاولة برضه عشان تخمين الأسماء نفسه يتقيّد.
   if not found then
+    insert into public.login_attempts (ip, name_key) values (v_ip, v_key);
     return jsonb_build_object('ok', false, 'error', 'bad_login');
   end if;
 
-  -- القفل بيتقال صريح عشان العضو يعرف يستنى (مش بيكشف وجود الاسم لأي حد
-  -- لأن القفل مش بيتفعّل غير بمحاولات على اسم موجود)
+  -- قفل قصير ومحدود (٥ دقايق كحد أقصى) ومحدش يقدر يوصله بمحاولات قليلة
   if m.locked_until is not null and m.locked_until > now() then
-    return jsonb_build_object('ok', false, 'error', 'locked');
+    return jsonb_build_object('ok', false, 'error', 'locked',
+      'retry_after', ceil(extract(epoch from (m.locked_until - now())))::int);
   end if;
 
   if m.disabled then
     return jsonb_build_object('ok', false, 'error', 'disabled');
   end if;
 
+  -- ١) تقييد لكل (جهاز + اسم): محاولات الجهاز ده على الاسم ده بس.
+  --    عضو تاني بيدخل من نفس الشبكة مش بيتأثر، وصاحب الحساب مش بيتقفل بسبب حد تاني.
+  select count(*), max(at) into v_fails, v_last
+    from public.login_attempts
+   where ip = v_ip and name_key = v_key and at > now() - interval '15 minutes';
+
+  if v_fails >= 3 and v_last is not null then
+    v_wait := least(120, power(2, v_fails - 2)::int);   -- ٣ → ٢ث، ٤ → ٤ث، ٥ → ٨ث … لحد ١٢٠ث
+    if now() - v_last < make_interval(secs => v_wait) then
+      return jsonb_build_object('ok', false, 'error', 'rate_limited',
+        'retry_after', ceil(extract(epoch from (make_interval(secs => v_wait) - (now() - v_last))))::int);
+    end if;
+  end if;
+
+  -- ٢) حماية من التخمين الموزّع: عدّاد لكل الأجهزة على نفس الاسم،
+  --    ولو وصل ٣٠ فشل في ربع ساعة، قفل ٥ دقايق بس (الأدمن بيفكّه زي ما هو).
+  select count(*) into v_all_fails
+    from public.login_attempts
+   where name_key = v_key and at > now() - interval '15 minutes';
+  if v_all_fails >= 30 then
+    update public.members set locked_until = now() + interval '5 minutes' where id = m.id;
+    return jsonb_build_object('ok', false, 'error', 'locked', 'retry_after', 300);
+  end if;
+
   -- أول دخول بعد تصفير الأدمن: العضو بيحط رقمه بنفسه
   if m.needs_pin then
     if p_pin !~ '^[0-9]{6}$' then
+      insert into public.login_attempts (ip, name_key) values (v_ip, v_key);
       return jsonb_build_object('ok', false, 'error', 'bad_login');
     end if;
     update public.members
@@ -1578,6 +1596,7 @@ begin
            last_active = now()
      where id = m.id
      returning * into m;
+    delete from public.login_attempts where ip = v_ip and name_key = v_key;
     return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token,
                               'done_count', m.done_count, 'isAdmin', m.is_admin);
   end if;
@@ -1592,15 +1611,16 @@ begin
            last_active = now(), failed_attempts = 0, locked_until = null
      where id = m.id
      returning * into m;
+    -- دخول صحيح = المحاولات الفاشلة بتتصفّر فورًا للجهاز ده
+    delete from public.login_attempts where ip = v_ip and name_key = v_key;
     return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token,
                               'done_count', m.done_count, 'isAdmin', m.is_admin);
   end if;
 
+  -- محاولة فاشلة: نسجّلها بالجهاز والاسم، ونزوّد العدّاد القديم للمعلومة بس
+  insert into public.login_attempts (ip, name_key) values (v_ip, v_key);
   update public.members
-     set failed_attempts = m.failed_attempts + 1,
-         locked_until = case when m.failed_attempts + 1 >= 8
-                             then now() + interval '15 minutes'
-                             else m.locked_until end
+     set failed_attempts = m.failed_attempts + 1
    where id = m.id;
 
   return jsonb_build_object('ok', false, 'error', 'bad_login');
@@ -3133,6 +3153,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- تحديث 2026-12-24: مطابقة القاعدة الشغالة
 --   (كان ناقص من الدامب: جدول login_attempts، ودوال متحدّثة/جديدة،
 --    وعمودين في members وعمودين في resources)
+--   واتحدّثت كمان (٢٤ ديسمبر، مساءً): login_member (تقييد المحاولات لكل جهاز+اسم
+--   مع تأخير متزايد، وقفل ٥ دقايق كحد أقصى) وadmin_reset_pin (بقى يقتل الجلسة
+--   القديمة بتوكن جديد وصلاحية منتهية)، وlogin_attempts.name_key + فهارسه.
 --   ملاحظة: جدول resources_bak_20261224 مش هنا عن قصد — ده نسخة احتياطية
 --   مؤقتة اتعملت قبل تعديل نصوص «CrowdGen → Appen Experts»، وتتمسح بعد المراجعة.
 -- ============================================================
@@ -3140,7 +3163,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 CREATE TABLE IF NOT EXISTS public.login_attempts (
     id bigint NOT NULL,
     ip text NOT NULL,
-    at timestamp with time zone DEFAULT now() NOT NULL
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    name_key text
 );
 ALTER TABLE public.login_attempts OWNER TO postgres;
 CREATE SEQUENCE IF NOT EXISTS public.login_attempts_id_seq
@@ -3149,6 +3173,9 @@ ALTER SEQUENCE public.login_attempts_id_seq OWNED BY public.login_attempts.id;
 ALTER TABLE ONLY public.login_attempts ALTER COLUMN id SET DEFAULT nextval('public.login_attempts_id_seq'::regclass);
 ALTER TABLE ONLY public.login_attempts ADD CONSTRAINT login_attempts_pkey PRIMARY KEY (id);
 CREATE INDEX IF NOT EXISTS login_attempts_ip_at_idx ON public.login_attempts USING btree (ip, at DESC);
+CREATE INDEX IF NOT EXISTS login_attempts_ip_name_at_idx ON public.login_attempts USING btree (ip, name_key, at DESC);
+CREATE INDEX IF NOT EXISTS login_attempts_name_at_idx ON public.login_attempts USING btree (name_key, at DESC);
+ALTER TABLE public.login_attempts ADD COLUMN IF NOT EXISTS name_key text;
 ALTER TABLE public.login_attempts ENABLE ROW LEVEL SECURITY;
 GRANT ALL ON TABLE public.login_attempts TO service_role;
 
