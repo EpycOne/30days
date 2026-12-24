@@ -1327,3 +1327,8 @@ body[data-page="progress"] .podrow .podhead{font-size:24px;font-weight:700;line-
   #groupHost{min-height:calc(100vh - 260px)}
   #pool{min-height:calc(100vh - 300px)}
 }
+
+/* CLS: الشريحة بتاعة العضو بتترند بعد ما نعرف مين الداخل — بنحجز مكانها
+   من أول لحظة عشان الهيدر (والناف تحته) مايتحركوش لما تظهر */
+#userSlot{min-height:54px;display:flex;align-items:center;justify-content:flex-end}
+@media (max-width:640px){ #userSlot{min-height:50px} }
