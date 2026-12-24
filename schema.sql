@@ -1,7 +1,7 @@
 -- ============================================================
 -- 30days — سكيما قاعدة البيانات الحقيقية (Supabase / Postgres 17.12)
 -- اتولّدت بـ pg_dump --schema-only من القاعدة الشغالة نفسها، مش من الريبو.
--- التاريخ: 2026-12-22
+-- التاريخ: 2026-12-22 (آخر مطابقة مع القاعدة: 2026-12-24)
 -- ملاحظة: الملف ده سكيما بس (بدون داتا). بيشمل الجداول، الدوال، الفهارس،
 --         الـtriggers، تشغيل RLS على كل الجداول، والصلاحيات (GRANT).
 -- الاسترجاع: psql "<connection-string>" -f schema.sql  أو لصق في SQL Editor.
@@ -1538,170 +1538,74 @@ end $$;
 -- Name: login_member(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.login_member(p_name text, p_pin text) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $_$
+CREATE OR REPLACE FUNCTION public.login_member(p_name text, p_pin text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
 declare m public.members;
 begin
   select * into m from public.members where name_key = public._mk(p_name);
-    if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-      if m.disabled then return jsonb_build_object('ok', false, 'error', 'disabled'); end if;
-        if m.locked_until is not null and m.locked_until > now() then
-            return jsonb_build_object('ok', false, 'error', 'locked');
-              end if;
-                if m.needs_pin then
-                    if p_pin !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'error', 'bad_pin'); end if;
-                        update public.members set pin_hash = crypt(p_pin, gen_salt('bf')), needs_pin = false,
-                                   failed_attempts = 0, locked_until = null, last_active = now() where id = m.id returning * into m;
-                                       return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count, 'isAdmin', m.is_admin);
-                                         end if;
-                                           if m.pin_hash = crypt(p_pin, m.pin_hash) then
-                                               update public.members set last_active = now(), failed_attempts = 0, locked_until = null where id = m.id;
-                                                   return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token, 'done_count', m.done_count, 'isAdmin', m.is_admin);
-                                                     end if;
-                                                       update public.members set failed_attempts = m.failed_attempts + 1,
-                                                                locked_until = case when m.failed_attempts + 1 >= 8 then now() + interval '15 minutes' else m.locked_until end
-                                                                   where id = m.id;
-                                                                     return jsonb_build_object('ok', false, 'error', 'bad_pin');
-                                                                     end $_$;
 
-
---
--- Name: me(uuid); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.me(p_token uuid) RETURNS jsonb
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $$
-declare m public.members;
-begin
-  select * into m from public.members where token = p_token;
-  if not found then return '{}'::jsonb; end if;
-  return jsonb_build_object('id', m.id, 'name', m.name, 'doneCount', m.done_count,
-                            'createdAt', m.created_at, 'lastActive', m.last_active,
-                            'isAdmin', m.is_admin);
-end $$;
-
-
---
--- Name: member_change_pin(uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.member_change_pin(p_token uuid, p_old_pin text, p_new_pin text) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $_$
-declare m public.members;
-begin
-  select * into m from public.members where token = p_token;
-  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  if m.disabled then return jsonb_build_object('ok', false, 'error', 'disabled'); end if;
-  if coalesce(btrim(p_old_pin), '') = '' or m.pin_hash <> crypt(p_old_pin, m.pin_hash) then
-    return jsonb_build_object('ok', false, 'error', 'bad_pin');
+  -- مش موجود: نفس الرد بالظبط زي الـPIN الغلط (مافيش تعداد أسماء)
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'bad_login');
   end if;
-  if p_new_pin !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'error', 'bad_new'); end if;
-  if m.pin_hash = crypt(p_new_pin, m.pin_hash) then
-    return jsonb_build_object('ok', false, 'error', 'bad_new');
+
+  -- القفل بيتقال صريح عشان العضو يعرف يستنى (مش بيكشف وجود الاسم لأي حد
+  -- لأن القفل مش بيتفعّل غير بمحاولات على اسم موجود)
+  if m.locked_until is not null and m.locked_until > now() then
+    return jsonb_build_object('ok', false, 'error', 'locked');
   end if;
+
+  if m.disabled then
+    return jsonb_build_object('ok', false, 'error', 'disabled');
+  end if;
+
+  -- أول دخول بعد تصفير الأدمن: العضو بيحط رقمه بنفسه
+  if m.needs_pin then
+    if p_pin !~ '^[0-9]{6}$' then
+      return jsonb_build_object('ok', false, 'error', 'bad_login');
+    end if;
+    update public.members
+       set pin_hash = crypt(p_pin, gen_salt('bf')),
+           needs_pin = false,
+           token = gen_random_uuid(),
+           token_expires_at = now() + interval '90 days',
+           failed_attempts = 0,
+           locked_until = null,
+           last_active = now()
+     where id = m.id
+     returning * into m;
+    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token,
+                              'done_count', m.done_count, 'isAdmin', m.is_admin);
+  end if;
+
+  if m.pin_hash = crypt(p_pin, m.pin_hash) then
+    -- جلسة جديدة كل دخول ناجح: توكن جديد وصلاحية ٩٠ يوم من دلوقتي.
+    -- من غير ده، admin_revoke_session (اللي بتحط token_expires_at = now())
+    -- كانت بتسيب العضو بتوكن منتهي للأبد → me() بترجّع {} → gate.js بيرجّعه للدخول في لوب.
+    update public.members
+       set token = gen_random_uuid(),
+           token_expires_at = now() + interval '90 days',
+           last_active = now(), failed_attempts = 0, locked_until = null
+     where id = m.id
+     returning * into m;
+    return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name, 'token', m.token,
+                              'done_count', m.done_count, 'isAdmin', m.is_admin);
+  end if;
+
   update public.members
-     set pin_hash = crypt(p_new_pin, gen_salt('bf')),
-         pin_temp = false,
-         failed_attempts = 0,
-         locked_until = null
+     set failed_attempts = m.failed_attempts + 1,
+         locked_until = case when m.failed_attempts + 1 >= 8
+                             then now() + interval '15 minutes'
+                             else m.locked_until end
    where id = m.id;
-  return jsonb_build_object('ok', true);
-end $_$;
 
+  return jsonb_build_object('ok', false, 'error', 'bad_login');
+end $function$;
 
---
--- Name: member_rename(uuid, text); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.member_rename(p_token uuid, p_name text) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $$
-declare m public.members; k text; v_name text := btrim(coalesce(p_name, ''));
-begin
-  select * into m from public.members where token = p_token;
-  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  if m.disabled then return jsonb_build_object('ok', false, 'error', 'disabled'); end if;
-  if char_length(v_name) < 2 or char_length(v_name) > 24 then
-    return jsonb_build_object('ok', false, 'error', 'bad_name');
-  end if;
-  k := public._mk(v_name);
-  if exists (select 1 from public.members where name_key = k and id <> m.id) then
-    return jsonb_build_object('ok', false, 'error', 'name_taken');
-  end if;
-  update public.members set name = v_name, name_key = k where id = m.id;
-  return jsonb_build_object('ok', true, 'name', v_name);
-exception when unique_violation then
-  return jsonb_build_object('ok', false, 'error', 'name_taken');
-end $$;
-
-
---
--- Name: member_set_temp_pin(uuid, text); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.member_set_temp_pin(p_token uuid, p_new_pin text) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public', 'extensions'
-    AS $_$
-declare m public.members;
-begin
-  select * into m from public.members where token = p_token;
-  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  if not coalesce(m.pin_temp, false) then return jsonb_build_object('ok', false, 'error', 'not_temp'); end if;
-  if p_new_pin !~ '^[0-9]{6}$' then return jsonb_build_object('ok', false, 'error', 'bad_new'); end if;
-  update public.members
-     set pin_hash = crypt(p_new_pin, gen_salt('bf')),
-         pin_temp = false,
-         needs_pin = false,
-         failed_attempts = 0,
-         locked_until = null
-   where id = m.id;
-  return jsonb_build_object('ok', true);
-end $_$;
-
-
---
--- Name: my_account(uuid); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.my_account(p_token uuid) RETURNS jsonb
-    LANGUAGE plpgsql STABLE SECURITY DEFINER
-    SET search_path TO 'public', 'pg_temp'
-    AS $$
-declare m public.members;
-begin
-  select * into m from public.members where token = p_token;
-  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
-  return jsonb_build_object('ok', true, 'id', m.id, 'name', m.name,
-                            'pin_temp', coalesce(m.pin_temp, false),
-                            'needs_pin', coalesce(m.needs_pin, false),
-                            'disabled', coalesce(m.disabled, false));
-end $$;
-
-
---
--- Name: ping(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.ping() RETURNS jsonb
-    LANGUAGE sql SECURITY DEFINER
-    SET search_path TO 'public', 'pg_temp'
-    AS $$
-  -- count على جدول صغير عشان النداء يبقى نشاط قاعدة بيانات حقيقي، مش رد ثابت
-  select jsonb_build_object(
-    'ok', true,
-    'schema_version', '1.0',
-    'server_time', now(),
-    'config_rows', (select count(*) from public.app_config)
-  );
-$$;
 
 
 --
@@ -2107,7 +2011,9 @@ CREATE TABLE public.members (
     is_admin boolean DEFAULT false NOT NULL,
     disabled boolean DEFAULT false NOT NULL,
     pin_temp boolean DEFAULT false NOT NULL,
-    CONSTRAINT members_done_count_check CHECK (((done_count >= 0) AND (done_count <= 30)))
+    CONSTRAINT members_done_count_check CHECK (((done_count >= 0) AND (done_count <= 30))),
+    token_expires_at timestamp with time zone DEFAULT (now() + '90 days'::interval),
+    welcome_seen boolean DEFAULT false NOT NULL
 );
 
 
@@ -2171,7 +2077,9 @@ CREATE TABLE public.resources (
     node_id uuid,
     category text DEFAULT 'عام'::text,
     CONSTRAINT resources_day_range CHECK (((day IS NULL) OR ((day >= 1) AND (day <= 30)))),
-    CONSTRAINT resources_kind_check CHECK ((kind = ANY (ARRAY['image'::text, 'file'::text, 'audio'::text, 'video'::text, 'link'::text, 'text'::text])))
+    CONSTRAINT resources_kind_check CHECK ((kind = ANY (ARRAY['image'::text, 'file'::text, 'audio'::text, 'video'::text, 'link'::text, 'text'::text]))),
+    start_sec integer,
+    end_sec integer
 );
 
 
@@ -3221,4 +3129,211 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 -- PostgreSQL database dump complete
 --
 
+-- ============================================================
+-- تحديث 2026-12-24: مطابقة القاعدة الشغالة
+--   (كان ناقص من الدامب: جدول login_attempts، ودوال متحدّثة/جديدة،
+--    وعمودين في members وعمودين في resources)
+--   ملاحظة: جدول resources_bak_20261224 مش هنا عن قصد — ده نسخة احتياطية
+--   مؤقتة اتعملت قبل تعديل نصوص «CrowdGen → Appen Experts»، وتتمسح بعد المراجعة.
+-- ============================================================
 
+CREATE TABLE IF NOT EXISTS public.login_attempts (
+    id bigint NOT NULL,
+    ip text NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL
+);
+ALTER TABLE public.login_attempts OWNER TO postgres;
+CREATE SEQUENCE IF NOT EXISTS public.login_attempts_id_seq
+    START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+ALTER SEQUENCE public.login_attempts_id_seq OWNED BY public.login_attempts.id;
+ALTER TABLE ONLY public.login_attempts ALTER COLUMN id SET DEFAULT nextval('public.login_attempts_id_seq'::regclass);
+ALTER TABLE ONLY public.login_attempts ADD CONSTRAINT login_attempts_pkey PRIMARY KEY (id);
+CREATE INDEX IF NOT EXISTS login_attempts_ip_at_idx ON public.login_attempts USING btree (ip, at DESC);
+ALTER TABLE public.login_attempts ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON TABLE public.login_attempts TO service_role;
+
+-- أعمدة ناقصة (لو الدامب القديم اتشغّل على قاعدة فاضية)
+ALTER TABLE public.members ADD COLUMN IF NOT EXISTS token_expires_at timestamp with time zone DEFAULT (now() + '90 days'::interval);
+ALTER TABLE public.members ADD COLUMN IF NOT EXISTS welcome_seen boolean DEFAULT false NOT NULL;
+ALTER TABLE public.resources ADD COLUMN IF NOT EXISTS start_sec integer;
+ALTER TABLE public.resources ADD COLUMN IF NOT EXISTS end_sec integer;
+
+-- admin_revoke_session
+CREATE OR REPLACE FUNCTION public.admin_revoke_session(p_token uuid, p_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+begin
+  if not public._is_admin(p_token) then
+    return jsonb_build_object('ok', false, 'error', 'forbidden');
+  end if;
+  update public.members
+     set token = gen_random_uuid(),
+         token_expires_at = now()
+   where id = p_id;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  return jsonb_build_object('ok', true);
+end $function$;
+GRANT ALL ON FUNCTION public.admin_revoke_session(p_token uuid, p_id uuid) TO anon;
+GRANT ALL ON FUNCTION public.admin_revoke_session(p_token uuid, p_id uuid) TO authenticated;
+
+-- admin_save_resource_v5
+CREATE OR REPLACE FUNCTION public.admin_save_resource_v5(p_token uuid, p_id uuid, p_category text, p_kind text, p_title text, p_url text, p_meta text, p_body text, p_day integer, p_topic text, p_path text, p_start_sec integer, p_end_sec integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r public.resources; k text; c text; s int; e int;
+begin
+  if not public._is_admin(p_token) then return jsonb_build_object('ok', false, 'error', 'forbidden'); end if;
+  c := coalesce(nullif(btrim(coalesce(p_category, '')), ''), 'عام');
+  k := coalesce(nullif(btrim(coalesce(p_kind, '')), ''), 'link');
+  if k not in ('image','file','audio','video','link','text') then return jsonb_build_object('ok', false, 'error', 'bad_kind'); end if;
+  if length(btrim(coalesce(p_title, ''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_title'); end if;
+  if p_day is not null and (p_day < 1 or p_day > 30) then return jsonb_build_object('ok', false, 'error', 'bad_day'); end if;
+
+  if k in ('image','file','audio') then
+    if length(btrim(coalesce(p_path, ''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_file'); end if;
+  elsif k = 'text' then
+    if length(btrim(coalesce(p_body, ''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_body'); end if;
+  else
+    if length(btrim(coalesce(p_url, ''))) = 0 then return jsonb_build_object('ok', false, 'error', 'bad_url'); end if;
+  end if;
+
+  /* البداية والنهاية للفيديو بس، وبالثواني، والنهاية لازم تكون بعد البداية */
+  s := null; e := null;
+  if k = 'video' then
+    if p_start_sec is not null and p_start_sec < 0 then return jsonb_build_object('ok', false, 'error', 'bad_start'); end if;
+    if p_end_sec is not null and p_end_sec < 0 then return jsonb_build_object('ok', false, 'error', 'bad_end'); end if;
+    s := coalesce(p_start_sec, 0);
+    e := p_end_sec;
+    if e is not null and e <= s then return jsonb_build_object('ok', false, 'error', 'end_before_start'); end if;
+  end if;
+
+  if p_id is null then
+    insert into public.resources (category, kind, title, url, path, meta, body, day, topic, sort, start_sec, end_sec)
+    values (c, k, btrim(p_title),
+      nullif(btrim(coalesce(p_url, '')), ''), nullif(btrim(coalesce(p_path, '')), ''),
+      nullif(btrim(coalesce(p_meta, '')), ''),
+      case when k = 'text' then btrim(p_body) else null end,
+      p_day, nullif(btrim(coalesce(p_topic, '')), ''), 0, s, e)
+    returning * into r;
+  else
+    update public.resources set
+      category = c,
+      kind = k,
+      title = btrim(p_title),
+      url = nullif(btrim(coalesce(p_url, '')), ''),
+      path = nullif(btrim(coalesce(p_path, '')), ''),
+      meta = nullif(btrim(coalesce(p_meta, '')), ''),
+      body = case when k = 'text' then btrim(p_body) else null end,
+      day = p_day,
+      topic = nullif(btrim(coalesce(p_topic, '')), ''),
+      sort = 0,
+      start_sec = s,
+      end_sec = e
+    where id = p_id
+    returning * into r;
+    if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  end if;
+  return jsonb_build_object('ok', true, 'id', r.id, 'path', r.path);
+end $function$;
+GRANT ALL ON FUNCTION public.admin_save_resource_v5(p_token uuid, p_id uuid, p_category text, p_kind text, p_title text, p_url text, p_meta text, p_body text, p_day integer, p_topic text, p_path text, p_start_sec integer, p_end_sec integer) TO anon;
+GRANT ALL ON FUNCTION public.admin_save_resource_v5(p_token uuid, p_id uuid, p_category text, p_kind text, p_title text, p_url text, p_meta text, p_body text, p_day integer, p_topic text, p_path text, p_start_sec integer, p_end_sec integer) TO authenticated;
+
+-- list_day_resources_v1
+CREATE OR REPLACE FUNCTION public.list_day_resources_v1(p_token uuid, p_day integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not public._is_member(p_token) then return '[]'::jsonb; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'id', r.id,
+             'category', coalesce(r.category, 'عام'),
+             'kind', r.kind,
+             'title', r.title,
+             'meta', r.meta,
+             'url', r.url,
+             'path', r.path,
+             'body', r.body,
+             'day', r.day,
+             'topic', r.topic,
+             'sort', 0,
+             'createdAt', r.created_at,
+             'startSec', nullif(to_jsonb(r)->>'start_sec','')::int,
+             'endSec', nullif(to_jsonb(r)->>'end_sec','')::int
+           ) order by r.created_at, r.id)
+    from public.resources r
+    where r.day = p_day
+  ), '[]'::jsonb);
+end $function$;
+GRANT ALL ON FUNCTION public.list_day_resources_v1(p_token uuid, p_day integer) TO anon;
+GRANT ALL ON FUNCTION public.list_day_resources_v1(p_token uuid, p_day integer) TO authenticated;
+
+-- list_library_v4
+CREATE OR REPLACE FUNCTION public.list_library_v4(p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not public._is_member(p_token) then return '[]'::jsonb; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', r.id, 'category', coalesce(r.category, 'عام'),
+      'kind', r.kind, 'title', r.title, 'meta', r.meta,
+      'url', r.url, 'path', r.path, 'body', r.body,
+      'day', r.day, 'topic', r.topic, 'sort', 0, 'createdAt', r.created_at,
+      'startSec', r.start_sec, 'endSec', r.end_sec)
+      order by coalesce(r.category, 'عام'), r.created_at, r.id)
+    from public.resources r
+  ), '[]'::jsonb);
+end $function$;
+GRANT ALL ON FUNCTION public.list_library_v4(p_token uuid) TO anon;
+GRANT ALL ON FUNCTION public.list_library_v4(p_token uuid) TO authenticated;
+
+-- member_seen_welcome
+CREATE OR REPLACE FUNCTION public.member_seen_welcome(p_token uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare m public.members;
+begin
+
+  if not public._is_member(p_token) then return '{}'::jsonb; end if;
+  select * into m from public.members where token = p_token;
+  if not found then return jsonb_build_object('ok', false, 'error', 'no_session'); end if;
+  if m.token_expires_at is not null and m.token_expires_at < now() then
+    return jsonb_build_object('ok', false, 'error', 'no_session');
+  end if;
+  update public.members set welcome_seen = true where id = m.id;
+  return jsonb_build_object('ok', true);
+end $function$;
+GRANT ALL ON FUNCTION public.member_seen_welcome(p_token uuid) TO anon;
+GRANT ALL ON FUNCTION public.member_seen_welcome(p_token uuid) TO authenticated;
+
+-- _client_ip
+CREATE OR REPLACE FUNCTION public._client_ip()
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+AS $function$
+  select coalesce(
+    nullif(btrim(split_part(coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1)), ''),
+    'unknown'
+  );
+$function$;
+
+-- login_member (النسخة الحقيقية بعد إصلاح تجديد التوكن)
+GRANT ALL ON FUNCTION public.login_member(p_name text, p_pin text) TO anon;
+GRANT ALL ON FUNCTION public.login_member(p_name text, p_pin text) TO authenticated;
