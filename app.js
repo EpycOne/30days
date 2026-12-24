@@ -2304,7 +2304,10 @@ async function adminPanel() {
   };
   const loadDay = () => {
     const t = tasks[day] || { goals: [], sources: [] };
-    paintGoals((t.goals || []).slice(), (t.sources || []).slice());
+    /* مصادر اليوم لازم تكون مصفوفة — لو رجعت أوبجكت (زي {} في يوم ٣٠)
+       كانت .slice() بترمي استثناء والمحرر بيفضل على أهداف اليوم اللي قبله */
+    const srcs = Array.isArray(t.sources) ? t.sources.slice() : [];
+    paintGoals((t.goals || []).slice(), srcs);
     $('#savedAt').textContent = t.updatedAt ? 'آخر حفظ: ' + fmtWhen(t.updatedAt) : 'لسه ما اتحفظتش';
   };
   /* الحفظ مسموح دايمًا. لو فيه هدف من غير مصدر بنسأل مرة واحدة بس،
