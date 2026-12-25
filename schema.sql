@@ -3164,8 +3164,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON T
 --   واتحدّثت كمان (٢٤ ديسمبر، مساءً): login_member (تقييد المحاولات لكل جهاز+اسم
 --   مع تأخير متزايد، وقفل ٥ دقايق كحد أقصى) وadmin_reset_pin (بقى يقتل الجلسة
 --   القديمة بتوكن جديد وصلاحية منتهية)، وlogin_attempts.name_key + فهارسه.
---   ملاحظة: جدول resources_bak_20261224 مش هنا عن قصد — ده نسخة احتياطية
---   مؤقتة اتعملت قبل تعديل نصوص «CrowdGen → Appen Experts»، وتتمسح بعد المراجعة.
+--   ملاحظة: جدول resources_bak_20261224 كان نسخة احتياطية مؤقتة قبل تعديل
+--   نصوص «CrowdGen → Appen Experts» — اتمسح في ٢٥ ديسمبر ٢٠٢٦ بعد ما اتحقّق
+--   إن النسخة الاحتياطية المجدولة اشتغلت، فمش جزء من السكيما.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS public.login_attempts (
